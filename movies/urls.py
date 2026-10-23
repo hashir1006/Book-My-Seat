@@ -13,4 +13,10 @@ urlpatterns = [
     path('theater/<int:theater_id>/seats/reserve-api/', views.reserve_seats_api, name='reserve_seats_api'),
     path('reservations/<uuid:reservation_id>/release/', views.release_reservation_view, name='release_reservation'),
     path('reservations/<uuid:reservation_id>/checkout/', views.reservation_checkout_view, name='reservation_checkout'),
+    path('reservations/<uuid:reservation_id>/pay/', views.initiate_payment_view, name='initiate_payment'),
+    path('payments/<uuid:payment_id>/callback/', views.payment_callback_view, name='payment_callback'),
+    path('payments/webhook/', views.payment_webhook_view, name='payment_webhook'),
+    path('payments/<uuid:payment_id>/success/', views.payment_success_view, name='payment_success'),
+    path('payments/<uuid:payment_id>/failure/', views.payment_failure_view, name='payment_failure'),
+    path('bookings/<int:booking_id>/cancel/', views.cancel_booking_view, name='cancel_booking'),
 ]

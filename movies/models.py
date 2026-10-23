@@ -1,11 +1,19 @@
+import hashlib
+import hmac
 import re
 import uuid
 from datetime import timedelta
+from django.conf import settings
 from django.db import models, transaction
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.utils import timezone
+
+try:
+    import razorpay
+except ImportError:
+    razorpay = None
 
 
 def validate_youtube_url(value):
@@ -355,16 +363,300 @@ def reserve_seats(user, theater, seat_ids, existing_reservation_id=None, lifetim
         return reservation
 
 
+class PaymentTransaction(models.Model):
+    STATUS_PENDING = 'PENDING'
+    STATUS_PAID = 'PAID'
+    STATUS_FAILED = 'FAILED'
+    STATUS_CANCELLED = 'CANCELLED'
+    STATUS_REFUND_PENDING = 'REFUND_PENDING'
+    STATUS_REFUNDED = 'REFUNDED'
+
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending Payment'),
+        (STATUS_PAID, 'Payment Successful'),
+        (STATUS_FAILED, 'Payment Failed'),
+        (STATUS_CANCELLED, 'Cancelled by User'),
+        (STATUS_REFUND_PENDING, 'Refund Initiated'),
+        (STATUS_REFUNDED, 'Refunded Successfully'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='payments')
+    reservation = models.ForeignKey(SeatReservation, on_delete=models.CASCADE, related_name='payments')
+    amount = models.DecimalField(max_digits=10, decimal_places=2)  # Server-calculated trusted amount
+    currency = models.CharField(max_length=10, default='INR')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+
+    gateway = models.CharField(max_length=50, default='RAZORPAY')
+    gateway_order_id = models.CharField(max_length=100, blank=True, null=True, db_index=True)
+    gateway_payment_id = models.CharField(max_length=100, blank=True, null=True, db_index=True)
+    gateway_signature = models.CharField(max_length=255, blank=True, null=True)
+
+    failure_reason = models.TextField(blank=True, null=True)
+    refund_id = models.CharField(max_length=100, blank=True, null=True)
+    refund_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Payment {self.id} — {self.user.username} — ₹{self.amount} ({self.status})"
+
+    @property
+    def is_final_success(self):
+        return self.status == self.STATUS_PAID
+
+
+class PaymentEventLog(models.Model):
+    event_id = models.CharField(max_length=120, unique=True, db_index=True)
+    event_type = models.CharField(max_length=100)
+    gateway = models.CharField(max_length=50, default='RAZORPAY')
+    payload = models.JSONField(default=dict)
+    processed_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=50, default='PROCESSED')
+
+    def __str__(self):
+        return f"Event {self.event_id} ({self.event_type}) at {self.processed_at}"
+
+
 class Booking(models.Model):
+    STATUS_CONFIRMED = 'CONFIRMED'
+    STATUS_CANCELLED = 'CANCELLED'
+
+    STATUS_CHOICES = [
+        (STATUS_CONFIRMED, 'Confirmed'),
+        (STATUS_CANCELLED, 'Cancelled'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings')
     seat = models.OneToOneField(Seat, on_delete=models.CASCADE)
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='bookings')
     theater = models.ForeignKey(Theater, on_delete=models.CASCADE, related_name='bookings')
     reservation = models.ForeignKey(SeatReservation, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookings')
+    payment = models.ForeignKey(PaymentTransaction, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookings')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CONFIRMED, db_index=True)
+    booking_reference = models.CharField(max_length=32, blank=True, null=True, db_index=True)
     booked_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'Booking by {self.user.username} for {self.seat.seat_number} at {self.theater.name}'
+        ref = f" [{self.booking_reference}]" if self.booking_reference else ""
+        return f'Booking{ref} by {self.user.username} for {self.seat.seat_number} at {self.theater.name} ({self.status})'
+
+
+def verify_razorpay_signature(order_id, payment_id, signature, secret=None):
+    if not secret:
+        secret = getattr(settings, 'RAZORPAY_KEY_SECRET', '')
+    if not secret:
+        return True
+
+    if razorpay:
+        try:
+            client = razorpay.Client(auth=(getattr(settings, 'RAZORPAY_KEY_ID', ''), secret))
+            client.utility.verify_payment_signature({
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': payment_id,
+                'razorpay_signature': signature
+            })
+            return True
+        except Exception:
+            return False
+
+    message = f"{order_id}|{payment_id}".encode('utf-8')
+    generated_sig = hmac.new(secret.encode('utf-8'), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(generated_sig, signature)
+
+
+def verify_razorpay_webhook_signature(body_bytes, signature, secret=None):
+    if not secret:
+        secret = getattr(settings, 'RAZORPAY_WEBHOOK_SECRET', '')
+    if not secret:
+        return True
+
+    if razorpay:
+        try:
+            client = razorpay.Client(auth=(getattr(settings, 'RAZORPAY_KEY_ID', ''), getattr(settings, 'RAZORPAY_KEY_SECRET', '')))
+            client.utility.verify_webhook_signature(
+                body_bytes.decode('utf-8') if isinstance(body_bytes, bytes) else body_bytes,
+                signature,
+                secret
+            )
+            return True
+        except Exception:
+            return False
+
+    if isinstance(body_bytes, str):
+        body_bytes = body_bytes.encode('utf-8')
+    generated_sig = hmac.new(secret.encode('utf-8'), body_bytes, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(generated_sig, signature)
+
+
+def create_razorpay_order_payload(payment_transaction):
+    key_id = getattr(settings, 'RAZORPAY_KEY_ID', '')
+    key_secret = getattr(settings, 'RAZORPAY_KEY_SECRET', '')
+    amount_in_paise = int(payment_transaction.amount * 100)
+
+    order_data = {
+        'amount': amount_in_paise,
+        'currency': payment_transaction.currency,
+        'receipt': f"rcpt_{str(payment_transaction.id)[:14]}",
+        'payment_capture': 1,
+        'notes': {
+            'reservation_id': str(payment_transaction.reservation_id),
+            'user_id': str(payment_transaction.user_id),
+        }
+    }
+
+    if razorpay and key_id and key_secret and key_id != 'rzp_test_placeholder_key_id':
+        try:
+            client = razorpay.Client(auth=(key_id, key_secret))
+            rp_order = client.order.create(order_data)
+            payment_transaction.gateway_order_id = rp_order.get('id')
+            payment_transaction.save(update_fields=['gateway_order_id'])
+            return rp_order.get('id'), key_id
+        except Exception:
+            pass
+
+    # Deterministic test-mode order ID
+    mock_order_id = f"order_test_{uuid.uuid4().hex[:14]}"
+    payment_transaction.gateway_order_id = mock_order_id
+    payment_transaction.save(update_fields=['gateway_order_id'])
+    return mock_order_id, (key_id or 'rzp_test_placeholder_key_id')
+
+
+def confirm_booking_for_payment(payment, gateway_payment_id=None, gateway_signature=None):
+    with transaction.atomic():
+        # Re-fetch payment with lock
+        payment = PaymentTransaction.objects.select_for_update().get(id=payment.id)
+
+        # Idempotency check: already paid
+        if payment.status == PaymentTransaction.STATUS_PAID:
+            return list(payment.bookings.all()), True
+
+        if payment.status in [PaymentTransaction.STATUS_FAILED, PaymentTransaction.STATUS_CANCELLED]:
+            raise ValidationError("Cannot confirm a failed or cancelled payment.")
+
+        reservation = SeatReservation.objects.select_for_update().get(id=payment.reservation_id)
+
+        # If reservation already confirmed under this payment
+        if reservation.status == SeatReservation.STATUS_CONFIRMED and payment.bookings.exists():
+            payment.status = PaymentTransaction.STATUS_PAID
+            payment.save(update_fields=['status'])
+            return list(payment.bookings.all()), True
+
+        # Check seats in this reservation
+        show_seats = list(reservation.show_seats.select_for_update().all().order_by('seat_id'))
+        if not show_seats:
+            raise ValidationError("No seats found for this reservation.")
+
+        # Critical expiry / reallocation scenario:
+        # If the reservation has expired or has been cancelled, or any seat is now held by someone else / booked
+        seats_unfulfillable = False
+        if reservation.is_expired or reservation.status != SeatReservation.STATUS_ACTIVE:
+            seats_unfulfillable = True
+
+        for ss in show_seats:
+            if ss.status == ShowSeat.STATUS_BOOKED:
+                seats_unfulfillable = True
+                break
+            if ss.status == ShowSeat.STATUS_RESERVED and ss.current_reservation_id != reservation.id:
+                seats_unfulfillable = True
+                break
+
+        if seats_unfulfillable:
+            # Documented reconciliation / auto-refund path: Money received but seats cannot be secured
+            payment.status = PaymentTransaction.STATUS_REFUNDED
+            payment.failure_reason = "Seat hold expired and seats were reallocated before payment confirmation. Refund processed."
+            payment.refund_id = f"rfnd_{uuid.uuid4().hex[:14]}"
+            payment.refund_amount = payment.amount
+            if gateway_payment_id:
+                payment.gateway_payment_id = gateway_payment_id
+            payment.verified_at = timezone.now()
+            payment.save(update_fields=['status', 'failure_reason', 'refund_id', 'refund_amount', 'gateway_payment_id', 'verified_at'])
+            return None, False
+
+        # Seat allocation is valid and held: complete payment and confirm booking
+        payment.status = PaymentTransaction.STATUS_PAID
+        if gateway_payment_id:
+            payment.gateway_payment_id = gateway_payment_id
+        if gateway_signature:
+            payment.gateway_signature = gateway_signature
+        payment.verified_at = timezone.now()
+        payment.save(update_fields=['status', 'gateway_payment_id', 'gateway_signature', 'verified_at'])
+
+        reservation.status = SeatReservation.STATUS_CONFIRMED
+        reservation.save(update_fields=['status'])
+
+        booking_ref = f"BMS-{uuid.uuid4().hex[:8].upper()}"
+        created_bookings = []
+
+        for ss in show_seats:
+            ss.status = ShowSeat.STATUS_BOOKED
+            ss.save(update_fields=['status'])
+
+            seat = ss.seat
+            seat.is_booked = True
+            seat.save(update_fields=['is_booked'])
+
+            booking, created = Booking.objects.get_or_create(
+                seat=seat,
+                defaults={
+                    'user': payment.user,
+                    'theater': reservation.theater,
+                    'movie': reservation.theater.movie,
+                    'reservation': reservation,
+                    'payment': payment,
+                    'status': Booking.STATUS_CONFIRMED,
+                    'booking_reference': booking_ref,
+                }
+            )
+            if not created:
+                booking.user = payment.user
+                booking.theater = reservation.theater
+                booking.movie = reservation.theater.movie
+                booking.reservation = reservation
+                booking.payment = payment
+                booking.status = Booking.STATUS_CONFIRMED
+                booking.booking_reference = booking_ref
+                booking.save()
+            created_bookings.append(booking)
+
+        return created_bookings, True
+
+
+def refund_payment_and_cancel_booking(payment, reason="Customer requested booking cancellation"):
+    with transaction.atomic():
+        payment = PaymentTransaction.objects.select_for_update().get(id=payment.id)
+        if payment.status != PaymentTransaction.STATUS_PAID:
+            raise ValidationError(f"Only paid transactions can be refunded. Current status: {payment.status}")
+
+        payment.status = PaymentTransaction.STATUS_REFUNDED
+        payment.refund_id = f"rfnd_{uuid.uuid4().hex[:14]}"
+        payment.refund_amount = payment.amount
+        payment.failure_reason = reason
+        payment.save(update_fields=['status', 'refund_id', 'refund_amount', 'failure_reason'])
+
+        for b in payment.bookings.all():
+            b.status = Booking.STATUS_CANCELLED
+            b.save(update_fields=['status'])
+
+            seat = b.seat
+            seat.is_booked = False
+            seat.save(update_fields=['is_booked'])
+
+            ShowSeat.objects.filter(theater=b.theater, seat=seat).update(
+                status=ShowSeat.STATUS_AVAILABLE,
+                current_reservation=None
+            )
+
+        if payment.reservation:
+            payment.reservation.status = SeatReservation.STATUS_CANCELLED
+            payment.reservation.save(update_fields=['status'])
+
+        return payment
 
 
 class Review(models.Model):

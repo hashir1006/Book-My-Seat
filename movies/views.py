@@ -2,7 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpResponse, HttpResponseForbidden
+from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Avg
@@ -10,8 +11,11 @@ from django.utils import timezone
 from .models import (
     Movie, Theater, Seat, Booking,
     Review, ReviewReport, Genre, Language, ShowSchedule,
-    ShowSeat, SeatReservation,
-    ensure_show_seats_exist, reclaim_expired_holds, reserve_seats
+    ShowSeat, SeatReservation, PaymentTransaction, PaymentEventLog,
+    ensure_show_seats_exist, reclaim_expired_holds, reserve_seats,
+    verify_razorpay_signature, verify_razorpay_webhook_signature,
+    create_razorpay_order_payload, confirm_booking_for_payment,
+    refund_payment_and_cancel_booking
 )
 from .forms import ReviewForm, ReviewReportForm
 
@@ -448,4 +452,256 @@ def reservation_checkout_view(request, reservation_id):
         'time_remaining_seconds': reservation.time_remaining_seconds,
     }
     return render(request, 'movies/reservation_checkout.html', context)
+
+
+@login_required(login_url='/login/')
+def initiate_payment_view(request, reservation_id):
+    reservation = get_object_or_404(
+        SeatReservation.objects.select_related('theater__movie').prefetch_related('show_seats__seat'),
+        id=reservation_id
+    )
+    if reservation.user != request.user:
+        raise PermissionDenied("You do not have permission to pay for another user's reservation.")
+
+    if reservation.is_expired:
+        reservation.release_seats(status=SeatReservation.STATUS_EXPIRED)
+        messages.error(request, "Your 120-second seat hold has expired. Please select your seats again.")
+        return redirect('book_seats', theater_id=reservation.theater.id)
+
+    if reservation.status != SeatReservation.STATUS_ACTIVE:
+        messages.warning(request, f"This reservation is currently {reservation.get_status_display().lower()}. Cannot initiate payment.")
+        return redirect('book_seats', theater_id=reservation.theater.id)
+
+    # Server-side calculation from trusted pricing (never trust browser)
+    amount = reservation.total_price
+    if amount <= 0:
+        messages.error(request, "Invalid reservation amount calculated.")
+        return redirect('book_seats', theater_id=reservation.theater.id)
+
+    # Re-use existing pending transaction or create a new attempt
+    payment = PaymentTransaction.objects.filter(
+        reservation=reservation,
+        user=request.user,
+        status=PaymentTransaction.STATUS_PENDING
+    ).first()
+
+    if not payment:
+        payment = PaymentTransaction.objects.create(
+            user=request.user,
+            reservation=reservation,
+            amount=amount,
+            currency='INR',
+            status=PaymentTransaction.STATUS_PENDING
+        )
+
+    gateway_order_id, razorpay_key_id = create_razorpay_order_payload(payment)
+
+    context = {
+        'payment': payment,
+        'reservation': reservation,
+        'theater': reservation.theater,
+        'movie': reservation.theater.movie,
+        'show_seats': reservation.show_seats.all(),
+        'amount': payment.amount,
+        'amount_in_paise': int(payment.amount * 100),
+        'currency': payment.currency,
+        'razorpay_order_id': gateway_order_id,
+        'razorpay_key_id': razorpay_key_id,
+        'time_remaining_seconds': reservation.time_remaining_seconds,
+        'user_name': request.user.get_full_name() or request.user.username,
+        'user_email': request.user.email or f"{request.user.username}@example.com",
+    }
+    return render(request, 'movies/payment_checkout.html', context)
+
+
+@login_required(login_url='/login/')
+def payment_callback_view(request, payment_id):
+    payment = get_object_or_404(
+        PaymentTransaction.objects.select_related('reservation__theater__movie'),
+        id=payment_id
+    )
+    if payment.user != request.user:
+        raise PermissionDenied("You do not have permission to verify this payment.")
+
+    if request.method != 'POST':
+        return HttpResponseBadRequest("POST request required for payment verification.")
+
+    razorpay_order_id = request.POST.get('razorpay_order_id', '').strip()
+    razorpay_payment_id = request.POST.get('razorpay_payment_id', '').strip()
+    razorpay_signature = request.POST.get('razorpay_signature', '').strip()
+    error_desc = request.POST.get('error[description]') or request.POST.get('error_description')
+
+    if error_desc:
+        payment.status = PaymentTransaction.STATUS_FAILED
+        payment.failure_reason = error_desc
+        payment.save(update_fields=['status', 'failure_reason'])
+        messages.error(request, f"Payment failed: {error_desc}")
+        return redirect('payment_failure', payment_id=payment.id)
+
+    if not razorpay_payment_id or not razorpay_order_id:
+        payment.status = PaymentTransaction.STATUS_FAILED
+        payment.failure_reason = "Missing payment gateway identifiers in callback."
+        payment.save(update_fields=['status', 'failure_reason'])
+        messages.error(request, "Invalid payment callback payload.")
+        return redirect('payment_failure', payment_id=payment.id)
+
+    # Server-side signature verification
+    valid_sig = verify_razorpay_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature)
+    if not valid_sig:
+        payment.status = PaymentTransaction.STATUS_FAILED
+        payment.failure_reason = "Cryptographic signature verification failed (tampered payload)."
+        payment.save(update_fields=['status', 'failure_reason'])
+        messages.error(request, "Security verification failed: invalid signature detected.")
+        return redirect('payment_failure', payment_id=payment.id)
+
+    # Order consistency check
+    if payment.gateway_order_id and payment.gateway_order_id != razorpay_order_id:
+        payment.status = PaymentTransaction.STATUS_FAILED
+        payment.failure_reason = f"Gateway order ID mismatch: expected {payment.gateway_order_id}, received {razorpay_order_id}"
+        payment.save(update_fields=['status', 'failure_reason'])
+        messages.error(request, "Security verification failed: order identifier mismatch.")
+        return redirect('payment_failure', payment_id=payment.id)
+
+    bookings, confirmed = confirm_booking_for_payment(
+        payment=payment,
+        gateway_payment_id=razorpay_payment_id,
+        gateway_signature=razorpay_signature
+    )
+
+    if confirmed:
+        messages.success(request, "Payment successful! Your tickets have been confirmed.")
+        return redirect('payment_success', payment_id=payment.id)
+    else:
+        messages.warning(request, "Your seat hold expired before confirmation could complete. A full refund has been automatically initiated.")
+        return redirect('payment_failure', payment_id=payment.id)
+
+
+@csrf_exempt
+def payment_webhook_view(request):
+    if request.method != 'POST':
+        return HttpResponse("Method not allowed", status=405)
+
+    raw_body = request.body
+    signature = request.headers.get('X-Razorpay-Signature') or request.META.get('HTTP_X_RAZORPAY_SIGNATURE', '')
+
+    if not verify_razorpay_webhook_signature(raw_body, signature):
+        return HttpResponse("Invalid webhook signature", status=400)
+
+    import json
+    try:
+        payload = json.loads(raw_body.decode('utf-8'))
+    except Exception:
+        return HttpResponse("Malformed JSON payload", status=400)
+
+    event_id = payload.get('event_id') or payload.get('id') or f"evt_{uuid.uuid4().hex[:14]}"
+    event_type = payload.get('event', 'unknown')
+
+    # Idempotent event processing
+    if PaymentEventLog.objects.filter(event_id=event_id).exists():
+        return HttpResponse("Event already processed", status=200)
+
+    PaymentEventLog.objects.create(
+        event_id=event_id,
+        event_type=event_type,
+        gateway='RAZORPAY',
+        payload=payload,
+        status='PROCESSED'
+    )
+
+    # Event handling
+    if event_type in ['order.paid', 'payment.captured', 'payment.authorized']:
+        payment_entity = payload.get('payload', {}).get('payment', {}).get('entity', {})
+        rp_order_id = payment_entity.get('order_id')
+        rp_payment_id = payment_entity.get('id')
+        if rp_order_id:
+            payment = PaymentTransaction.objects.filter(gateway_order_id=rp_order_id).first()
+            if payment and payment.status != PaymentTransaction.STATUS_PAID:
+                confirm_booking_for_payment(payment, gateway_payment_id=rp_payment_id)
+    elif event_type == 'payment.failed':
+        payment_entity = payload.get('payload', {}).get('payment', {}).get('entity', {})
+        rp_order_id = payment_entity.get('order_id')
+        if rp_order_id:
+            payment = PaymentTransaction.objects.filter(
+                gateway_order_id=rp_order_id,
+                status=PaymentTransaction.STATUS_PENDING
+            ).first()
+            if payment:
+                payment.status = PaymentTransaction.STATUS_FAILED
+                payment.failure_reason = payment_entity.get('error_description', 'Gateway payment failed')
+                payment.save(update_fields=['status', 'failure_reason'])
+
+    return HttpResponse("Webhook processed successfully", status=200)
+
+
+@login_required(login_url='/login/')
+def payment_success_view(request, payment_id):
+    payment = get_object_or_404(
+        PaymentTransaction.objects.select_related('reservation__theater__movie'),
+        id=payment_id
+    )
+    if payment.user != request.user:
+        raise PermissionDenied("You do not have permission to view this receipt.")
+
+    bookings = payment.bookings.select_related('seat', 'theater__movie').all()
+    booking_ref = bookings.first().booking_reference if bookings.exists() else None
+
+    context = {
+        'payment': payment,
+        'bookings': bookings,
+        'booking_reference': booking_ref,
+        'theater': payment.reservation.theater,
+        'movie': payment.reservation.theater.movie,
+    }
+    return render(request, 'movies/payment_success.html', context)
+
+
+@login_required(login_url='/login/')
+def payment_failure_view(request, payment_id):
+    payment = get_object_or_404(
+        PaymentTransaction.objects.select_related('reservation__theater__movie'),
+        id=payment_id
+    )
+    if payment.user != request.user:
+        raise PermissionDenied("You do not have permission to view this transaction.")
+
+    context = {
+        'payment': payment,
+        'reservation': payment.reservation,
+        'theater': payment.reservation.theater,
+        'movie': payment.reservation.theater.movie,
+    }
+    return render(request, 'movies/payment_failure.html', context)
+
+
+@login_required(login_url='/login/')
+def cancel_booking_view(request, booking_id):
+    booking = get_object_or_404(
+        Booking.objects.select_related('payment', 'theater', 'seat'),
+        id=booking_id
+    )
+    if booking.user != request.user:
+        raise PermissionDenied("You do not have permission to cancel this booking.")
+
+    if request.method != 'POST':
+        return HttpResponseBadRequest("POST required to cancel booking.")
+
+    if booking.status == Booking.STATUS_CANCELLED:
+        messages.info(request, "This booking has already been cancelled.")
+        return redirect('profile')
+
+    if booking.payment and booking.payment.status == PaymentTransaction.STATUS_PAID:
+        refund_payment_and_cancel_booking(booking.payment, reason="Cancelled by patron from user profile")
+        messages.success(request, f"Booking {booking.booking_reference or booking.id} has been cancelled. A refund of ₹{booking.payment.amount} has been initiated.")
+    else:
+        booking.status = Booking.STATUS_CANCELLED
+        booking.save(update_fields=['status'])
+        booking.seat.is_booked = False
+        booking.seat.save(update_fields=['is_booked'])
+        ShowSeat.objects.filter(theater=booking.theater, seat=booking.seat).update(
+            status=ShowSeat.STATUS_AVAILABLE,
+            current_reservation=None
+        )
+        messages.success(request, f"Booking {booking.booking_reference or booking.id} has been cancelled.")
+
+    return redirect('profile')
 

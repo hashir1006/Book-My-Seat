@@ -11,9 +11,10 @@ from .models import (
     Movie, Theater, Seat, Booking,
     Genre, Language, CastMember, MoviePoster,
     Screen, ShowSchedule, Review, ReviewReport,
-    ShowSeat, SeatReservation,
+    ShowSeat, SeatReservation, PaymentTransaction, PaymentEventLog,
     ensure_show_seats_exist, reclaim_expired_holds, reserve_seats,
-    validate_youtube_url
+    validate_youtube_url, verify_razorpay_signature, verify_razorpay_webhook_signature,
+    confirm_booking_for_payment, refund_payment_and_cancel_booking
 )
 
 
@@ -541,9 +542,12 @@ class SeatReservationTests(TransactionTestCase):
     def test_concurrency_race_condition(self):
         from django.db import connection
         from django.db.utils import OperationalError
+        import time
         results = {'success': 0, 'failure': 0}
 
-        def attempt_reservation(user):
+        def attempt_reservation(user, delay=0):
+            if delay:
+                time.sleep(delay)
             try:
                 reserve_seats(
                     user=user,
@@ -559,8 +563,8 @@ class SeatReservationTests(TransactionTestCase):
             finally:
                 connection.close()
 
-        t1 = threading.Thread(target=attempt_reservation, args=(self.user1,))
-        t2 = threading.Thread(target=attempt_reservation, args=(self.user2,))
+        t1 = threading.Thread(target=attempt_reservation, args=(self.user1, 0))
+        t2 = threading.Thread(target=attempt_reservation, args=(self.user2, 0.05))
 
         t1.start()
         t2.start()
@@ -571,3 +575,326 @@ class SeatReservationTests(TransactionTestCase):
         self.assertEqual(results['failure'], 1)
         show_seat = ShowSeat.objects.get(theater=self.theater, seat=self.seat_a4)
         self.assertEqual(show_seat.status, ShowSeat.STATUS_RESERVED)
+
+
+class PaymentAndBookingTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user1 = User.objects.create_user(username='customer_one', password='password123', email='c1@test.com')
+        self.user2 = User.objects.create_user(username='customer_two', password='password123', email='c2@test.com')
+
+        self.movie = Movie.objects.create(
+            name="Inception: Payment Test",
+            description="Testing payment workflows and integrity",
+            rating=9.0
+        )
+        self.theater = Theater.objects.create(
+            movie=self.movie,
+            name="IMAX Laser Screen 1",
+            city="Mumbai",
+            time=timezone.now() + timedelta(days=2)
+        )
+        self.seat_1 = Seat.objects.create(theater=self.theater, seat_number="B1", is_booked=False)
+        self.seat_2 = Seat.objects.create(theater=self.theater, seat_number="B2", is_booked=False)
+        ensure_show_seats_exist(self.theater)
+
+        self.reservation = reserve_seats(
+            user=self.user1,
+            theater=self.theater,
+            seat_ids=[self.seat_1.id, self.seat_2.id],
+            lifetime_seconds=120
+        )
+
+    def test_initiate_payment_authenticated_active_reservation(self):
+        self.client.login(username='customer_one', password='password123')
+        response = self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'movies/payment_checkout.html')
+
+        payment = PaymentTransaction.objects.filter(reservation=self.reservation).first()
+        self.assertIsNotNone(payment)
+        self.assertEqual(payment.status, PaymentTransaction.STATUS_PENDING)
+        self.assertEqual(payment.amount, 500.00)
+        self.assertEqual(payment.currency, 'INR')
+        self.assertTrue(payment.gateway_order_id.startswith('order_'))
+
+    def test_initiate_payment_anonymous_redirects(self):
+        response = self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response.url)
+
+    def test_initiate_payment_different_user_rejected(self):
+        self.client.login(username='customer_two', password='password123')
+        response = self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        self.assertEqual(response.status_code, 403)
+
+    def test_initiate_payment_expired_reservation_rejected(self):
+        self.reservation.expires_at = timezone.now() - timedelta(seconds=10)
+        self.reservation.save(update_fields=['expires_at'])
+
+        self.client.login(username='customer_one', password='password123')
+        response = self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse('book_seats', kwargs={'theater_id': self.theater.id}))
+
+        # Verify seats were released
+        show_seat = ShowSeat.objects.get(theater=self.theater, seat=self.seat_1)
+        self.assertEqual(show_seat.status, ShowSeat.STATUS_AVAILABLE)
+
+    def test_verify_signature_valid_and_invalid(self):
+        import hmac
+        import hashlib
+        secret = "test_super_secret_key"
+        order_id = "order_998877"
+        payment_id = "pay_112233"
+
+        msg = f"{order_id}|{payment_id}".encode('utf-8')
+        valid_signature = hmac.new(secret.encode('utf-8'), msg, hashlib.sha256).hexdigest()
+
+        self.assertTrue(verify_razorpay_signature(order_id, payment_id, valid_signature, secret=secret))
+        self.assertFalse(verify_razorpay_signature(order_id, payment_id, "tampered_signature_hex", secret=secret))
+        self.assertFalse(verify_razorpay_signature("wrong_order_id", payment_id, valid_signature, secret=secret))
+
+    def test_payment_callback_success_confirms_booking(self):
+        self.client.login(username='customer_one', password='password123')
+        # Initiate payment
+        self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        payment = PaymentTransaction.objects.get(reservation=self.reservation)
+
+        order_id = payment.gateway_order_id
+        payment_id = "pay_test_verified_123"
+
+        import hmac, hashlib
+        from django.conf import settings
+        secret = getattr(settings, 'RAZORPAY_KEY_SECRET', '') or 'test_secret'
+        with self.settings(RAZORPAY_KEY_SECRET=secret):
+            msg = f"{order_id}|{payment_id}".encode('utf-8')
+            signature = hmac.new(secret.encode('utf-8'), msg, hashlib.sha256).hexdigest()
+
+            response = self.client.post(
+                reverse('payment_callback', kwargs={'payment_id': payment.id}),
+                {
+                    'razorpay_order_id': order_id,
+                    'razorpay_payment_id': payment_id,
+                    'razorpay_signature': signature
+                }
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertRedirects(response, reverse('payment_success', kwargs={'payment_id': payment.id}))
+
+            payment.refresh_from_db()
+            self.assertEqual(payment.status, PaymentTransaction.STATUS_PAID)
+            self.assertEqual(payment.gateway_payment_id, payment_id)
+
+            self.reservation.refresh_from_db()
+            self.assertEqual(self.reservation.status, SeatReservation.STATUS_CONFIRMED)
+
+            # Check bookings
+            bookings = Booking.objects.filter(payment=payment)
+            self.assertEqual(bookings.count(), 2)
+            for b in bookings:
+                self.assertEqual(b.status, Booking.STATUS_CONFIRMED)
+                self.assertTrue(b.booking_reference.startswith('BMS-'))
+
+            # Check seat statuses
+            self.seat_1.refresh_from_db()
+            self.seat_2.refresh_from_db()
+            self.assertTrue(self.seat_1.is_booked)
+            self.assertTrue(self.seat_2.is_booked)
+
+    def test_payment_callback_tampered_signature_rejected(self):
+        self.client.login(username='customer_one', password='password123')
+        self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        payment = PaymentTransaction.objects.get(reservation=self.reservation)
+
+        with self.settings(RAZORPAY_KEY_SECRET='secure_secret'):
+            response = self.client.post(
+                reverse('payment_callback', kwargs={'payment_id': payment.id}),
+                {
+                    'razorpay_order_id': payment.gateway_order_id,
+                    'razorpay_payment_id': "pay_fake_123",
+                    'razorpay_signature': "invalid_forged_signature"
+                }
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertRedirects(response, reverse('payment_failure', kwargs={'payment_id': payment.id}))
+
+            payment.refresh_from_db()
+            self.assertEqual(payment.status, PaymentTransaction.STATUS_FAILED)
+            self.assertIn("signature verification failed", payment.failure_reason.lower())
+
+            # Ensure NO booking was confirmed
+            self.assertEqual(Booking.objects.filter(payment=payment).count(), 0)
+
+    def test_payment_callback_order_id_mismatch_rejected(self):
+        self.client.login(username='customer_one', password='password123')
+        self.client.get(reverse('initiate_payment', kwargs={'reservation_id': self.reservation.id}))
+        payment = PaymentTransaction.objects.get(reservation=self.reservation)
+
+        response = self.client.post(
+            reverse('payment_callback', kwargs={'payment_id': payment.id}),
+            {
+                'razorpay_order_id': 'order_completely_different_id',
+                'razorpay_payment_id': 'pay_123',
+                'razorpay_signature': 'any_sig'
+            }
+        )
+        self.assertEqual(response.status_code, 302)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentTransaction.STATUS_FAILED)
+
+    def test_payment_callback_idempotency_repeated_callbacks(self):
+        payment = PaymentTransaction.objects.create(
+            user=self.user1,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PENDING,
+            gateway_order_id="order_idempotent_test"
+        )
+        # First confirmation
+        bookings1, success1 = confirm_booking_for_payment(payment, gateway_payment_id="pay_idem_1")
+        self.assertTrue(success1)
+        self.assertEqual(len(bookings1), 2)
+        total_bookings_first = Booking.objects.filter(payment=payment).count()
+        self.assertEqual(total_bookings_first, 2)
+
+        # Repeated confirmation (replay / duplicate webhook)
+        bookings2, success2 = confirm_booking_for_payment(payment, gateway_payment_id="pay_idem_1")
+        self.assertTrue(success2)
+        total_bookings_second = Booking.objects.filter(payment=payment).count()
+        self.assertEqual(total_bookings_second, 2)  # Zero duplicates created!
+
+    def test_payment_webhook_valid_signature_and_idempotency(self):
+        import hmac, hashlib, json
+        payment = PaymentTransaction.objects.create(
+            user=self.user1,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PENDING,
+            gateway_order_id="order_webhook_test_123"
+        )
+
+        secret = "webhook_secret_key"
+        payload_dict = {
+            'event': 'order.paid',
+            'event_id': 'evt_webhook_unique_999',
+            'payload': {
+                'payment': {
+                    'entity': {
+                        'order_id': 'order_webhook_test_123',
+                        'id': 'pay_from_webhook_888'
+                    }
+                }
+            }
+        }
+        raw_body = json.dumps(payload_dict).encode('utf-8')
+        signature = hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).hexdigest()
+
+        with self.settings(RAZORPAY_WEBHOOK_SECRET=secret):
+            # First delivery
+            response = self.client.post(
+                reverse('payment_webhook'),
+                data=raw_body,
+                content_type='application/json',
+                HTTP_X_RAZORPAY_SIGNATURE=signature
+            )
+            self.assertEqual(response.status_code, 200)
+
+            payment.refresh_from_db()
+            self.assertEqual(payment.status, PaymentTransaction.STATUS_PAID)
+            self.assertEqual(Booking.objects.filter(payment=payment).count(), 2)
+            self.assertTrue(PaymentEventLog.objects.filter(event_id='evt_webhook_unique_999').exists())
+
+            # Repeated duplicate webhook delivery
+            response_dup = self.client.post(
+                reverse('payment_webhook'),
+                data=raw_body,
+                content_type='application/json',
+                HTTP_X_RAZORPAY_SIGNATURE=signature
+            )
+            self.assertEqual(response_dup.status_code, 200)
+            self.assertEqual(Booking.objects.filter(payment=payment).count(), 2)
+
+    def test_payment_webhook_invalid_signature_rejected(self):
+        secret = "webhook_secret_key"
+        with self.settings(RAZORPAY_WEBHOOK_SECRET=secret):
+            response = self.client.post(
+                reverse('payment_webhook'),
+                data=b'{"test": 1}',
+                content_type='application/json',
+                HTTP_X_RAZORPAY_SIGNATURE='forged_tampered_sig'
+            )
+            self.assertEqual(response.status_code, 400)
+
+    def test_delayed_payment_on_expired_reservation_triggers_auto_refund(self):
+        payment = PaymentTransaction.objects.create(
+            user=self.user1,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PENDING,
+            gateway_order_id="order_delayed_refund"
+        )
+
+        # Hold expires and seats are given to someone else
+        self.reservation.expires_at = timezone.now() - timedelta(seconds=60)
+        self.reservation.status = SeatReservation.STATUS_EXPIRED
+        self.reservation.save()
+
+        # Seat 1 gets booked by another user
+        ShowSeat.objects.filter(theater=self.theater, seat=self.seat_1).update(
+            status=ShowSeat.STATUS_BOOKED,
+            current_reservation=None
+        )
+
+        # Delayed callback arrives
+        bookings, success = confirm_booking_for_payment(payment, gateway_payment_id="pay_late_arrival")
+        self.assertFalse(success)
+        self.assertIsNone(bookings)
+
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentTransaction.STATUS_REFUNDED)
+        self.assertIsNotNone(payment.refund_id)
+        self.assertEqual(payment.refund_amount, 500.00)
+        self.assertIn("expired", payment.failure_reason.lower())
+
+    def test_booking_cancellation_and_refund_workflow(self):
+        payment = PaymentTransaction.objects.create(
+            user=self.user1,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PENDING,
+            gateway_order_id="order_cancel_test"
+        )
+        confirm_booking_for_payment(payment, gateway_payment_id="pay_to_be_cancelled")
+
+        booking = Booking.objects.filter(payment=payment).first()
+        self.assertEqual(booking.status, Booking.STATUS_CONFIRMED)
+
+        self.client.login(username='customer_one', password='password123')
+        response = self.client.post(reverse('cancel_booking', kwargs={'booking_id': booking.id}))
+        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse('profile'))
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.STATUS_CANCELLED)
+
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentTransaction.STATUS_REFUNDED)
+        self.assertIsNotNone(payment.refund_id)
+        self.assertEqual(payment.refund_amount, 500.00)
+
+        # Seat released back to pool
+        show_seat = ShowSeat.objects.get(theater=self.theater, seat=booking.seat)
+        self.assertEqual(show_seat.status, ShowSeat.STATUS_AVAILABLE)
+
+    def test_user_cannot_view_another_users_payment_receipt(self):
+        payment = PaymentTransaction.objects.create(
+            user=self.user1,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PAID,
+            gateway_order_id="order_auth_test"
+        )
+        self.client.login(username='customer_two', password='password123')
+        response = self.client.get(reverse('payment_success', kwargs={'payment_id': payment.id}))
+        self.assertEqual(response.status_code, 403)

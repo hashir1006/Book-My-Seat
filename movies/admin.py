@@ -4,7 +4,7 @@ from .models import (
     Movie, Theater, Seat, Booking,
     Genre, Language, CastMember, MoviePoster,
     Screen, ShowSchedule, Review, ReviewReport,
-    ShowSeat, SeatReservation
+    ShowSeat, SeatReservation, PaymentTransaction, PaymentEventLog
 )
 
 
@@ -127,11 +127,27 @@ class SeatReservationAdmin(admin.ModelAdmin):
         self.message_user(request, f"Released seats for {count} reservation(s).")
 
 
+@admin.register(PaymentTransaction)
+class PaymentTransactionAdmin(admin.ModelAdmin):
+    list_display = ['id', 'user', 'amount', 'currency', 'status', 'gateway_order_id', 'gateway_payment_id', 'created_at', 'verified_at']
+    list_filter = ['status', 'currency', 'created_at']
+    search_fields = ['id', 'user__username', 'gateway_order_id', 'gateway_payment_id', 'refund_id']
+    readonly_fields = ['created_at', 'updated_at', 'verified_at']
+
+
+@admin.register(PaymentEventLog)
+class PaymentEventLogAdmin(admin.ModelAdmin):
+    list_display = ['event_id', 'event_type', 'gateway', 'status', 'processed_at']
+    list_filter = ['event_type', 'gateway', 'status', 'processed_at']
+    search_fields = ['event_id', 'event_type']
+    readonly_fields = ['processed_at']
+
+
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ['user', 'seat', 'movie', 'theater', 'booked_at']
-    list_filter = ['booked_at', 'theater']
-    search_fields = ['user__username', 'movie__name', 'seat__seat_number']
+    list_display = ['booking_reference', 'user', 'seat', 'movie', 'theater', 'status', 'booked_at']
+    list_filter = ['status', 'booked_at', 'theater']
+    search_fields = ['booking_reference', 'user__username', 'movie__name', 'seat__seat_number']
 
 
 @admin.register(Review)

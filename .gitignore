@@ -1,6 +1,6 @@
 *.pyc
 __pycache__/
-media/movies/test_poster*
-media/test_poster*
+media/
+media/movies/
 .env
 db.sqlite3

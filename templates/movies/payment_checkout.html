@@ -1,0 +1,201 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Complete Secure Payment — BookMySeat{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-8">
+        <!-- Hold Timer Alert Banner -->
+        <div class="card border-0 shadow-sm bg-dark text-white rounded-lg mb-4 overflow-hidden">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">
+                        <i class="fas fa-shield-alt mr-1"></i>Secure Gateway Checkout (Test Mode)
+                    </span>
+                    <h4 class="font-weight-bold mb-1">{{ movie.name }}</h4>
+                    <p class="text-light mb-0 small opacity-90">
+                        {{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
+                    </p>
+                </div>
+                <div class="text-center mt-3 mt-md-0 bg-warning text-dark px-4 py-2 rounded-lg shadow-sm">
+                    <small class="text-uppercase font-weight-bold d-block text-muted" style="letter-spacing: 1px;">Hold Remaining</small>
+                    <h2 class="font-weight-bold mb-0 text-danger" id="checkoutTimer">02:00</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Details Card -->
+        <div class="card border-0 shadow-sm rounded-lg mb-4">
+            <div class="card-header bg-white border-0 pt-4 pb-2">
+                <h5 class="font-weight-bold mb-0">
+                    <i class="fas fa-credit-card text-danger mr-2"></i>Order Payment Summary
+                </h5>
+                <small class="text-muted">Payment Reference: <code>{{ payment.id }}</code></small>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Seats</th>
+                                <th>Show Time</th>
+                                <th>Gateway Order ID</th>
+                                <th class="text-right">Total Payable</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-bottom">
+                                <td class="font-weight-bold text-danger">
+                                    {% for ss in show_seats %}
+                                        Seat {{ ss.seat.seat_number }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                </td>
+                                <td>{{ theater.time|date:"h:i A" }}</td>
+                                <td><code>{{ razorpay_order_id }}</code></td>
+                                <td class="text-right font-weight-bold text-success h5">₹{{ amount }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-light border small mt-3 mb-0" role="alert">
+                    <i class="fas fa-lock text-success mr-1"></i>
+                    All transactions are 256-bit encrypted. Booking confirmation occurs only after cryptographic verification of gateway signatures.
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="card-footer bg-white border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <a href="{% url 'reservation_checkout' reservation.id %}" class="btn btn-outline-secondary mb-2 mb-sm-0">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Review
+                </a>
+
+                <div class="d-flex align-items-center">
+                    <!-- Standard Razorpay Pay Button -->
+                    <button type="button" class="btn btn-danger btn-lg font-weight-bold px-4 shadow mr-2" id="payWithRazorpayBtn">
+                        <i class="fas fa-bolt mr-2"></i>Pay with Razorpay (₹{{ amount }})
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden Verification Callback Form -->
+        <form method="POST" action="{% url 'payment_callback' payment.id %}" id="paymentCallbackForm" style="display: none;">
+            {% csrf_token %}
+            <input type="hidden" name="razorpay_order_id" id="form_order_id" value="{{ razorpay_order_id }}">
+            <input type="hidden" name="razorpay_payment_id" id="form_payment_id" value="">
+            <input type="hidden" name="razorpay_signature" id="form_signature" value="">
+            <input type="hidden" name="error_description" id="form_error_desc" value="">
+        </form>
+
+        <!-- Test Simulator Card (For Sandbox & Local Offline Evaluation) -->
+        <div class="card border-0 shadow-sm rounded-lg mb-4 bg-light">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-info text-uppercase mr-2">Dev / Sandbox Helper</span>
+                        <small class="text-muted">Simulate test payment callback without opening external popup:</small>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-success mr-1" id="simulateSuccessBtn">
+                            <i class="fas fa-check-circle mr-1"></i>Simulate Success
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="simulateFailureBtn">
+                            <i class="fas fa-times-circle mr-1"></i>Simulate Failure
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Razorpay Checkout SDK Script -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let timeLeft = {{ time_remaining_seconds }};
+    const timerElem = document.getElementById('checkoutTimer');
+
+    function tick() {
+        if (timeLeft <= 0) {
+            timerElem.innerText = "EXPIRED";
+            alert("Your 120-second seat hold has expired. The seats have been released.");
+            window.location.href = "{% url 'book_seats' theater.id %}";
+            return;
+        }
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        timerElem.innerText = (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+        timeLeft--;
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    const callbackForm = document.getElementById('paymentCallbackForm');
+
+    // Razorpay standard checkout options
+    const options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": "{{ amount_in_paise }}",
+        "currency": "{{ currency }}",
+        "name": "BookMySeat Cinema",
+        "description": "Booking for {{ movie.name }}",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response) {
+            document.getElementById('form_order_id').value = response.razorpay_order_id || "{{ razorpay_order_id }}";
+            document.getElementById('form_payment_id').value = response.razorpay_payment_id;
+            document.getElementById('form_signature').value = response.razorpay_signature;
+            callbackForm.submit();
+        },
+        "prefill": {
+            "name": "{{ user_name }}",
+            "email": "{{ user_email }}",
+            "contact": "9999999999"
+        },
+        "theme": {
+            "color": "#E50914"
+        },
+        "modal": {
+            "ondismiss": function() {
+                console.log("Checkout popup dismissed by user.");
+            }
+        }
+    };
+
+    const payBtn = document.getElementById('payWithRazorpayBtn');
+    if (payBtn) {
+        payBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (typeof Razorpay !== 'undefined') {
+                const rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response) {
+                    document.getElementById('form_error_desc').value = response.error.description || "Payment failed at checkout";
+                    callbackForm.submit();
+                });
+                rzp.open();
+            } else {
+                // Fallback simulator if external network is blocked
+                alert("External Razorpay CDN script unreachable in local offline environment. Triggering Sandbox Simulation.");
+                document.getElementById('simulateSuccessBtn').click();
+            }
+        });
+    }
+
+    // Dev / Offline sandbox simulators
+    document.getElementById('simulateSuccessBtn').addEventListener('click', function() {
+        const dummyPayId = "pay_sim_" + Math.random().toString(36).substring(2, 12);
+        document.getElementById('form_payment_id').value = dummyPayId;
+        // In test mode without secret configured, verify_razorpay_signature validates or accepts test mock
+        document.getElementById('form_signature').value = "mock_test_signature_valid";
+        callbackForm.submit();
+    });
+
+    document.getElementById('simulateFailureBtn').addEventListener('click', function() {
+        document.getElementById('form_error_desc').value = "Transaction cancelled by patron in test mode.";
+        callbackForm.submit();
+    });
+});
+</script>
+{% endblock %}

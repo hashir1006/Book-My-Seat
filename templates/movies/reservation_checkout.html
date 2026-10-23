@@ -90,9 +90,9 @@
 
                 <!-- Handoff to Task 3 Payment -->
                 <div>
-                    <button type="button" class="btn btn-success btn-lg font-weight-bold px-4 shadow" id="proceedToPayBtn">
-                        <i class="fas fa-credit-card mr-2"></i>Proceed to Payment
-                    </button>
+                    <a href="{% url 'initiate_payment' reservation.id %}" class="btn btn-success btn-lg font-weight-bold px-4 shadow" id="proceedToPayBtn">
+                        <i class="fas fa-credit-card mr-2"></i>Proceed to Payment (₹{{ reservation.total_price }})
+                    </a>
                 </div>
             </div>
         </div>
@@ -118,14 +118,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     tick();
     setInterval(tick, 1000);
-
-    // Payment handoff placeholder for Task 3
-    const payBtn = document.getElementById('proceedToPayBtn');
-    if (payBtn) {
-        payBtn.addEventListener('click', function() {
-            alert("Reservation locked and verified! Ready for Task 3: Payment Gateway (Stripe/Razorpay test mode integration).");
-        });
-    }
 });
 </script>
 {% endblock %}

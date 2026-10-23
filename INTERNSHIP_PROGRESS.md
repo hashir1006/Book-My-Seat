@@ -19,6 +19,10 @@ Implemented Task 1: Movie models with Genres, Languages, Cast, Screens, Schedule
 Implemented Task 2: ShowSeat inventory and SeatReservation with 120s TTL hold. Built atomic multi-seat reservation using select_for_update() row locking, consistent seat ordering, and atomic rollback on partial collisions. Added ownership validation, dynamic modification, auto-reclamation, cleanup management command, and real-time polling API. Built responsive seat map with countdown. All 24 tests passed (13 new + 11 regression). Locking Task 2.
 *(Character count: 466 characters)*
 
+#### Entry 4: 2026-10-24 (Task 3 Complete & Locked)
+Implemented Task 3: Integrated Razorpay test gateway with server-authoritative pricing in INR. Created PaymentTransaction and PaymentEventLog models. Built HMAC-SHA256 signature verification for callbacks and webhooks with idempotent replay protection. Handled expired hold race conditions via automated refund reconciliation. Added profile booking history and full cancellation/refund flow. All 38 tests passed (14 Task 3 + 24 regression). Locking Task 3.
+*(Character count: 467 characters)*
+
 ---
 
 ### Official Internship Tasks Checklist
@@ -26,7 +30,7 @@ Implemented Task 2: ShowSeat inventory and SeatReservation with 120s TTL hold. B
 - [x] **Phase 0:** Project Audit, Environment Setup, REA Inspection & UX Research
 - [x] **Task 1:** Movie Management with Trailers, Poster Gallery, Verified Reviews & Ratings
 - [x] **Task 2:** Smart Seat Reservation with 2-Minute Expiry & Row-Level Locking
-- [ ] **Task 3:** Payment & Booking Management (Razorpay/Stripe Test Mode)
+- [x] **Task 3:** Payment & Booking Management (Razorpay/Stripe Test Mode)
 - [ ] **Task 4:** Admin Analytics Dashboard & Booking Benchmarks
 - [ ] **Task 5:** Advanced Movie Discovery, Filtering & Recommendations
 - [ ] **Task 6:** PDF Tickets & Celery Asynchronous Email Processing
