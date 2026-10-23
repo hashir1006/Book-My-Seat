@@ -1,0 +1,429 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Admin Analytics & Management Dashboard — BookMySeat{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-md-4">
+    <!-- Header & Date Range Control Bar -->
+    <div class="card border-0 shadow-sm rounded-lg mb-4 bg-dark text-white overflow-hidden">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center">
+                <div class="mb-3 mb-md-0">
+                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">
+                        <i class="fas fa-chart-line mr-1"></i> Executive Intelligence
+                    </span>
+                    <h3 class="font-weight-bold mb-1">Admin Analytics Dashboard</h3>
+                    <p class="text-light mb-0 small opacity-90">
+                        Real-time database-backed performance, financial metrics, and occupancy tracking.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center">
+                    <a href="{% url 'admin_analytics_csv_export' %}?start_date={{ start_date }}&end_date={{ end_date }}" 
+                       class="btn btn-outline-warning font-weight-bold mr-2 mb-2 mb-sm-0 shadow-sm"
+                       id="exportCsvBtn">
+                        <i class="fas fa-file-csv mr-1"></i> Export Report (CSV)
+                    </a>
+                    <a href="/admin/" class="btn btn-outline-light font-weight-bold mb-2 mb-sm-0 shadow-sm" target="_blank">
+                        <i class="fas fa-cog mr-1"></i> Django Admin
+                    </a>
+                </div>
+            </div>
+
+            <hr class="border-secondary my-3">
+
+            <!-- Filter Controls Form -->
+            <form method="GET" action="{% url 'admin_dashboard' %}" class="row align-items-end" id="analyticsFilterForm">
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <label class="small text-uppercase font-weight-bold text-light mb-1">Start Date</label>
+                    <input type="date" name="start_date" id="startDateInput" value="{{ start_date }}" class="form-control form-control-sm text-dark bg-white font-weight-bold">
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <label class="small text-uppercase font-weight-bold text-light mb-1">End Date (Inclusive)</label>
+                    <input type="date" name="end_date" id="endDateInput" value="{{ end_date }}" class="form-control form-control-sm text-dark bg-white font-weight-bold">
+                </div>
+                <div class="col-md-6 col-12 d-flex flex-wrap align-items-end mt-2 mt-md-0">
+                    <button type="submit" class="btn btn-danger btn-sm font-weight-bold px-3 mr-2 mb-1" id="applyFiltersBtn">
+                        <i class="fas fa-filter mr-1"></i> Apply Filters
+                    </button>
+                    <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm font-weight-bold px-3 mr-3 mb-1">
+                        <i class="fas fa-undo mr-1"></i> Reset
+                    </a>
+
+                    <!-- Preset Quick Filters -->
+                    <div class="btn-group btn-group-sm mb-1" role="group" aria-label="Presets">
+                        <a href="{% url 'admin_dashboard' %}?preset=today" class="btn btn-outline-light {% if preset == 'today' %}active{% endif %}">Today</a>
+                        <a href="{% url 'admin_dashboard' %}?preset=this_week" class="btn btn-outline-light {% if preset == 'this_week' %}active{% endif %}">7 Days</a>
+                        <a href="{% url 'admin_dashboard' %}?preset=this_month" class="btn btn-outline-light {% if preset == 'this_month' %}active{% endif %}">30 Days</a>
+                        <a href="{% url 'admin_dashboard' %}?preset=this_year" class="btn btn-outline-light {% if preset == 'this_year' %}active{% endif %}">This Year</a>
+                        <a href="{% url 'admin_dashboard' %}?preset=all_time" class="btn btn-outline-light {% if preset == 'all_time' %}active{% endif %}">All Time</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KPI Summary Grid (8 Cards) -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        <!-- 1. Gross Collections -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #28a745 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Gross Revenue</span>
+                        <i class="fas fa-rupee-sign text-success fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-success mb-1" id="kpiGrossRevenue">₹{{ metrics.gross_revenue }}</h3>
+                    <small class="text-muted">Total verified paid orders</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Completed Refunds -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #dc3545 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Refunds Processed</span>
+                        <i class="fas fa-undo text-danger fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-danger mb-1" id="kpiRefunds">₹{{ metrics.completed_refunds }}</h3>
+                    <small class="text-muted">{{ metrics.completed_refunds_count }} verified refund{{ metrics.completed_refunds_count|pluralize }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Net Revenue -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #007bff !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Net Revenue</span>
+                        <i class="fas fa-wallet text-primary fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-primary mb-1" id="kpiNetRevenue">₹{{ metrics.net_revenue }}</h3>
+                    <small class="text-muted">Collections minus refunds</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Confirmed Tickets Sold -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #fd7e14 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Tickets Sold</span>
+                        <i class="fas fa-ticket-alt text-warning fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-dark mb-1" id="kpiTicketsSold">{{ metrics.confirmed_tickets }}</h3>
+                    <small class="text-muted">Across {{ metrics.confirmed_orders_count }} confirmed order{{ metrics.confirmed_orders_count|pluralize }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Overall Occupancy Rate -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #20c997 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Occupancy Rate</span>
+                        <i class="fas fa-percentage text-info fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-dark mb-1" id="kpiOccupancy">{{ metrics.overall_occupancy_pct }}%</h3>
+                    <small class="text-muted">{{ metrics.booked_show_seats }} / {{ metrics.total_show_seats }} seats sold</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Cancelled Bookings -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #6c757d !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Cancellations</span>
+                        <i class="fas fa-user-times text-secondary fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-secondary mb-1" id="kpiCancellations">{{ metrics.cancelled_bookings }}</h3>
+                    <small class="text-muted">Seats released back to pool</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Scheduled Shows -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #6f42c1 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">Total Shows</span>
+                        <i class="fas fa-film text-purple fa-lg" style="color: #6f42c1;"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-dark mb-1" id="kpiShows">{{ metrics.total_shows_count }}</h3>
+                    <small class="text-muted">Scheduled in date window</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. User Signups -->
+        <div class="col mb-3">
+            <div class="card h-100 border-0 shadow-sm rounded-lg" style="border-left: 5px solid #17a2b8 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-uppercase text-muted font-weight-bold small" style="letter-spacing: 0.5px;">New Customers</span>
+                        <i class="fas fa-user-plus text-info fa-lg"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-dark mb-1" id="kpiNewUsers">{{ metrics.new_users_count }}</h3>
+                    <small class="text-muted">Registered in period</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Trends Section -->
+    <div class="row mb-4">
+        <!-- Revenue & Ticket Timeline Trend -->
+        <div class="col-lg-8 mb-4 mb-lg-0">
+            <div class="card border-0 shadow-sm rounded-lg h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="font-weight-bold mb-0">
+                            <i class="fas fa-chart-area text-danger mr-2"></i>Revenue & Ticket Trends
+                        </h5>
+                        <small class="text-muted">Grouped by {{ interval_label }} intervals</small>
+                    </div>
+                    <span class="badge badge-light border text-uppercase">{{ interval_label }} Data</span>
+                </div>
+                <div class="card-body p-4">
+                    {% if trends %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Period</th>
+                                        <th class="text-right">Tickets Sold</th>
+                                        <th class="text-right">Transactions</th>
+                                        <th class="text-right">Collected Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for t in trends %}
+                                    <tr>
+                                        <td class="font-weight-bold text-dark">{{ t.label }}</td>
+                                        <td class="text-right"><span class="badge badge-warning text-dark font-weight-bold">{{ t.tickets }}</span></td>
+                                        <td class="text-right text-muted">{{ t.tx_count }}</td>
+                                        <td class="text-right font-weight-bold text-success">₹{{ t.revenue|floatformat:2 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3 opacity-50"></i>
+                            <p class="lead mb-0 text-muted">No transactions recorded for the selected date range.</p>
+                            <small class="text-muted">Try expanding your filter window using the presets above.</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Peak Booking Hours (24-Hour Local Distribution) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-lg h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h5 class="font-weight-bold mb-0">
+                        <i class="fas fa-clock text-danger mr-2"></i>Peak Booking Hours
+                    </h5>
+                    <small class="text-muted">Local hour-of-day distribution</small>
+                </div>
+                <div class="card-body p-4">
+                    {% if max_hour_count > 0 %}
+                        <div style="max-height: 380px; overflow-y: auto;">
+                            {% for h in peak_hours %}
+                                {% if h.count > 0 %}
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="font-weight-bold text-dark">{{ h.label }}</span>
+                                        <span class="badge badge-danger">{{ h.count }} ticket{{ h.count|pluralize }}</span>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-danger" role="progressbar" 
+                                             style="width: {% widthratio h.count max_hour_count 100 %}%;" 
+                                             aria-valuenow="{{ h.count }}" aria-valuemin="0" aria-valuemax="{{ max_hour_count }}"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="far fa-clock fa-3x text-muted mb-3 opacity-50"></i>
+                            <p class="mb-0 text-muted">No confirmed booking timestamps in this window.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theater Occupancy & Top Movies Performance Section -->
+    <div class="row mb-4">
+        <!-- Theater Occupancy Table -->
+        <div class="col-lg-7 mb-4 mb-lg-0">
+            <div class="card border-0 shadow-sm rounded-lg h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h5 class="font-weight-bold mb-0">
+                        <i class="fas fa-building text-danger mr-2"></i>Theater Occupancy & Performance
+                    </h5>
+                    <small class="text-muted">Calculated per scheduled screening</small>
+                </div>
+                <div class="card-body p-4">
+                    {% if theater_stats %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Theater & City</th>
+                                        <th>Movie & Showtime</th>
+                                        <th class="text-center">Occupancy</th>
+                                        <th class="text-right">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for th in theater_stats %}
+                                    <tr>
+                                        <td>
+                                            <strong class="d-block text-dark">{{ th.name }}</strong>
+                                            <small class="text-muted">{{ th.city }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="d-block font-weight-bold text-danger">{{ th.movie_title }}</span>
+                                            <small class="text-muted">{{ th.show_time|date:"M d — h:i A" }}</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge {% if th.occupancy_pct >= 80 %}badge-success{% elif th.occupancy_pct >= 40 %}badge-warning text-dark{% else %}badge-secondary{% endif %} px-2 py-1 font-weight-bold">
+                                                {{ th.occupancy_pct }}%
+                                            </span>
+                                            <small class="d-block text-muted mt-1">{{ th.booked_seats }}/{{ th.total_seats }}</small>
+                                        </td>
+                                        <td class="text-right font-weight-bold text-success">
+                                            ₹{{ th.revenue }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-chair fa-3x text-muted mb-3 opacity-50"></i>
+                            <p class="mb-0 text-muted">No scheduled shows found in this date range.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Most Booked Movies -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-lg h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h5 class="font-weight-bold mb-0">
+                        <i class="fas fa-fire text-danger mr-2"></i>Most-Booked Movies
+                    </h5>
+                    <small class="text-muted">Ranked by confirmed ticket volume</small>
+                </div>
+                <div class="card-body p-4">
+                    {% if movie_stats %}
+                        <ul class="list-group list-group-flush">
+                            {% for m in movie_stats %}
+                            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge badge-dark mr-2">#{{ forloop.counter }}</span>
+                                        <h6 class="font-weight-bold mb-0 text-dark">{{ m.name }}</h6>
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-star text-warning mr-1"></i>{{ m.rating|default:"N/A" }} rating • Revenue: ₹{{ m.revenue }}
+                                    </small>
+                                </div>
+                                <div class="text-right">
+                                    <span class="badge badge-success px-2 py-1 font-weight-bold">
+                                        {{ m.tickets_sold }} ticket{{ m.tickets_sold|pluralize }}
+                                    </span>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-film fa-3x text-muted mb-3 opacity-50"></i>
+                            <p class="mb-0 text-muted">No confirmed movie ticket bookings in this window.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Auditable Payment Transactions -->
+    <div class="card border-0 shadow-sm rounded-lg mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="font-weight-bold mb-0">
+                    <i class="fas fa-receipt text-danger mr-2"></i>Recent Payment Transactions
+                </h5>
+                <small class="text-muted">Latest 10 persisted gateway transaction records</small>
+            </div>
+            <a href="/admin/movies/paymenttransaction/" class="btn btn-sm btn-outline-secondary" target="_blank">
+                View All in Admin <i class="fas fa-external-link-alt ml-1"></i>
+            </a>
+        </div>
+        <div class="card-body p-4">
+            {% if recent_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Transaction Ref</th>
+                                <th>Customer</th>
+                                <th>Movie & Screening</th>
+                                <th>Status</th>
+                                <th class="text-right">Amount</th>
+                                <th class="text-right">Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in recent_transactions %}
+                            <tr>
+                                <td><code>{{ tx.id|stringformat:".8s" }}...</code></td>
+                                <td class="font-weight-bold text-dark">{{ tx.user.username }}</td>
+                                <td>{{ tx.reservation.theater.movie.name }} ({{ tx.reservation.theater.name }})</td>
+                                <td>
+                                    {% if tx.status == 'PAID' %}
+                                        <span class="badge badge-success">PAID</span>
+                                    {% elif tx.status == 'REFUNDED' %}
+                                        <span class="badge badge-danger">REFUNDED</span>
+                                    {% elif tx.status == 'FAILED' %}
+                                        <span class="badge badge-dark">FAILED</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">{{ tx.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-right font-weight-bold {% if tx.status == 'PAID' %}text-success{% elif tx.status == 'REFUNDED' %}text-danger{% else %}text-muted{% endif %}">
+                                    ₹{{ tx.amount }}
+                                </td>
+                                <td class="text-right text-muted small">{{ tx.created_at|date:"M d, Y h:i A" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No payment transaction records exist.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

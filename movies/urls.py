@@ -19,4 +19,6 @@ urlpatterns = [
     path('payments/<uuid:payment_id>/success/', views.payment_success_view, name='payment_success'),
     path('payments/<uuid:payment_id>/failure/', views.payment_failure_view, name='payment_failure'),
     path('bookings/<int:booking_id>/cancel/', views.cancel_booking_view, name='cancel_booking'),
+    path('admin/dashboard/', views.admin_dashboard_view, name='admin_dashboard'),
+    path('admin/dashboard/export/', views.admin_analytics_csv_export_view, name='admin_analytics_csv_export'),
 ]

@@ -28,14 +28,14 @@
   └── Contiguous Seat Selection & Concurrency Test Suite
            │
            ▼ (Acceptance Criteria Gate & Test Suite Pass)
-[Task 3: Payment & Booking Management]
+[Task 3: Payment & Booking Management] (COMPLETED & LOCKED)
   ├── Gateway Integration (Razorpay/Stripe Test Mode)
   ├── Server-Side Verification & Webhook Signature Checking
   ├── Idempotent Event Handling & Payment State Machine
   └── Safe Refund / Cancellation Workflow
            │
            ▼ (Acceptance Criteria Gate & Test Suite Pass)
-[Task 4: Admin Analytics Dashboard]
+[Task 4: Admin Analytics Dashboard] (COMPLETED & LOCKED)
   ├── Revenue Metrics (Daily, Weekly, Monthly, Yearly)
   ├── Theater Occupancy Rates & Peak Booking Hours
   ├── Aggregated Query Optimization & Database Indexing

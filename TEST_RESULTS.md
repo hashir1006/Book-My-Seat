@@ -13,7 +13,7 @@
 | **Task 1** | Movie Management, Trailers, Reviews & Ratings | 6 Unit Tests | 5 Integration Tests | YouTube regex validation & ownership checks | **PASSED** (11/11) |
 | **Task 2** | Smart Seat Reservation (120s Hold) | 7 Unit Tests | 6 Integration Tests | Atomic rollback, row-locking & concurrency | **PASSED** (13/13) |
 | **Task 3** | Payment & Booking Lifecycle | 7 Unit Tests | 7 Integration Tests | Webhook signature, replay attack & auto-refund | **PASSED** (14/14) |
-| **Task 4** | Admin Analytics & Reporting | Pending | Pending | Staff-permission & query benchmark | *Pending* |
+| **Task 4** | Admin Analytics & Reporting | 6 Unit Tests | 4 Integration Tests | Staff-permission, formula escaping, 100k benchmark | **PASSED** (10/10) |
 | **Task 5** | Movie Discovery & Filtering | Pending | Pending | SQL injection & facet boundary tests | *Pending* |
 | **Task 6** | PDF Tickets & Celery Worker | Pending | Pending | QR cryptographic tamper tests | *Pending* |
 
@@ -70,5 +70,46 @@
   - Task 2 tests: 13 passed
   - Task 3 tests: 14 passed
 * **Result:** `Ran 38 tests in 113.542s. OK (Found 38 test(s). System check identified no issues).`
+
+### Task 4 Test Suite Execution
+* **Date:** 2026-10-24 04:46 IST
+* **Commands:**
+  - Unit/Integration suite: `python manage.py test movies.tests.AdminAnalyticsTests`
+  - Full Regression suite: `python manage.py test movies`
+* **Test Cases:**
+  1. `test_anonymous_user_redirected_to_login`: Anonymous visitors attempting to access `/movies/admin/dashboard/` or `/movies/admin/dashboard/export/` receive HTTP 302 redirecting to login. [PASS]
+  2. `test_regular_customer_forbidden`: Authenticated ordinary patrons without staff permissions receive HTTP 403 Forbidden. [PASS]
+  3. `test_staff_user_authorized_access`: Staff members (`is_staff=True`) and superusers receive HTTP 200 OK with full KPI cards and CSV export download capability. [PASS]
+  4. `test_financial_and_metric_aggregation_correctness`: Validates that only verified collections count toward gross revenue (₹700.00), completed refunds are authoritatively deducted (₹200.00), pending/failed transactions are excluded, and net revenue is exact (₹500.00). [PASS]
+  5. `test_multi_seat_booking_no_join_revenue_multiplication`: Confirms that a single transaction paying for multiple seats does not inflate gross revenue or duplicate sums via database joins. [PASS]
+  6. `test_theater_occupancy_and_zero_division_safety`: Verifies per-theater occupancy calculation (`sold_seats / total_seats * 100`) and safe handling of zero-capacity screens (returns `0.0%` without `ZeroDivisionError`). [PASS]
+  7. `test_movie_rankings_and_peak_hours`: Confirms top-movie volume ranking descending and 24-bucket hourly booking distribution in local timezone. [PASS]
+  8. `test_date_range_filtering_and_validation`: Tests preset selections (`today`, `this_week`, etc.) and reversed date validation (`start_date > end_date` displays alert message with safe adjustment). [PASS]
+  9. `test_csv_export_headers_and_formula_injection_escaping`: Tests CSV formula injection protection (CWE-1236) escaping characters `=`, `+`, `-`, `@` with a leading `'` and validates all structured report sections. [PASS]
+  10. `test_zero_state_dashboard_rendering`: Tests clean zero-state rendering with zero bookings or payments, returning safe 0.00 metrics without template errors. [PASS]
+* **Full Regression Matrix:**
+  - Task 1 tests: 11 passed
+  - Task 2 tests: 13 passed
+  - Task 3 tests: 14 passed
+  - Task 4 tests: 10 passed
+* **Result:** `Ran 48 tests in 170.491s. OK (Found 48 test(s). System check identified no issues).`
+
+### Task 4 100,000-Booking Performance Benchmark
+* **Execution Script:** `scripts/benchmark_100k_analytics.py`
+* **Target Environment:** Isolated temporary SQLite database (`temp_benchmark_100k.sqlite3`), completely separated from development data (`db.sqlite3` untouched).
+* **Dataset Scale:** 100 Users, 10 Movies, 300 Scheduled Shows, 10,000 Physical Seats, 100,000 Bookings, and 100,000 Payment Transactions.
+* **Generation Duration:** 74.57 seconds (atomic batch inserts).
+* **Measured Query Aggregation Performance (over 100,000 records):**
+  1. *Executive KPI Summary (Gross/Net Revenue, Tickets, Cancellations):* **1,302.80 ms**
+  2. *Periodic Trend Aggregation (Daily Truncation):* **1,871.50 ms** (31 daily intervals computed)
+  3. *Peak Hours 24-Bucket Distribution (ExtractHour):* **524.36 ms** (24 time buckets)
+  4. *Top-Booked Movies (Top 5 Ranking):* **5,538.73 ms**
+  5. *Total Dashboard Aggregation Suite Runtime:* **9,237.40 ms (~9.2s)**
+* **Database Query Plan Verification (`EXPLAIN QUERY PLAN`):**
+  - Booking status & timestamp query: `SEARCH movies_booking USING COVERING INDEX movies_book_status_40a788_idx (status=? AND booked_at>? AND booked_at<?)`
+  - Payment verified & status query: `SEARCH movies_paymenttransaction USING INDEX movies_paym_status_d00109_idx (status=? AND verified_at>? AND verified_at<?)`
+* **Cleanup:** Disposable database `temp_benchmark_100k.sqlite3` automatically removed upon benchmark completion.
+
 * **Real Sandbox vs Mock Clarification:** Automated test suite tests cryptographic HMAC-SHA256 signature generation and verification, simulated test order creation, and idempotent webhook processing. Real live transactions with actual bank cards were not executed (only sandbox/test mechanism used).
 * **PostgreSQL Concurrency Note:** Concurrency serialization was verified using Django's `select_for_update()` ordering. On local SQLite, tests execute with table serialization. Full production row-locking is architected for PostgreSQL via `DATABASE_URL`.
+

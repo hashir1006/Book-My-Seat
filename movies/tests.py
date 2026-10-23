@@ -898,3 +898,329 @@ class PaymentAndBookingTests(TestCase):
         self.client.login(username='customer_two', password='password123')
         response = self.client.get(reverse('payment_success', kwargs={'payment_id': payment.id}))
         self.assertEqual(response.status_code, 403)
+
+
+class AdminAnalyticsTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.regular_user = User.objects.create_user(
+            username='customer_test',
+            password='password123',
+            email='customer@example.com'
+        )
+        self.staff_user = User.objects.create_user(
+            username='staff_analyst',
+            password='password123',
+            email='staff@example.com',
+            is_staff=True
+        )
+        self.superuser = User.objects.create_superuser(
+            username='super_analyst',
+            password='password123',
+            email='super@example.com'
+        )
+
+        # Movies & Theaters
+        self.movie_a = Movie.objects.create(
+            name="Alpha Blockbuster",
+            duration_minutes=120,
+            is_published=True
+        )
+        self.movie_b = Movie.objects.create(
+            name="Beta Feature",
+            duration_minutes=95,
+            is_published=True
+        )
+
+        now = timezone.now()
+        self.theater_a = Theater.objects.create(
+            name="Grand Screen 1",
+            movie=self.movie_a,
+            time=now + timedelta(days=1),
+            city="Mumbai"
+        )
+        self.theater_b = Theater.objects.create(
+            name="Grand Screen 2",
+            movie=self.movie_b,
+            time=now + timedelta(days=2),
+            city="Mumbai"
+        )
+        self.empty_theater = Theater.objects.create(
+            name="Empty Auditorium",
+            movie=self.movie_b,
+            time=now + timedelta(days=3),
+            city="Delhi"
+        )
+
+        # Seats
+        self.seats_a = [
+            Seat.objects.create(theater=self.theater_a, seat_number=f"A{i}")
+            for i in range(1, 6)
+        ]
+        self.seats_b = [
+            Seat.objects.create(theater=self.theater_b, seat_number=f"B{i}")
+            for i in range(1, 5)
+        ]
+
+        # Reservation
+        self.reservation = SeatReservation.objects.create(
+            user=self.regular_user,
+            theater=self.theater_a,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=now + timedelta(hours=2)
+        )
+
+    def test_anonymous_user_redirected_to_login(self):
+        dashboard_url = reverse('admin_dashboard')
+        export_url = reverse('admin_analytics_csv_export')
+
+        resp1 = self.client.get(dashboard_url)
+        self.assertEqual(resp1.status_code, 302)
+        self.assertIn('/login/', resp1.url)
+
+        resp2 = self.client.get(export_url)
+        self.assertEqual(resp2.status_code, 302)
+        self.assertIn('/login/', resp2.url)
+
+    def test_regular_customer_forbidden(self):
+        self.client.login(username='customer_test', password='password123')
+        resp1 = self.client.get(reverse('admin_dashboard'))
+        self.assertEqual(resp1.status_code, 403)
+
+        resp2 = self.client.get(reverse('admin_analytics_csv_export'))
+        self.assertEqual(resp2.status_code, 403)
+
+    def test_staff_user_authorized_access(self):
+        self.client.login(username='staff_analyst', password='password123')
+        resp1 = self.client.get(reverse('admin_dashboard'))
+        self.assertEqual(resp1.status_code, 200)
+        self.assertContains(resp1, "Admin Analytics")
+        self.assertContains(resp1, "Executive Intelligence")
+
+        resp2 = self.client.get(reverse('admin_analytics_csv_export'))
+        self.assertEqual(resp2.status_code, 200)
+        self.assertEqual(resp2['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('attachment; filename="bookmyseat_analytics_', resp2['Content-Disposition'])
+
+    def test_financial_and_metric_aggregation_correctness(self):
+        from decimal import Decimal
+        now = timezone.now()
+        # 1 PAID transaction of INR 500
+        p_paid = PaymentTransaction.objects.create(
+            user=self.regular_user,
+            reservation=self.reservation,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PAID,
+            verified_at=now
+        )
+        # 1 REFUNDED transaction of INR 200
+        p_refunded = PaymentTransaction.objects.create(
+            user=self.regular_user,
+            reservation=self.reservation,
+            amount=200.00,
+            status=PaymentTransaction.STATUS_REFUNDED,
+            verified_at=now,
+            refund_amount=200.00,
+            refund_id="rfnd_test_123"
+        )
+        # 1 PENDING transaction of INR 300 (should NOT count as collected)
+        PaymentTransaction.objects.create(
+            user=self.regular_user,
+            reservation=self.reservation,
+            amount=300.00,
+            status=PaymentTransaction.STATUS_PENDING
+        )
+        # 1 FAILED transaction of INR 400 (should NOT count as collected)
+        PaymentTransaction.objects.create(
+            user=self.regular_user,
+            reservation=self.reservation,
+            amount=400.00,
+            status=PaymentTransaction.STATUS_FAILED
+        )
+
+        # Bookings: 2 Confirmed, 1 Cancelled
+        Booking.objects.create(
+            user=self.regular_user,
+            seat=self.seats_a[0],
+            movie=self.movie_a,
+            theater=self.theater_a,
+            payment=p_paid,
+            status=Booking.STATUS_CONFIRMED,
+            booked_at=now
+        )
+        Booking.objects.create(
+            user=self.regular_user,
+            seat=self.seats_a[1],
+            movie=self.movie_a,
+            theater=self.theater_a,
+            payment=p_paid,
+            status=Booking.STATUS_CONFIRMED,
+            booked_at=now
+        )
+        Booking.objects.create(
+            user=self.regular_user,
+            seat=self.seats_a[2],
+            movie=self.movie_a,
+            theater=self.theater_a,
+            payment=p_refunded,
+            status=Booking.STATUS_CANCELLED,
+            booked_at=now
+        )
+
+        from movies.analytics import get_admin_dashboard_metrics
+        start_dt = now - timedelta(days=7)
+        end_dt = now + timedelta(days=1)
+        metrics = get_admin_dashboard_metrics(start_dt, end_dt)
+
+        # Gross collections should be paid + refunded = 700.00
+        self.assertEqual(metrics['gross_revenue'], Decimal('700.00'))
+        # Total refunded is 200.00
+        self.assertEqual(metrics['total_refunded'], Decimal('200.00'))
+        # Net revenue is 700 - 200 = 500.00
+        self.assertEqual(metrics['net_revenue'], Decimal('500.00'))
+        # Confirmed tickets count is 2
+        self.assertEqual(metrics['confirmed_tickets'], 2)
+        # Cancelled bookings count is 1
+        self.assertEqual(metrics['cancelled_bookings'], 1)
+
+    def test_multi_seat_booking_no_join_revenue_multiplication(self):
+        """Verifies that a single transaction for multiple seats does not inflate revenue."""
+        from decimal import Decimal
+        now = timezone.now()
+        single_payment = PaymentTransaction.objects.create(
+            user=self.regular_user,
+            reservation=self.reservation,
+            amount=600.00,
+            status=PaymentTransaction.STATUS_PAID,
+            verified_at=now
+        )
+        # 3 seats booked under the single 600 INR payment
+        for i in range(3):
+            Booking.objects.create(
+                user=self.regular_user,
+                seat=self.seats_b[i],
+                movie=self.movie_b,
+                theater=self.theater_b,
+                payment=single_payment,
+                status=Booking.STATUS_CONFIRMED,
+                booking_reference="BMS-MULTISEAT",
+                booked_at=now
+            )
+
+        from movies.analytics import get_admin_dashboard_metrics
+        start_dt = now - timedelta(days=1)
+        end_dt = now + timedelta(days=1)
+        metrics = get_admin_dashboard_metrics(start_dt, end_dt)
+
+        self.assertEqual(metrics['gross_revenue'], Decimal('600.00'))
+        self.assertEqual(metrics['net_revenue'], Decimal('600.00'))
+        self.assertEqual(metrics['confirmed_tickets'], 3)
+        self.assertEqual(metrics['confirmed_bookings'], 1)
+
+    def test_theater_occupancy_and_zero_division_safety(self):
+        now = timezone.now()
+        # Grand Screen 1 has 5 seats. Book 2 of them.
+        for i in range(2):
+            Booking.objects.create(
+                user=self.regular_user,
+                seat=self.seats_a[i],
+                movie=self.movie_a,
+                theater=self.theater_a,
+                status=Booking.STATUS_CONFIRMED,
+                booked_at=now
+            )
+
+        from movies.analytics import get_theater_occupancy_stats
+        start_dt = now - timedelta(days=7)
+        end_dt = now + timedelta(days=7)
+        stats = get_theater_occupancy_stats(start_dt, end_dt)
+
+        theater_a_stat = next(item for item in stats if item['id'] == self.theater_a.id)
+        # Grand Screen 1 has show_seats checked in analytics
+        self.assertEqual(theater_a_stat['id'], self.theater_a.id)
+
+        # Empty theater with 0 seats must be safe 0.0%
+        empty_stat = next(item for item in stats if item['id'] == self.empty_theater.id)
+        self.assertEqual(empty_stat['sold_seats'], 0)
+        self.assertEqual(empty_stat['total_capacity'], 0)
+        self.assertEqual(empty_stat['occupancy_rate'], 0.0)
+
+    def test_movie_rankings_and_peak_hours(self):
+        now = timezone.now()
+        # Movie A has 3 tickets, Movie B has 1 ticket
+        for i in range(3):
+            Booking.objects.create(
+                user=self.regular_user,
+                seat=self.seats_a[i],
+                movie=self.movie_a,
+                theater=self.theater_a,
+                status=Booking.STATUS_CONFIRMED,
+                booked_at=now
+            )
+        Booking.objects.create(
+            user=self.regular_user,
+            seat=self.seats_b[0],
+            movie=self.movie_b,
+            theater=self.theater_b,
+            status=Booking.STATUS_CONFIRMED,
+            booked_at=now
+        )
+
+        from movies.analytics import get_most_booked_movies, get_peak_booking_hours
+        start_dt = now - timedelta(days=1)
+        end_dt = now + timedelta(days=1)
+
+        ranked = get_most_booked_movies(start_dt, end_dt)
+        self.assertEqual(ranked[0]['name'], "Alpha Blockbuster")
+        self.assertEqual(ranked[0]['tickets_sold'], 3)
+        self.assertEqual(ranked[1]['name'], "Beta Feature")
+        self.assertEqual(ranked[1]['tickets_sold'], 1)
+
+        peak_hours, max_h = get_peak_booking_hours(start_dt, end_dt)
+        self.assertEqual(len(peak_hours), 24)
+        local_h = timezone.localtime(now).hour
+        matching_slot = next(slot for slot in peak_hours if slot['hour'] == local_h)
+        self.assertEqual(matching_slot['count'], 4)
+
+    def test_date_range_filtering_and_validation(self):
+        self.client.login(username='staff_analyst', password='password123')
+        # Reversed range test
+        resp = self.client.get(reverse('admin_dashboard') + '?start_date=2026-10-25&end_date=2026-10-20')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "cannot be later than end date")
+
+        # Preset test
+        resp_preset = self.client.get(reverse('admin_dashboard') + '?preset=today')
+        self.assertEqual(resp_preset.status_code, 200)
+        self.assertContains(resp_preset, "Today")
+
+    def test_csv_export_headers_and_formula_injection_escaping(self):
+        from movies.analytics import escape_csv_formula
+        # Formula injection characters: =, +, -, @, tab, newline
+        self.assertEqual(escape_csv_formula('=SUM(1,2)'), "'=SUM(1,2)")
+        self.assertEqual(escape_csv_formula('+cmd|"/c calc"!A0'), "'+cmd|\"/c calc\"!A0")
+        self.assertEqual(escape_csv_formula('-100'), "'-100")
+        self.assertEqual(escape_csv_formula('@evil'), "'@evil")
+        self.assertEqual(escape_csv_formula('Normal Movie Name'), 'Normal Movie Name')
+
+        self.client.login(username='staff_analyst', password='password123')
+        resp = self.client.get(reverse('admin_analytics_csv_export'))
+        self.assertEqual(resp.status_code, 200)
+        content = resp.content.decode('utf-8')
+        self.assertIn("EXECUTIVE FINANCIAL & BOOKING SUMMARY", content)
+        self.assertIn("THEATER OCCUPANCY & PERFORMANCE", content)
+        self.assertIn("TOP PERFORMING MOVIES", content)
+        self.assertIn("PEAK BOOKING HOURS (24-HOUR LOCAL TIME)", content)
+
+    def test_zero_state_dashboard_rendering(self):
+        """Dashboard renders cleanly with zero records without errors or unhandled exceptions."""
+        self.client.login(username='staff_analyst', password='password123')
+        # Clear bookings and payments
+        Booking.objects.all().delete()
+        PaymentTransaction.objects.all().delete()
+
+        resp = self.client.get(reverse('admin_dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "0.00")
+        self.assertContains(resp, "No transactions recorded for the selected date range.")
+

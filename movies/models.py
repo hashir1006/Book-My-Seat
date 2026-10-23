@@ -396,12 +396,15 @@ class PaymentTransaction(models.Model):
     refund_id = models.CharField(max_length=100, blank=True, null=True)
     refund_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
-    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'verified_at']),
+        ]
 
     def __str__(self):
         return f"Payment {self.id} — {self.user.username} — ₹{self.amount} ({self.status})"
@@ -440,7 +443,13 @@ class Booking(models.Model):
     payment = models.ForeignKey(PaymentTransaction, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookings')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CONFIRMED, db_index=True)
     booking_reference = models.CharField(max_length=32, blank=True, null=True, db_index=True)
-    booked_at = models.DateTimeField(auto_now_add=True)
+    booked_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-booked_at']
+        indexes = [
+            models.Index(fields=['status', 'booked_at']),
+        ]
 
     def __str__(self):
         ref = f" [{self.booking_reference}]" if self.booking_reference else ""

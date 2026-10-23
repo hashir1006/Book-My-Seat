@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
@@ -18,6 +19,15 @@ from .models import (
     refund_payment_and_cancel_booking
 )
 from .forms import ReviewForm, ReviewReportForm
+from .analytics import (
+    parse_date_range,
+    get_admin_dashboard_metrics,
+    get_revenue_and_booking_trends,
+    get_theater_occupancy_stats,
+    get_most_booked_movies,
+    get_peak_booking_hours,
+    generate_analytics_csv_response
+)
 
 
 def movie_list(request):
@@ -704,4 +714,81 @@ def cancel_booking_view(request, booking_id):
         messages.success(request, f"Booking {booking.booking_reference or booking.id} has been cancelled.")
 
     return redirect('profile')
+
+
+@login_required(login_url='/login/')
+def admin_dashboard_view(request):
+    """
+    Staff-protected executive analytics dashboard displaying revenue, booking trends,
+    theater occupancy, movie performance, peak booking hours, and user growth.
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionDenied("Access to admin analytics is restricted to authorized staff.")
+
+    preset = request.GET.get('preset', '').strip().lower()
+    today = timezone.localdate()
+
+    start_param = request.GET.get('start_date', '').strip()
+    end_param = request.GET.get('end_date', '').strip()
+
+    if preset == 'today':
+        start_param = today.strftime('%Y-%m-%d')
+        end_param = today.strftime('%Y-%m-%d')
+    elif preset == 'this_week':
+        start_param = (today - timedelta(days=7)).strftime('%Y-%m-%d')
+        end_param = today.strftime('%Y-%m-%d')
+    elif preset == 'this_month':
+        start_param = (today - timedelta(days=30)).strftime('%Y-%m-%d')
+        end_param = today.strftime('%Y-%m-%d')
+    elif preset == 'this_year':
+        start_param = (today - timedelta(days=365)).strftime('%Y-%m-%d')
+        end_param = today.strftime('%Y-%m-%d')
+    elif preset == 'all_time':
+        start_param = '2020-01-01'
+        end_param = (today + timedelta(days=365)).strftime('%Y-%m-%d')
+
+    start_dt, end_dt, start_date, end_date, validation_error = parse_date_range(start_param, end_param)
+    if validation_error:
+        messages.warning(request, validation_error)
+
+    metrics = get_admin_dashboard_metrics(start_dt, end_dt)
+    trends, interval_label = get_revenue_and_booking_trends(start_dt, end_dt)
+    theater_stats = get_theater_occupancy_stats(start_dt, end_dt)
+    movie_stats = get_most_booked_movies(start_dt, end_dt, limit=5)
+    peak_hours, max_hour_count = get_peak_booking_hours(start_dt, end_dt)
+    recent_transactions = (
+        PaymentTransaction.objects
+        .select_related('user', 'reservation__theater__movie')
+        .order_by('-created_at')[:10]
+    )
+
+    context = {
+        'start_date': start_date.strftime('%Y-%m-%d'),
+        'end_date': end_date.strftime('%Y-%m-%d'),
+        'preset': preset,
+        'metrics': metrics,
+        'trends': trends,
+        'interval_label': interval_label,
+        'theater_stats': theater_stats,
+        'movie_stats': movie_stats,
+        'peak_hours': peak_hours,
+        'max_hour_count': max_hour_count,
+        'recent_transactions': recent_transactions,
+    }
+    return render(request, 'movies/admin_dashboard.html', context)
+
+
+@login_required(login_url='/login/')
+def admin_analytics_csv_export_view(request):
+    """
+    Staff-protected streaming CSV export of analytics with formula injection mitigation.
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionDenied("Access to analytics export is restricted to authorized staff.")
+
+    start_param = request.GET.get('start_date', '').strip()
+    end_param = request.GET.get('end_date', '').strip()
+    start_dt, end_dt, start_date, end_date, _ = parse_date_range(start_param, end_param)
+
+    return generate_analytics_csv_response(start_dt, end_dt, start_date, end_date)
 
