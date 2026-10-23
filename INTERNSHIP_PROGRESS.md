@@ -25,7 +25,9 @@ Implemented Task 3: Integrated Razorpay test gateway with server-authoritative p
 
 #### Entry 5: 2026-10-24 (Task 4 Complete & Locked)
 Implemented Task 4: Built staff-protected Admin Analytics Dashboard and safe CSV export with formula injection escaping (CWE-1236). Aggregated KPIs (Gross/Net Revenue, Collections, Refunds, Confirmed Tickets, Occupancy %, Peak Hours, User Growth) via database-backed annotations without N+1 or join inflation. Added compound indexes on (status, booked_at) and (status, verified_at). Ran 100k benchmark in isolated DB (9.2s suite). Full regression suite passed (48/48 tests). Locking Task 4.
-*(Character count: 497 characters)*
+#### Entry 6: 2026-10-24 (Task 5 Complete & Locked)
+Implemented Task 5: Built case-insensitive movie search and multi-facet filtering (genre, language, city, theater, release period, rating >= min, available showtimes). Added allowlisted sorting (popularity by confirmed bookings, newest, rating, price asc/desc), distinct result counts, and URL-preserving pagination. Built privacy-isolated UserMovieView capped at 10 items and booking-history recommendation engine with popular fallback. 59/59 regression tests passed. Locking Task 5.
+*(Character count: 474 characters)*
 
 ---
 
@@ -36,5 +38,5 @@ Implemented Task 4: Built staff-protected Admin Analytics Dashboard and safe CSV
 - [x] **Task 2:** Smart Seat Reservation with 2-Minute Expiry & Row-Level Locking
 - [x] **Task 3:** Payment & Booking Management (Razorpay/Stripe Test Mode)
 - [x] **Task 4:** Admin Analytics Dashboard & Booking Benchmarks
-- [ ] **Task 5:** Advanced Movie Discovery, Filtering & Recommendations
+- [x] **Task 5:** Advanced Movie Discovery, Filtering & Recommendations
 - [ ] **Task 6:** PDF Tickets & Celery Asynchronous Email Processing

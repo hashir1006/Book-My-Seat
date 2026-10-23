@@ -43,7 +43,7 @@
   └── Staff-Protected Dashboard UI
            │
            ▼ (Acceptance Criteria Gate & Test Suite Pass)
-[Task 5: Movie Discovery & Dynamic Search]
+[Task 5: Movie Discovery & Dynamic Search] (COMPLETED & LOCKED)
   ├── Title Search & Multi-Facet Filtering (Genre, Language, City, Rating, Date)
   ├── Dynamic Sorts (Popularity, Newest, Rating, Price)
   ├── Dynamic Result Counts & Pagination

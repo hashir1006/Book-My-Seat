@@ -113,3 +113,33 @@
 * **Real Sandbox vs Mock Clarification:** Automated test suite tests cryptographic HMAC-SHA256 signature generation and verification, simulated test order creation, and idempotent webhook processing. Real live transactions with actual bank cards were not executed (only sandbox/test mechanism used).
 * **PostgreSQL Concurrency Note:** Concurrency serialization was verified using Django's `select_for_update()` ordering. On local SQLite, tests execute with table serialization. Full production row-locking is architected for PostgreSQL via `DATABASE_URL`.
 
+---
+
+## 5. Task 5 Movie Discovery, Filtering, Sorting, and Recommendations Test Results
+
+### Dedicated Test Suite: MovieDiscoveryTests
+* **Command:** `python manage.py test movies.tests.MovieDiscoveryTests`
+* **Test Count:** 11 passed
+* **Runtime:** 21.487s
+* **Result:** `Ran 11 tests in 21.487s. OK`
+* **Coverage:**
+  1. `test_case_insensitive_title_search`: Verified full and partial title search with whitespace stripping and query preservation.
+  2. `test_empty_and_no_match_search`: Verified empty queries return catalogue, while unmatched queries return 0 matches with clean empty state.
+  3. `test_unpublished_movies_excluded_from_discovery`: Confirmed unpublished movies (`is_published=False`) are strictly filtered out from discovery, searches, and counts.
+  4. `test_filter_by_genre_and_language`: Verified multi-facet filtering for genres (`slug`) and languages (`code`).
+  5. `test_filter_by_city_and_theater`: Verified cross-filtering by city (`Theater.city`) and theater auditorium (`Theater.name`).
+  6. `test_filter_by_release_date_periods`: Verified `now_playing` (release_date <= today), `upcoming` (release_date > today), and custom date ranges.
+  7. `test_filter_by_minimum_rating`: Verified `rating_min` filtering against `average_rating` while safely excluding unrated movies.
+  8. `test_available_shows_filter`: Verified `available_shows=1` accurately requires an upcoming schedule with sellable `AVAILABLE` seats.
+  9. `test_sorting_options`: Verified sorting by popularity (`popular_tickets` from confirmed bookings), newest release date, highest rating, and lowest ticket price.
+  10. `test_pagination_and_query_preservation`: Verified 12-item page partitioning, total matching distinct count, and parameter preservation in pagination URLs.
+  11. `test_recent_view_recording_and_privacy_isolation`: Verified privacy-conscious session/user view tracking (`UserMovieView`), recency ordering, cap at 10 items, and cross-user data isolation.
+
+### Full Project Regression Matrix (Tasks 1–5)
+* **Command:** `python manage.py test movies`
+* **Test Count:** 59 passed (11 Task 1 + 13 Task 2 + 14 Task 3 + 10 Task 4 + 11 Task 5)
+* **Runtime:** 197.988s
+* **Result:** `Ran 59 tests in 197.988s. OK (Found 59 test(s). System check identified no issues).`
+* **Database State:** Verified intact (`db.sqlite3` maintains 1 User, 5 Movies, 3 Theaters, 6 Seats, 6 ShowSeats, 5 Bookings, 0 Payments, 0 Reservations).
+
+

@@ -127,6 +127,24 @@ class MoviePoster(models.Model):
         return f"Poster for {self.movie.name} (#{self.id})"
 
 
+class UserMovieView(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='recent_views', null=True, blank=True)
+    session_key = models.CharField(max_length=40, blank=True, null=True, db_index=True)
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='user_views')
+    viewed_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering = ['-viewed_at']
+        indexes = [
+            models.Index(fields=['user', '-viewed_at']),
+            models.Index(fields=['session_key', '-viewed_at']),
+        ]
+
+    def __str__(self):
+        user_label = self.user.username if self.user else f"Session {self.session_key}"
+        return f"{user_label} viewed {self.movie.name} at {self.viewed_at}"
+
+
 class Theater(models.Model):
     name = models.CharField(max_length=255)
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='theaters')

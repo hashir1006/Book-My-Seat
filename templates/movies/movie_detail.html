@@ -419,7 +419,13 @@
                 <div class="col-6 col-md-4 col-lg-2 mb-3">
                     <a href="{% url 'movie_detail' sm.id %}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm rounded overflow-hidden">
+                            {% if sm.image %}
                             <img src="{{ sm.image.url }}" class="card-img-top" alt="{{ sm.name }}" style="height: 190px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 190px;">
+                                <i class="fas fa-film fa-2x"></i>
+                            </div>
+                            {% endif %}
                             <div class="p-2">
                                 <h6 class="font-weight-bold text-truncate mb-1" title="{{ sm.name }}">{{ sm.name }}</h6>
                                 <small class="text-warning font-weight-bold">
@@ -445,7 +451,13 @@
                 <div class="col-6 col-md-4 col-lg-2 mb-3">
                     <a href="{% url 'movie_detail' tm.id %}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm rounded overflow-hidden">
+                            {% if tm.image %}
                             <img src="{{ tm.image.url }}" class="card-img-top" alt="{{ tm.name }}" style="height: 190px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 190px;">
+                                <i class="fas fa-film fa-2x"></i>
+                            </div>
+                            {% endif %}
                             <div class="p-2">
                                 <h6 class="font-weight-bold text-truncate mb-1" title="{{ tm.name }}">{{ tm.name }}</h6>
                                 <small class="text-muted"><i class="fas fa-ticket-alt text-danger mr-1"></i>{{ tm.booking_count }} Booking{{ tm.booking_count|pluralize }}</small>
@@ -469,7 +481,13 @@
                 <div class="col-6 col-md-4 col-lg-2 mb-3">
                     <a href="{% url 'movie_detail' rm.id %}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm rounded overflow-hidden">
+                            {% if rm.image %}
                             <img src="{{ rm.image.url }}" class="card-img-top" alt="{{ rm.name }}" style="height: 190px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 190px;">
+                                <i class="fas fa-film fa-2x"></i>
+                            </div>
+                            {% endif %}
                             <div class="p-2">
                                 <h6 class="font-weight-bold text-truncate mb-1" title="{{ rm.name }}">{{ rm.name }}</h6>
                                 <small class="text-muted">{{ rm.release_date|date:"M d, Y" }}</small>

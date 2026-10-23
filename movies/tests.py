@@ -1224,3 +1224,293 @@ class AdminAnalyticsTests(TestCase):
         self.assertContains(resp, "0.00")
         self.assertContains(resp, "No transactions recorded for the selected date range.")
 
+
+class MovieDiscoveryTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='discovery_user',
+            password='password123',
+            email='disc@example.com'
+        )
+        self.other_user = User.objects.create_user(
+            username='other_user',
+            password='password123',
+            email='other@example.com'
+        )
+
+        now = timezone.now()
+        today = timezone.localdate()
+
+        # Genres & Languages
+        self.genre_action = Genre.objects.create(name='Action', slug='action')
+        self.genre_scifi = Genre.objects.create(name='Sci-Fi', slug='sci-fi')
+        self.genre_drama = Genre.objects.create(name='Drama', slug='drama')
+        self.lang_en = Language.objects.create(name='English', code='en')
+        self.lang_hi = Language.objects.create(name='Hindi', code='hi')
+
+        # Movies
+        self.movie1 = Movie.objects.create(
+            name='Inception Odyssey',
+            description='A mind-bending action thriller.',
+            release_date=today - timedelta(days=10),
+            duration_minutes=148,
+            is_published=True,
+            average_rating=4.8,
+            rating_count=20
+        )
+        self.movie1.genres.add(self.genre_scifi, self.genre_action)
+        self.movie1.languages.add(self.lang_en)
+
+        self.movie2 = Movie.objects.create(
+            name='Mumbai Nights',
+            description='Urban drama in the heart of Mumbai.',
+            release_date=today - timedelta(days=5),
+            duration_minutes=125,
+            is_published=True,
+            average_rating=3.5,
+            rating_count=8
+        )
+        self.movie2.genres.add(self.genre_drama)
+        self.movie2.languages.add(self.lang_hi)
+
+        self.movie3 = Movie.objects.create(
+            name='Future Frontier',
+            description='Space exploration sci-fi.',
+            release_date=today + timedelta(days=15),  # Upcoming
+            duration_minutes=110,
+            is_published=True,
+            average_rating=0.0,
+            rating_count=0  # Unrated
+        )
+        self.movie3.genres.add(self.genre_scifi)
+        self.movie3.languages.add(self.lang_en)
+
+        self.unpublished_movie = Movie.objects.create(
+            name='Secret Unpublished Film',
+            release_date=today,
+            is_published=False
+        )
+
+        # Theaters & Showtimes
+        self.theater_mumbai = Theater.objects.create(
+            name='PVR Mumbai Central',
+            movie=self.movie1,
+            time=now + timedelta(hours=3),
+            city='Mumbai'
+        )
+        self.theater_delhi = Theater.objects.create(
+            name='Cinepolis Delhi',
+            movie=self.movie2,
+            time=now + timedelta(hours=4),
+            city='Delhi'
+        )
+        self.past_theater = Theater.objects.create(
+            name='Regal Old Mumbai',
+            movie=self.movie2,
+            time=now - timedelta(days=2),
+            city='Mumbai'
+        )
+
+        # Seats & ShowSeats for availability testing
+        self.seat1 = Seat.objects.create(theater=self.theater_mumbai, seat_number='A1')
+        self.seat2 = Seat.objects.create(theater=self.theater_mumbai, seat_number='A2')
+        self.show_seat_available = ShowSeat.objects.create(
+            theater=self.theater_mumbai,
+            seat=self.seat1,
+            status=ShowSeat.STATUS_AVAILABLE,
+            price=180.00
+        )
+        self.show_seat_booked = ShowSeat.objects.create(
+            theater=self.theater_mumbai,
+            seat=self.seat2,
+            status=ShowSeat.STATUS_BOOKED,
+            price=250.00
+        )
+
+    def test_movie_search_full_and_partial_title_case_insensitive(self):
+        url = reverse('movie_list')
+
+        # Full title match
+        resp1 = self.client.get(url, {'search': 'Inception Odyssey'})
+        self.assertContains(resp1, 'Inception Odyssey')
+        self.assertNotContains(resp1, 'Mumbai Nights')
+
+        # Partial case-insensitive match
+        resp2 = self.client.get(url, {'search': 'odyssey'})
+        self.assertContains(resp2, 'Inception Odyssey')
+
+        # Whitespace trimmed
+        resp3 = self.client.get(url, {'search': '   mumbai   '})
+        self.assertContains(resp3, 'Mumbai Nights')
+        self.assertNotContains(resp3, 'Inception Odyssey')
+
+    def test_empty_search_and_unpublished_movie_exclusion(self):
+        url = reverse('movie_list')
+        resp = self.client.get(url, {'search': ''})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Inception Odyssey')
+        self.assertContains(resp, 'Mumbai Nights')
+        # Unpublished movie MUST NOT appear in public catalogue
+        self.assertNotContains(resp, 'Secret Unpublished Film')
+
+    def test_filter_by_genre_and_language(self):
+        url = reverse('movie_list')
+
+        # Genre filter: Sci-Fi (movie1, movie3)
+        resp_scifi = self.client.get(url, {'genre': 'sci-fi'})
+        self.assertContains(resp_scifi, 'Inception Odyssey')
+        self.assertContains(resp_scifi, 'Future Frontier')
+        self.assertNotContains(resp_scifi, 'Mumbai Nights')
+
+        # Language filter: Hindi (movie2)
+        resp_hi = self.client.get(url, {'lang': 'hi'})
+        self.assertContains(resp_hi, 'Mumbai Nights')
+        self.assertNotContains(resp_hi, 'Inception Odyssey')
+
+        # Composed Genre + Language: Sci-Fi + English (movie1, movie3)
+        resp_composed = self.client.get(url, {'genre': 'sci-fi', 'lang': 'en'})
+        self.assertContains(resp_composed, 'Inception Odyssey')
+        self.assertNotContains(resp_composed, 'Mumbai Nights')
+
+    def test_filter_by_city_and_theater(self):
+        url = reverse('movie_list')
+
+        # Filter by City: Mumbai (movie1 has upcoming screening in Mumbai)
+        resp_mumbai = self.client.get(url, {'city': 'Mumbai'})
+        self.assertContains(resp_mumbai, 'Inception Odyssey')
+
+        # Filter by City: Delhi (movie2 has screening in Delhi)
+        resp_delhi = self.client.get(url, {'city': 'Delhi'})
+        self.assertContains(resp_delhi, 'Mumbai Nights')
+        self.assertNotContains(resp_delhi, 'Inception Odyssey')
+
+        # Filter by Theater: PVR Mumbai Central
+        resp_theater = self.client.get(url, {'theater': 'PVR Mumbai Central'})
+        self.assertContains(resp_theater, 'Inception Odyssey')
+        self.assertNotContains(resp_theater, 'Mumbai Nights')
+
+    def test_filter_by_release_date_periods(self):
+        url = reverse('movie_list')
+
+        # Now Playing (released on or before today)
+        resp_playing = self.client.get(url, {'release_period': 'now_playing'})
+        self.assertContains(resp_playing, 'Inception Odyssey')
+        self.assertContains(resp_playing, 'Mumbai Nights')
+        self.assertNotContains(resp_playing, 'Future Frontier')
+
+        # Upcoming releases
+        resp_upcoming = self.client.get(url, {'release_period': 'upcoming'})
+        self.assertContains(resp_upcoming, 'Future Frontier')
+        self.assertNotContains(resp_upcoming, 'Inception Odyssey')
+
+    def test_filter_by_minimum_rating(self):
+        url = reverse('movie_list')
+
+        # Rating min 4.0: movie1 (4.8) matches, movie2 (3.5) and unrated movie3 excluded
+        resp_rating = self.client.get(url, {'rating_min': '4.0'})
+        self.assertContains(resp_rating, 'Inception Odyssey')
+        self.assertNotContains(resp_rating, 'Mumbai Nights')
+        self.assertNotContains(resp_rating, 'Future Frontier')
+
+    def test_filter_by_available_showtimes(self):
+        url = reverse('movie_list')
+
+        # Filter: only movies with upcoming available show seats
+        resp = self.client.get(url, {'available_shows': '1'})
+        # Movie 1 has theater_mumbai with show_seat_available in future
+        self.assertContains(resp, 'Inception Odyssey')
+
+    def test_sorting_options_and_allowlist(self):
+        # Create confirmed bookings for movie2 to test popularity sort
+        reservation = SeatReservation.objects.create(
+            user=self.user,
+            theater=self.theater_delhi,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(hours=1)
+        )
+        delhi_seat = Seat.objects.create(theater=self.theater_delhi, seat_number='D1')
+        Booking.objects.create(
+            user=self.user,
+            seat=delhi_seat,
+            movie=self.movie2,
+            theater=self.theater_delhi,
+            status=Booking.STATUS_CONFIRMED
+        )
+
+        url = reverse('movie_list')
+
+        # 1. Popularity sort: movie2 (1 confirmed booking) must rank before movie1 (0 bookings)
+        resp_pop = self.client.get(url, {'sort': 'popularity'})
+        movies_pop = list(resp_pop.context['movies'])
+        self.assertEqual(movies_pop[0].id, self.movie2.id)
+
+        # 2. Rating sort: movie1 (4.8) must rank before movie2 (3.5)
+        resp_rating = self.client.get(url, {'sort': 'rating'})
+        movies_rating = list(resp_rating.context['movies'])
+        self.assertEqual(movies_rating[0].id, self.movie1.id)
+
+        # 3. Newest release sort: Future Frontier (future release) ranks first
+        resp_newest = self.client.get(url, {'sort': 'newest'})
+        movies_newest = list(resp_newest.context['movies'])
+        self.assertEqual(movies_newest[0].id, self.movie3.id)
+
+        # 4. Unknown/malformed sort falls back safely
+        resp_malformed = self.client.get(url, {'sort': 'MALICIOUS_SQL_INJECTION;--'})
+        self.assertEqual(resp_malformed.status_code, 200)
+
+    def test_distinct_result_count_and_pagination_parameter_preservation(self):
+        url = reverse('movie_list')
+        resp = self.client.get(url, {'genre': 'sci-fi'})
+        self.assertEqual(resp.status_code, 200)
+        # 2 Sci-Fi movies (Inception Odyssey and Future Frontier)
+        self.assertEqual(resp.context['total_matching_count'], 2)
+        self.assertContains(resp, '2 Movies Found')
+
+    def test_recent_view_recording_and_privacy_isolation(self):
+        from movies.models import UserMovieView
+
+        self.client.login(username='discovery_user', password='password123')
+        detail_url = reverse('movie_detail', kwargs={'movie_id': self.movie1.id})
+
+        # View movie 1
+        resp = self.client.get(detail_url)
+        self.assertEqual(resp.status_code, 200)
+
+        # Verify UserMovieView recorded
+        views = UserMovieView.objects.filter(user=self.user)
+        self.assertEqual(views.count(), 1)
+        self.assertEqual(views.first().movie.id, self.movie1.id)
+
+        # Re-view movie 1: deduplication updates viewed_at without creating a second record
+        self.client.get(detail_url)
+        self.assertEqual(UserMovieView.objects.filter(user=self.user).count(), 1)
+
+        # Verify other user has 0 views (isolation)
+        self.assertEqual(UserMovieView.objects.filter(user=self.other_user).count(), 0)
+
+    def test_personalized_recommendations_with_booking_and_view_history(self):
+        from movies.discovery import get_personalized_recommendations
+
+        # Create confirmed booking for movie1 (Sci-Fi, Action) for self.user
+        seat = Seat.objects.create(theater=self.theater_mumbai, seat_number='S99')
+        Booking.objects.create(
+            user=self.user,
+            seat=seat,
+            movie=self.movie1,
+            theater=self.theater_mumbai,
+            status=Booking.STATUS_CONFIRMED
+        )
+
+        # Recommendation should prioritize other Sci-Fi movies (Future Frontier)
+        recs = get_personalized_recommendations(user=self.user, current_movie_id=self.movie1.id, limit=4)
+        rec_ids = [m.id for m in recs]
+        self.assertIn(self.movie3.id, rec_ids)
+        self.assertNotIn(self.movie1.id, rec_ids)  # Excludes current movie
+
+        # New user with no history receives fallback popular movies without crashing
+        new_user = User.objects.create_user(username='brand_new_user', password='password123')
+        fallback_recs = get_personalized_recommendations(user=new_user, limit=2)
+        self.assertGreater(len(fallback_recs), 0)
+
+

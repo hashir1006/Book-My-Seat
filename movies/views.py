@@ -18,6 +18,7 @@ from .models import (
     create_razorpay_order_payload, confirm_booking_for_payment,
     refund_payment_and_cancel_booking
 )
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from .forms import ReviewForm, ReviewReportForm
 from .analytics import (
     parse_date_range,
@@ -28,38 +29,60 @@ from .analytics import (
     get_peak_booking_hours,
     generate_analytics_csv_response
 )
+from .discovery import (
+    filter_and_sort_movies,
+    get_discovery_filter_options,
+    record_movie_view,
+    get_personalized_recommendations
+)
 
 
 def movie_list(request):
-    search_query = request.GET.get('search', '').strip()
-    genre_slug = request.GET.get('genre', '').strip()
-    language_code = request.GET.get('lang', '').strip()
+    """
+    Public movie discovery catalogue with multi-facet filters (genre, language, city, theater,
+    release date, rating, showtime availability), allowlisted sorting, pagination, and recommendations.
+    """
+    movies_qs, filter_meta = filter_and_sort_movies(request.GET)
 
-    movies = Movie.objects.filter(is_published=True).prefetch_related('genres', 'languages')
+    # Distinct matching results count
+    total_matching_count = movies_qs.count()
 
-    if search_query:
-        movies = movies.filter(
-            Q(name__icontains=search_query) |
-            Q(cast__icontains=search_query) |
-            Q(description__icontains=search_query)
-        )
+    # Pagination: 12 movies per page
+    paginator = Paginator(movies_qs, 12)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.get_page(page_number)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.get_page(1)
 
-    if genre_slug:
-        movies = movies.filter(genres__slug=genre_slug)
+    # Dynamic filter choices
+    options = get_discovery_filter_options(selected_city=filter_meta.get('selected_city'))
 
-    if language_code:
-        movies = movies.filter(languages__code__iexact=language_code)
+    # Multi-signal personalized recommendations
+    session_key = request.session.session_key
+    recommendations = get_personalized_recommendations(
+        user=request.user if request.user.is_authenticated else None,
+        session_key=session_key,
+        limit=4
+    )
 
-    all_genres = Genre.objects.all()
-    all_languages = Language.objects.all()
+    # Build querystring preserving active filters without the page parameter for clean pagination links
+    query_params = request.GET.copy()
+    if 'page' in query_params:
+        query_params.pop('page')
+    querystring_without_page = query_params.urlencode()
 
     context = {
-        'movies': movies,
-        'search_query': search_query,
-        'selected_genre': genre_slug,
-        'selected_lang': language_code,
-        'genres': all_genres,
-        'languages': all_languages,
+        'page_obj': page_obj,
+        'movies': page_obj,  # Preserves template iteration over movies
+        'total_matching_count': total_matching_count,
+        'recommendations': recommendations,
+        'genres': options['genres'],
+        'languages': options['languages'],
+        'cities': options['cities'],
+        'theaters': options['theaters'],
+        'querystring_without_page': querystring_without_page,
+        **filter_meta,
     }
     return render(request, 'movies/movie_list.html', context)
 
@@ -139,6 +162,18 @@ def movie_detail(request, movie_id):
         release_date__isnull=False
     ).exclude(id=movie.id).order_by('-release_date')[:6]
 
+    # Record recent view
+    record_movie_view(request, movie)
+
+    # Multi-signal personalized recommendations (excluding current movie)
+    session_key = request.session.session_key
+    personalized_recommendations = get_personalized_recommendations(
+        user=request.user if request.user.is_authenticated else None,
+        session_key=session_key,
+        current_movie_id=movie.id,
+        limit=6
+    )
+
     review_form = ReviewForm()
     report_form = ReviewReportForm()
 
@@ -155,6 +190,7 @@ def movie_detail(request, movie_id):
         'similar_movies': similar_movies,
         'trending_movies': trending_movies,
         'recently_released': recently_released,
+        'personalized_recommendations': personalized_recommendations,
         'review_form': review_form,
         'report_form': report_form,
         'youtube_embed_url': movie.get_youtube_embed_url(),
