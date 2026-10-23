@@ -3,7 +3,8 @@ from django.utils.html import format_html
 from .models import (
     Movie, Theater, Seat, Booking,
     Genre, Language, CastMember, MoviePoster,
-    Screen, ShowSchedule, Review, ReviewReport
+    Screen, ShowSchedule, Review, ReviewReport,
+    ShowSeat, SeatReservation
 )
 
 
@@ -101,6 +102,29 @@ class SeatAdmin(admin.ModelAdmin):
     list_display = ['theater', 'seat_number', 'is_booked']
     list_filter = ['theater', 'is_booked']
     search_fields = ['seat_number', 'theater__name']
+
+
+@admin.register(ShowSeat)
+class ShowSeatAdmin(admin.ModelAdmin):
+    list_display = ['seat', 'theater', 'status', 'current_reservation', 'price', 'updated_at']
+    list_filter = ['status', 'theater__city', 'theater']
+    search_fields = ['seat__seat_number', 'theater__name']
+
+
+@admin.register(SeatReservation)
+class SeatReservationAdmin(admin.ModelAdmin):
+    list_display = ['id', 'user', 'theater', 'status', 'created_at', 'expires_at']
+    list_filter = ['status', 'theater']
+    search_fields = ['id', 'user__username', 'theater__name']
+    actions = ['release_selected_reservations']
+
+    @admin.action(description="Release held seats for selected reservations")
+    def release_selected_reservations(self, request, queryset):
+        count = 0
+        for res in queryset:
+            res.release_seats(status=SeatReservation.STATUS_CANCELLED)
+            count += 1
+        self.message_user(request, f"Released seats for {count} reservation(s).")
 
 
 @admin.register(Booking)

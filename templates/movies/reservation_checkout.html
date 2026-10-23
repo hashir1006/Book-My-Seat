@@ -1,0 +1,131 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Reservation Hold Review — BookMySeat{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-8">
+        <!-- Hold Countdown Banner -->
+        <div class="card border-0 shadow-sm bg-dark text-white rounded-lg mb-4 overflow-hidden">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">
+                        <i class="fas fa-lock mr-1"></i>Seats Reserved (120s Temporary Hold)
+                    </span>
+                    <h4 class="font-weight-bold mb-1">{{ movie.name }}</h4>
+                    <p class="text-light mb-0 small opacity-90">
+                        {{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
+                    </p>
+                </div>
+                <div class="text-center mt-3 mt-md-0 bg-warning text-dark px-4 py-2 rounded-lg shadow-sm">
+                    <small class="text-uppercase font-weight-bold d-block text-muted" style="letter-spacing: 1px;">Hold Expires In</small>
+                    <h2 class="font-weight-bold mb-0 text-danger" id="checkoutTimer">02:00</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary Card -->
+        <div class="card border-0 shadow-sm rounded-lg mb-4">
+            <div class="card-header bg-white border-0 pt-4 pb-2">
+                <h5 class="font-weight-bold mb-0">
+                    <i class="fas fa-ticket-alt text-danger mr-2"></i>Hold Summary & Itemization
+                </h5>
+                <small class="text-muted">Reservation Reference: <code>{{ reservation.id }}</code></small>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Seat Number</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th class="text-right">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ss in show_seats %}
+                            <tr class="border-bottom">
+                                <td class="font-weight-bold text-danger">Seat {{ ss.seat.seat_number }}</td>
+                                <td>Standard Auditorium</td>
+                                <td><span class="badge badge-warning">Held for You</span></td>
+                                <td class="text-right font-weight-bold">₹{{ ss.price }}</td>
+                            </tr>
+                            {% endfor %}
+                            <tr>
+                                <td colspan="3" class="text-right pt-3">Convenience Fee & Taxes</td>
+                                <td class="text-right pt-3 font-weight-bold">₹0.00</td>
+                            </tr>
+                            <tr class="border-top">
+                                <td colspan="3" class="text-right">
+                                    <h5 class="font-weight-bold mb-0">Total Amount Payable:</h5>
+                                </td>
+                                <td class="text-right">
+                                    <h4 class="font-weight-bold text-danger mb-0">₹{{ reservation.total_price }}</h4>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info small mt-3 mb-0" role="alert">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Your seats are locked for 120 seconds. If not confirmed before expiration, they will automatically be released back to other patrons.
+                </div>
+            </div>
+
+            <!-- Action Buttons Footer -->
+            <div class="card-footer bg-white border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <div class="d-flex mb-3 mb-sm-0">
+                    <a href="{% url 'book_seats' theater.id %}?reservation_id={{ reservation.id }}" class="btn btn-outline-secondary mr-2">
+                        <i class="fas fa-edit mr-1"></i> Modify Seats
+                    </a>
+                    <form method="POST" action="{% url 'release_reservation' reservation.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Release your reserved seats?');">
+                            <i class="fas fa-trash-alt mr-1"></i> Cancel Hold
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Handoff to Task 3 Payment -->
+                <div>
+                    <button type="button" class="btn btn-success btn-lg font-weight-bold px-4 shadow" id="proceedToPayBtn">
+                        <i class="fas fa-credit-card mr-2"></i>Proceed to Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let timeLeft = {{ time_remaining_seconds }};
+    const timerElem = document.getElementById('checkoutTimer');
+
+    function tick() {
+        if (timeLeft <= 0) {
+            timerElem.innerText = "EXPIRED";
+            alert("Your 120-second seat hold has expired. The seats have been released.");
+            window.location.href = "{% url 'book_seats' theater.id %}";
+            return;
+        }
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        timerElem.innerText = (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+        timeLeft--;
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // Payment handoff placeholder for Task 3
+    const payBtn = document.getElementById('proceedToPayBtn');
+    if (payBtn) {
+        payBtn.addEventListener('click', function() {
+            alert("Reservation locked and verified! Ready for Task 3: Payment Gateway (Stripe/Razorpay test mode integration).");
+        });
+    }
+});
+</script>
+{% endblock %}

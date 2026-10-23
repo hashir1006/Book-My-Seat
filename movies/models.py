@@ -1,8 +1,10 @@
 import re
-from django.db import models
+import uuid
+from datetime import timedelta
+from django.db import models, transaction
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.utils import timezone
 
 
@@ -159,11 +161,206 @@ class Seat(models.Model):
         return f'{self.seat_number} in {self.theater.name}'
 
 
+class SeatReservation(models.Model):
+    STATUS_ACTIVE = 'ACTIVE'
+    STATUS_CONFIRMED = 'CONFIRMED'
+    STATUS_EXPIRED = 'EXPIRED'
+    STATUS_CANCELLED = 'CANCELLED'
+
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, 'Active (Holding Seats)'),
+        (STATUS_CONFIRMED, 'Confirmed (Completed Booking)'),
+        (STATUS_EXPIRED, 'Expired (Hold Released)'),
+        (STATUS_CANCELLED, 'Cancelled by User'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='seat_reservations')
+    theater = models.ForeignKey(Theater, on_delete=models.CASCADE, related_name='reservations')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_ACTIVE, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Reservation {self.id} ({self.user.username}) — {self.status}"
+
+    @property
+    def is_expired(self):
+        return self.status == self.STATUS_ACTIVE and timezone.now() >= self.expires_at
+
+    @property
+    def time_remaining_seconds(self):
+        if self.status != self.STATUS_ACTIVE:
+            return 0
+        diff = (self.expires_at - timezone.now()).total_seconds()
+        return max(0, int(diff))
+
+    @property
+    def total_price(self):
+        return sum(ss.price for ss in self.show_seats.all())
+
+    def release_seats(self, status=STATUS_CANCELLED):
+        with transaction.atomic():
+            self.status = status
+            self.save(update_fields=['status'])
+            self.show_seats.filter(status=ShowSeat.STATUS_RESERVED).update(
+                status=ShowSeat.STATUS_AVAILABLE,
+                current_reservation=None
+            )
+
+
+class ShowSeat(models.Model):
+    STATUS_AVAILABLE = 'AVAILABLE'
+    STATUS_RESERVED = 'RESERVED'
+    STATUS_BOOKED = 'BOOKED'
+
+    STATUS_CHOICES = [
+        (STATUS_AVAILABLE, 'Available'),
+        (STATUS_RESERVED, 'Reserved (Temporary Hold)'),
+        (STATUS_BOOKED, 'Booked (Confirmed)'),
+    ]
+
+    theater = models.ForeignKey(Theater, on_delete=models.CASCADE, related_name='show_seats')
+    seat = models.ForeignKey(Seat, on_delete=models.CASCADE, related_name='show_instances')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_AVAILABLE, db_index=True)
+    current_reservation = models.ForeignKey(
+        SeatReservation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='show_seats'
+    )
+    price = models.DecimalField(max_digits=7, decimal_places=2, default=250.00)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('theater', 'seat')
+        indexes = [
+            models.Index(fields=['theater', 'status']),
+        ]
+
+    def __str__(self):
+        return f"{self.seat.seat_number} in {self.theater.name} [{self.status}]"
+
+
+def ensure_show_seats_exist(theater):
+    seats = theater.seats.all()
+    existing_seat_ids = set(theater.show_seats.values_list('seat_id', flat=True))
+    missing = [s for s in seats if s.id not in existing_seat_ids]
+    if missing:
+        ShowSeat.objects.bulk_create([
+            ShowSeat(
+                theater=theater,
+                seat=s,
+                status=ShowSeat.STATUS_BOOKED if s.is_booked else ShowSeat.STATUS_AVAILABLE
+            )
+            for s in missing
+        ])
+
+
+def reclaim_expired_holds(theater=None):
+    now = timezone.now()
+    qs = SeatReservation.objects.filter(
+        status=SeatReservation.STATUS_ACTIVE,
+        expires_at__lte=now
+    )
+    if theater:
+        qs = qs.filter(theater=theater)
+
+    reclaimed_count = 0
+    with transaction.atomic():
+        for res in qs:
+            res.status = SeatReservation.STATUS_EXPIRED
+            res.save(update_fields=['status'])
+            res.show_seats.filter(status=ShowSeat.STATUS_RESERVED).update(
+                status=ShowSeat.STATUS_AVAILABLE,
+                current_reservation=None
+            )
+            reclaimed_count += 1
+    return reclaimed_count
+
+
+def reserve_seats(user, theater, seat_ids, existing_reservation_id=None, lifetime_seconds=120):
+    if not seat_ids:
+        raise ValidationError("Please select at least one seat to reserve.")
+
+    sorted_seat_ids = sorted([int(sid) for sid in seat_ids])
+    ensure_show_seats_exist(theater)
+
+    with transaction.atomic():
+        reclaim_expired_holds(theater=theater)
+
+        reservation = None
+        if existing_reservation_id:
+            try:
+                reservation = SeatReservation.objects.select_for_update().get(id=existing_reservation_id)
+            except SeatReservation.DoesNotExist:
+                raise ValidationError("The reservation you are trying to modify does not exist.")
+
+            if reservation.user != user:
+                raise PermissionDenied("You do not have permission to modify another user's reservation.")
+
+            if reservation.is_expired:
+                reservation.release_seats(status=SeatReservation.STATUS_EXPIRED)
+                reservation = None
+
+        locked_show_seats = list(
+            ShowSeat.objects.select_for_update().filter(
+                theater=theater,
+                seat_id__in=sorted_seat_ids
+            ).order_by('seat_id')
+        )
+
+        if len(locked_show_seats) != len(sorted_seat_ids):
+            raise ValidationError("One or more selected seats were not found in this theater.")
+
+        unavailable_seats = []
+        for show_seat in locked_show_seats:
+            if show_seat.status == ShowSeat.STATUS_BOOKED:
+                unavailable_seats.append(show_seat.seat.seat_number)
+            elif show_seat.status == ShowSeat.STATUS_RESERVED:
+                if not reservation or show_seat.current_reservation_id != reservation.id:
+                    unavailable_seats.append(show_seat.seat.seat_number)
+
+        if unavailable_seats:
+            raise ValidationError(f"The following seat(s) are no longer available: {', '.join(unavailable_seats)}")
+
+        new_expires_at = timezone.now() + timedelta(seconds=lifetime_seconds)
+
+        if reservation:
+            dropped_seats = reservation.show_seats.exclude(seat_id__in=sorted_seat_ids)
+            dropped_seats.update(
+                status=ShowSeat.STATUS_AVAILABLE,
+                current_reservation=None
+            )
+            reservation.expires_at = new_expires_at
+            reservation.status = SeatReservation.STATUS_ACTIVE
+            reservation.save(update_fields=['expires_at', 'status'])
+        else:
+            reservation = SeatReservation.objects.create(
+                user=user,
+                theater=theater,
+                status=SeatReservation.STATUS_ACTIVE,
+                expires_at=new_expires_at
+            )
+
+        for show_seat in locked_show_seats:
+            show_seat.status = ShowSeat.STATUS_RESERVED
+            show_seat.current_reservation = reservation
+            show_seat.save(update_fields=['status', 'current_reservation'])
+
+        return reservation
+
+
 class Booking(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings')
     seat = models.OneToOneField(Seat, on_delete=models.CASCADE)
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='bookings')
     theater = models.ForeignKey(Theater, on_delete=models.CASCADE, related_name='bookings')
+    reservation = models.ForeignKey(SeatReservation, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookings')
     booked_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -1,13 +1,17 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import JsonResponse, HttpResponseBadRequest
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Avg
 from django.utils import timezone
 from .models import (
     Movie, Theater, Seat, Booking,
-    Review, ReviewReport, Genre, Language, ShowSchedule
+    Review, ReviewReport, Genre, Language, ShowSchedule,
+    ShowSeat, SeatReservation,
+    ensure_show_seats_exist, reclaim_expired_holds, reserve_seats
 )
 from .forms import ReviewForm, ReviewReportForm
 
@@ -231,31 +235,217 @@ def theater_list(request, movie_id):
 
 @login_required(login_url='/login/')
 def book_seats(request, theater_id):
-    theaters = get_object_or_404(Theater, id=theater_id)
-    seats = Seat.objects.filter(theater=theaters)
+    theater = get_object_or_404(Theater.objects.select_related('movie'), id=theater_id)
+    ensure_show_seats_exist(theater)
+    reclaim_expired_holds(theater=theater)
+
+    # Check for active unexpired reservation for this user & theater
+    existing_reservation_id = request.GET.get('reservation_id')
+    active_reservation = None
+    if existing_reservation_id:
+        try:
+            active_reservation = SeatReservation.objects.get(
+                id=existing_reservation_id,
+                user=request.user,
+                theater=theater,
+                status=SeatReservation.STATUS_ACTIVE
+            )
+            if active_reservation.is_expired:
+                active_reservation.release_seats(status=SeatReservation.STATUS_EXPIRED)
+                active_reservation = None
+        except (SeatReservation.DoesNotExist, ValueError):
+            active_reservation = None
+
+    if not active_reservation:
+        active_reservation = SeatReservation.objects.filter(
+            user=request.user,
+            theater=theater,
+            status=SeatReservation.STATUS_ACTIVE,
+            expires_at__gt=timezone.now()
+        ).first()
+
+    show_seats = theater.show_seats.select_related('seat').order_by('seat__seat_number')
+
     if request.method == 'POST':
-        selected_Seats = request.POST.getlist('seats')
-        error_seats = []
-        if not selected_Seats:
-            return render(request, "movies/seat_selection.html", {'theaters': theaters, "seats": seats, 'error': "No seat selected"})
-        for seat_id in selected_Seats:
-            seat = get_object_or_404(Seat, id=seat_id, theater=theaters)
-            if seat.is_booked:
-                error_seats.append(seat.seat_number)
-                continue
-            try:
-                Booking.objects.create(
-                    user=request.user,
-                    seat=seat,
-                    movie=theaters.movie,
-                    theater=theaters
-                )
-                seat.is_booked = True
-                seat.save()
-            except IntegrityError:
-                error_seats.append(seat.seat_number)
-        if error_seats:
-            error_message = f"The following seats are already booked: {', '.join(error_seats)}"
-            return render(request, 'movies/seat_selection.html', {'theaters': theaters, "seats": seats, 'error': error_message})
-        return redirect('profile')
-    return render(request, 'movies/seat_selection.html', {'theaters': theaters, "seats": seats})
+        selected_seat_ids = request.POST.getlist('seats')
+        if not selected_seat_ids:
+            return render(request, "movies/seat_selection.html", {
+                'theater': theater,
+                'theaters': theater,
+                'show_seats': show_seats,
+                'active_reservation': active_reservation,
+                'error': "Please select at least one seat to reserve."
+            })
+
+        try:
+            reservation = reserve_seats(
+                user=request.user,
+                theater=theater,
+                seat_ids=selected_seat_ids,
+                existing_reservation_id=active_reservation.id if active_reservation else None,
+                lifetime_seconds=120
+            )
+            return redirect('reservation_checkout', reservation_id=reservation.id)
+        except ValidationError as e:
+            msg = e.message if hasattr(e, 'message') else str(e)
+            return render(request, "movies/seat_selection.html", {
+                'theater': theater,
+                'theaters': theater,
+                'show_seats': show_seats,
+                'active_reservation': active_reservation,
+                'error': msg
+            })
+        except PermissionDenied as e:
+            return render(request, "movies/seat_selection.html", {
+                'theater': theater,
+                'theaters': theater,
+                'show_seats': show_seats,
+                'active_reservation': active_reservation,
+                'error': str(e)
+            })
+
+    return render(request, "movies/seat_selection.html", {
+        'theater': theater,
+        'theaters': theater,
+        'show_seats': show_seats,
+        'active_reservation': active_reservation,
+    })
+
+
+def seat_availability_api(request, theater_id):
+    theater = get_object_or_404(Theater.objects.select_related('movie'), id=theater_id)
+    ensure_show_seats_exist(theater)
+    reclaim_expired_holds(theater=theater)
+
+    active_res = None
+    if request.user.is_authenticated:
+        active_res = SeatReservation.objects.filter(
+            user=request.user,
+            theater=theater,
+            status=SeatReservation.STATUS_ACTIVE,
+            expires_at__gt=timezone.now()
+        ).first()
+
+    show_seats = theater.show_seats.select_related('seat').order_by('seat__seat_number')
+    seats_data = []
+    for ss in show_seats:
+        is_mine = False
+        if active_res and ss.current_reservation_id == active_res.id:
+            is_mine = True
+        seats_data.append({
+            'id': ss.seat.id,
+            'show_seat_id': ss.id,
+            'seat_number': ss.seat.seat_number,
+            'status': ss.status,
+            'is_mine': is_mine,
+            'price': float(ss.price)
+        })
+
+    res_data = None
+    if active_res:
+        res_data = {
+            'id': str(active_res.id),
+            'expires_at': active_res.expires_at.isoformat(),
+            'time_remaining_seconds': active_res.time_remaining_seconds,
+            'selected_seat_ids': list(active_res.show_seats.values_list('seat_id', flat=True)),
+            'total_price': float(active_res.total_price)
+        }
+
+    return JsonResponse({
+        'success': True,
+        'theater_id': theater.id,
+        'theater_name': theater.name,
+        'movie_title': theater.movie.name,
+        'show_time': theater.time.isoformat(),
+        'server_time': timezone.now().isoformat(),
+        'seats': seats_data,
+        'active_reservation': res_data,
+    })
+
+
+@login_required(login_url='/login/')
+def reserve_seats_api(request, theater_id):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    theater = get_object_or_404(Theater, id=theater_id)
+    import json
+    try:
+        if request.content_type == 'application/json':
+            data = json.loads(request.body)
+            seat_ids = data.get('seats', [])
+            reservation_id = data.get('reservation_id')
+        else:
+            seat_ids = request.POST.getlist('seats')
+            reservation_id = request.POST.get('reservation_id')
+
+        reservation = reserve_seats(
+            user=request.user,
+            theater=theater,
+            seat_ids=seat_ids,
+            existing_reservation_id=reservation_id,
+            lifetime_seconds=120
+        )
+        return JsonResponse({
+            'success': True,
+            'reservation_id': str(reservation.id),
+            'time_remaining_seconds': reservation.time_remaining_seconds,
+            'expires_at': reservation.expires_at.isoformat(),
+            'total_price': float(reservation.total_price),
+            'redirect_url': reverse('reservation_checkout', args=[reservation.id])
+        })
+    except ValidationError as e:
+        msg = e.message if hasattr(e, 'message') else str(e)
+        return JsonResponse({'success': False, 'error': msg}, status=400)
+    except PermissionDenied as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=403)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': 'An unexpected error occurred during reservation.'}, status=500)
+
+
+@login_required(login_url='/login/')
+def release_reservation_view(request, reservation_id):
+    if request.method != 'POST':
+        return HttpResponseBadRequest("POST required")
+
+    reservation = get_object_or_404(SeatReservation, id=reservation_id)
+    if reservation.user != request.user:
+        raise PermissionDenied("You do not have permission to cancel another user's reservation.")
+
+    theater_id = reservation.theater.id
+    reservation.release_seats(status=SeatReservation.STATUS_CANCELLED)
+    messages.info(request, "Your seat hold has been released.")
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json':
+        return JsonResponse({'success': True, 'message': 'Reservation cancelled and seats released.'})
+
+    return redirect('book_seats', theater_id=theater_id)
+
+
+@login_required(login_url='/login/')
+def reservation_checkout_view(request, reservation_id):
+    reservation = get_object_or_404(
+        SeatReservation.objects.select_related('theater__movie').prefetch_related('show_seats__seat'),
+        id=reservation_id
+    )
+    if reservation.user != request.user:
+        raise PermissionDenied("You do not have permission to view this reservation.")
+
+    if reservation.is_expired:
+        reservation.release_seats(status=SeatReservation.STATUS_EXPIRED)
+        messages.error(request, "Your 120-second seat hold has expired. Please select your seats again.")
+        return redirect('book_seats', theater_id=reservation.theater.id)
+
+    if reservation.status != SeatReservation.STATUS_ACTIVE:
+        messages.warning(request, f"This reservation is currently {reservation.get_status_display().lower()}.")
+        return redirect('book_seats', theater_id=reservation.theater.id)
+
+    context = {
+        'reservation': reservation,
+        'theater': reservation.theater,
+        'movie': reservation.theater.movie,
+        'show_seats': reservation.show_seats.all(),
+        'time_remaining_seconds': reservation.time_remaining_seconds,
+    }
+    return render(request, 'movies/reservation_checkout.html', context)
+
