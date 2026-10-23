@@ -1,18 +1,147 @@
 from django.contrib import admin
-from .models import Movie, Theater, Seat,Booking
+from django.utils.html import format_html
+from .models import (
+    Movie, Theater, Seat, Booking,
+    Genre, Language, CastMember, MoviePoster,
+    Screen, ShowSchedule, Review, ReviewReport
+)
+
+
+class MoviePosterInline(admin.TabularInline):
+    model = MoviePoster
+    extra = 1
+    fields = ('image', 'caption', 'created_at')
+    readonly_fields = ('created_at',)
+
+
+class ReviewInline(admin.TabularInline):
+    model = Review
+    extra = 0
+    fields = ('user', 'rating', 'title', 'is_verified_viewer', 'created_at')
+    readonly_fields = ('user', 'rating', 'title', 'is_verified_viewer', 'created_at')
+    can_delete = True
+
+
+@admin.register(Genre)
+class GenreAdmin(admin.ModelAdmin):
+    list_display = ['name', 'slug']
+    prepopulated_fields = {'slug': ('name',)}
+    search_fields = ['name']
+
+
+@admin.register(Language)
+class LanguageAdmin(admin.ModelAdmin):
+    list_display = ['name', 'code']
+    search_fields = ['name', 'code']
+
+
+@admin.register(CastMember)
+class CastMemberAdmin(admin.ModelAdmin):
+    list_display = ['name', 'role']
+    search_fields = ['name', 'role']
+    list_filter = ['role']
+
 
 @admin.register(Movie)
 class MovieAdmin(admin.ModelAdmin):
-    list_display = ['name', 'rating', 'cast','description']
+    list_display = [
+        'name', 'age_certification', 'average_rating', 'rating_count',
+        'duration_minutes', 'release_date', 'is_published'
+    ]
+    list_filter = ['is_published', 'age_certification', 'genres', 'languages', 'release_date']
+    search_fields = ['name', 'cast', 'description']
+    filter_horizontal = ['genres', 'languages', 'cast_members']
+    inlines = [MoviePosterInline, ReviewInline]
+    actions = ['recalculate_ratings', 'publish_movies', 'unpublish_movies']
+
+    @admin.action(description="Recalculate average ratings for selected movies")
+    def recalculate_ratings(self, request, queryset):
+        for movie in queryset:
+            movie.recalculate_rating()
+        self.message_user(request, f"Successfully recalculated ratings for {queryset.count()} movie(s).")
+
+    @admin.action(description="Publish selected movies")
+    def publish_movies(self, request, queryset):
+        queryset.update(is_published=True)
+
+    @admin.action(description="Unpublish selected movies")
+    def unpublish_movies(self, request, queryset):
+        queryset.update(is_published=False)
+
+
+@admin.register(MoviePoster)
+class MoviePosterAdmin(admin.ModelAdmin):
+    list_display = ['movie', 'caption', 'created_at']
+    list_filter = ['movie', 'created_at']
+
 
 @admin.register(Theater)
 class TheaterAdmin(admin.ModelAdmin):
-    list_display = ['name', 'movie', 'time']
+    list_display = ['name', 'city', 'movie', 'time']
+    list_filter = ['city', 'time']
+    search_fields = ['name', 'city', 'movie__name']
+
+
+@admin.register(Screen)
+class ScreenAdmin(admin.ModelAdmin):
+    list_display = ['name', 'theater', 'seating_capacity']
+    list_filter = ['theater__city', 'theater']
+    search_fields = ['name', 'theater__name']
+
+
+@admin.register(ShowSchedule)
+class ShowScheduleAdmin(admin.ModelAdmin):
+    list_display = ['movie', 'screen', 'start_time', 'price']
+    list_filter = ['start_time', 'screen__theater']
+    search_fields = ['movie__name', 'screen__name', 'screen__theater__name']
+
 
 @admin.register(Seat)
 class SeatAdmin(admin.ModelAdmin):
     list_display = ['theater', 'seat_number', 'is_booked']
+    list_filter = ['theater', 'is_booked']
+    search_fields = ['seat_number', 'theater__name']
+
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ['user', 'seat', 'movie','theater','booked_at']
+    list_display = ['user', 'seat', 'movie', 'theater', 'booked_at']
+    list_filter = ['booked_at', 'theater']
+    search_fields = ['user__username', 'movie__name', 'seat__seat_number']
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ['movie', 'user', 'rating', 'is_verified_viewer', 'created_at']
+    list_filter = ['rating', 'is_verified_viewer', 'created_at']
+    search_fields = ['movie__name', 'user__username', 'title', 'content']
+    actions = ['mark_as_verified_viewer']
+
+    @admin.action(description="Mark selected reviews with Verified Viewer badge")
+    def mark_as_verified_viewer(self, request, queryset):
+        queryset.update(is_verified_viewer=True)
+
+
+@admin.register(ReviewReport)
+class ReviewReportAdmin(admin.ModelAdmin):
+    list_display = ['review', 'reporter', 'reason', 'is_resolved', 'created_at']
+    list_filter = ['is_resolved', 'reason', 'created_at']
+    search_fields = ['review__movie__name', 'reporter__username', 'details']
+    actions = ['resolve_reports', 'delete_reported_review']
+
+    @admin.action(description="Mark selected reports as resolved")
+    def resolve_reports(self, request, queryset):
+        queryset.update(is_resolved=True)
+        self.message_user(request, f"Resolved {queryset.count()} report(s).")
+
+    @admin.action(description="Delete reported review and resolve report")
+    def delete_reported_review(self, request, queryset):
+        count = 0
+        for report in queryset:
+            review = report.review
+            if review:
+                review.delete()
+                count += 1
+            report.is_resolved = True
+            report.save()
+        self.message_user(request, f"Deleted {count} review(s) and resolved reports.")
