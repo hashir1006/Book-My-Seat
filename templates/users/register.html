@@ -1,114 +1,893 @@
 {% extends "users/basic.html" %}
 
-{% block content %}
-<div class="container py-5">
-  <div class="row justify-content-center">
-      <div class="col-md-8">
-          <div class="card shadow">
-              <div class="card-header bg-primary text-white">
-                  <h2 class="mb-0">
-                      <i class="fas fa-user-plus me-2"></i> Register
-                  </h2>
-              </div>
-              <div class="card-body">
-                  <form method="POST" novalidate>
-                      {% csrf_token %}
-                      {% for field in form %}
-                          <div class="mb-3">
-                              <label for="{{ field.id_for_label }}" class="form-label">
-                                  {{ field.label }}
-                                  {% if field.field.required %}
-                                      <span class="text-danger">*</span>
-                                  {% endif %}
-                              </label>
-                              <div class="input-group">
-                                  <span class="input-group-text">
-                                      <i class="fas fa-{% if field.name == 'username' %}user{% elif field.name == 'email' %}envelope{% elif field.name == 'password1' or field.name == 'password2' %}lock{% else %}info-circle{% endif %}"></i>
-                                  </span>
-                                  {{ field }}
-                              </div>
-                              {% if field.help_text %}
-                                  <small class="form-text text-muted">{{ field.help_text|safe }}</small>
-                              {% endif %}
-                              {% for error in field.errors %}
-                                  <div class="invalid-feedback d-block">{{ error }}</div>
-                              {% endfor %}
-                          </div>
-                      {% endfor %}
-                      <div class="d-grid gap-2">
-                          <button type="submit" class="btn btn-primary btn-lg">
-                              <i class="fas fa-user-plus me-2"></i> Register
-                          </button>
-                      </div>
-                  </form>
-              </div>
-              <div class="card-footer text-center">
-                  <p class="mb-0">Already have an account? <a href="{% url 'login' %}" class="text-decoration-none">Log In</a></p>
-              </div>
-          </div>
-      </div>
-  </div>
-</div>
+{% block title %}Create Account — BookMySeat Cinematic Experience{% endblock %}
 
-<!-- Font Awesome -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+{% block extra_head %}
+<!-- Google Fonts for Modern Cinematic Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-  .card {
-      border-radius: 1rem;
-  }
-  .card-header {
-      border-top-left-radius: 1rem;
-      border-top-right-radius: 1rem;
-  }
-  .input-group-text {
-      background-color: #f8f9fa;
-  }
-  .form-control:focus {
-      box-shadow: none;
-      border-color: #80bdff;
-  }
-  .invalid-feedback {
-      display: block;
-  }
-</style>
+    /* ==========================================================================
+       BOOKMYSEAT CINEMATIC REGISTRATION — THEATER AMBIENCE
+       ========================================================================== */
+    :root {
+        --bms-bg-base: #080B13;
+        --bms-bg-surface: #101522;
+        --bms-bg-card: rgba(14, 18, 30, 0.78);
+        --bms-red-primary: #FF244F;
+        --bms-red-hover: #E1133D;
+        --bms-red-glow: rgba(255, 36, 79, 0.35);
+        --bms-magenta-glow: rgba(168, 85, 247, 0.22);
+        --bms-text-main: #F8FAFC;
+        --bms-text-muted: #94A3B8;
+        --bms-border-glass: rgba(255, 255, 255, 0.12);
+        --bms-border-active: rgba(255, 36, 79, 0.5);
+        --bms-input-bg: rgba(10, 14, 24, 0.85);
+        --spotlight-x: 50%;
+        --spotlight-y: 50%;
+    }
 
+    body {
+        background-color: var(--bms-bg-base) !important;
+        color: var(--bms-text-main);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* Restrained Cinematic Header */
+    .bms-register-header {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 2rem;
+        background: rgba(8, 11, 19, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bms-brand-logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+    }
+    .bms-brand-icon-box {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1rem;
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+    .bms-nav-link {
+        color: var(--bms-text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    .bms-nav-link:hover {
+        color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.08);
+        text-decoration: none;
+    }
+
+    /* Cinematic Theater Universe Canvas */
+    .bms-register-universe {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1.5rem;
+        background-color: var(--bms-bg-base);
+        overflow: hidden;
+    }
+
+    /* Background Image: Static Blur Layer (Already loaded & blurred smoothly) */
+    .bms-bg-cinematic-backdrop {
+        position: absolute;
+        inset: -15px;
+        background: url('/media/movies/Gemini_Generated_Image_g5owneg5owneg5ow-clean.png') center center / cover no-repeat;
+        z-index: 0;
+        pointer-events: none;
+        filter: blur(2px) brightness(0.92);
+        transform: scale(1.01);
+    }
+
+    .bms-bg-cinematic-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 65% 35%, rgba(8, 11, 19, 0.28) 0%, rgba(8, 11, 19, 0.52) 60%, rgba(8, 11, 19, 0.78) 100%),
+                    linear-gradient(to right, rgba(8, 11, 19, 0.75) 0%, rgba(8, 11, 19, 0.35) 45%, rgba(8, 11, 19, 0.65) 100%);
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    /* Ambient Lighting Canvas & Spotlight */
+    .bms-ambient-light-1 {
+        position: absolute;
+        top: -15%;
+        left: -10%;
+        width: 650px;
+        height: 650px;
+        background: radial-gradient(circle, var(--bms-red-glow) 0%, rgba(255, 36, 79, 0) 70%);
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0.5;
+        filter: blur(40px);
+    }
+    .bms-ambient-light-2 {
+        position: absolute;
+        bottom: -20%;
+        right: -10%;
+        width: 700px;
+        height: 700px;
+        background: radial-gradient(circle, var(--bms-magenta-glow) 0%, rgba(168, 85, 247, 0) 70%);
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0.45;
+        filter: blur(50px);
+    }
+    .bms-pointer-spotlight {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(650px circle at var(--spotlight-x) var(--spotlight-y), rgba(255, 36, 79, 0.08), transparent 70%);
+        pointer-events: none;
+        z-index: 3;
+        transition: opacity 0.3s ease;
+    }
+
+    /* Split-Screen Main Layout & Transition Classes */
+    .bms-split-container {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 1240px;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 3.5rem;
+        align-items: center;
+        transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.32s ease;
+    }
+    .bms-slide-out-right {
+        opacity: 0 !important;
+        transform: translateX(70px) !important;
+    }
+
+    /* Showcase & Card: Smooth Appearance from the RIGHT side */
+    .bms-showcase-column {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        animation: bmsSlideFromRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        will-change: transform, opacity;
+    }
+    .bms-register-card-wrapper {
+        animation: bmsSlideFromRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        will-change: transform, opacity;
+    }
+
+    @keyframes bmsSlideFromRight {
+        0% {
+            opacity: 0;
+            transform: translateX(70px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .bms-pill-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.9rem;
+        background: rgba(255, 36, 79, 0.16);
+        border: 1px solid rgba(255, 36, 79, 0.35);
+        border-radius: 9999px;
+        color: #FFA3B5;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 1.5rem;
+        width: fit-content;
+        backdrop-filter: blur(8px);
+    }
+    .bms-pill-dot {
+        width: 7px;
+        height: 7px;
+        background: var(--bms-red-primary);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--bms-red-primary);
+    }
+    .bms-hero-heading {
+        font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        color: #FFFFFF;
+        margin-bottom: 1.25rem;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+    .bms-hero-gradient-text {
+        background: linear-gradient(135deg, #FFFFFF 20%, #FFA8B8 50%, var(--bms-red-primary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .bms-hero-subtext {
+        font-size: 1.05rem;
+        color: #E2E8F0;
+        line-height: 1.6;
+        margin-bottom: 2.25rem;
+        max-width: 500px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Features Grid */
+    .bms-features-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+        margin-bottom: 2.5rem;
+    }
+    .bms-feature-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.9rem;
+    }
+    .bms-feature-icon {
+        width: 38px;
+        height: 38px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--bms-red-primary);
+        font-size: 1rem;
+        flex-shrink: 0;
+        margin-top: 0.15rem;
+        backdrop-filter: blur(6px);
+    }
+    .bms-feature-content h6 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #FFFFFF;
+        margin: 0 0 0.15rem 0;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .bms-feature-content p {
+        font-size: 0.85rem;
+        color: var(--bms-text-muted);
+        margin: 0;
+    }
+
+    /* Right Glassmorphism Registration Card */
+    .bms-glass-card {
+        background: var(--bms-bg-card);
+        border: 1px solid var(--bms-border-glass);
+        border-top: 1px solid rgba(255, 36, 79, 0.5);
+        border-radius: 20px;
+        padding: 2.5rem 2.25rem;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 45px rgba(255, 36, 79, 0.08);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        position: relative;
+    }
+    .bms-card-header {
+        margin-bottom: 1.75rem;
+        text-align: left;
+    }
+    .bms-card-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #FFFFFF;
+        margin-bottom: 0.45rem;
+    }
+    .bms-card-subtitle {
+        font-size: 0.92rem;
+        color: var(--bms-text-muted);
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    /* Form Fields & Controls */
+    .bms-form-group {
+        margin-bottom: 1.25rem;
+        text-align: left;
+    }
+    .bms-label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #E2E8F0;
+        margin-bottom: 0.45rem;
+        letter-spacing: 0.01em;
+    }
+    .bms-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .bms-input-icon {
+        position: absolute;
+        left: 1.1rem;
+        color: #64748B;
+        font-size: 0.95rem;
+        pointer-events: none;
+        z-index: 3;
+        transition: color 0.2s ease;
+    }
+    .bms-input-control {
+        width: 100%;
+        background-color: var(--bms-input-bg) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 12px !important;
+        color: #FFFFFF !important;
+        font-size: 0.95rem !important;
+        padding: 0.8rem 1.1rem 0.8rem 2.85rem !important;
+        height: auto !important;
+        transition: all 0.25s ease !important;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+    }
+    .bms-input-control:focus {
+        background-color: #0c101c !important;
+        border-color: var(--bms-red-primary) !important;
+        box-shadow: 0 0 0 3px rgba(255, 36, 79, 0.25), inset 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+        outline: none !important;
+    }
+    .bms-input-wrapper:focus-within .bms-input-icon {
+        color: var(--bms-red-primary);
+    }
+    .bms-input-control::placeholder {
+        color: #475569 !important;
+        font-size: 0.88rem;
+    }
+
+    /* Password Toggle Button */
+    .bms-password-toggle {
+        position: absolute;
+        right: 0.6rem;
+        background: transparent;
+        border: none;
+        color: #64748B;
+        font-size: 1rem;
+        padding: 0.5rem 0.75rem;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+        z-index: 4;
+    }
+    .bms-password-toggle:hover {
+        color: #CBD5E1;
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .bms-password-toggle:focus {
+        outline: none;
+        color: var(--bms-red-primary);
+    }
+
+    /* Primary Submit Button */
+    .bms-submit-btn {
+        width: 100%;
+        background: linear-gradient(135deg, var(--bms-red-primary) 0%, #D61B40 100%);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 12px;
+        padding: 0.88rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        box-shadow: 0 6px 20px var(--bms-red-glow);
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        margin-top: 1.25rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .bms-submit-btn:hover {
+        background: linear-gradient(135deg, #FF3D63 0%, var(--bms-red-hover) 100%);
+        box-shadow: 0 8px 26px rgba(255, 36, 79, 0.55);
+        transform: translateY(-1.5px);
+        color: #FFFFFF;
+        text-decoration: none;
+    }
+    .bms-submit-btn:active {
+        transform: translateY(0.5px);
+        box-shadow: 0 3px 12px var(--bms-red-glow);
+    }
+    .bms-submit-btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(255, 36, 79, 0.4), 0 8px 20px var(--bms-red-glow);
+    }
+    .bms-submit-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
+    /* Error Message Alert */
+    .bms-error-alert {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 1.4rem;
+        color: #FCA5A5;
+        font-size: 0.88rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        line-height: 1.45;
+        text-align: left;
+    }
+    .bms-error-alert i {
+        color: #EF4444;
+        font-size: 1.05rem;
+        margin-top: 0.1rem;
+        flex-shrink: 0;
+    }
+
+    /* Footer Sign-in Callout */
+    .bms-card-footer {
+        margin-top: 1.85rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--bms-text-muted);
+    }
+    .bms-signin-link {
+        color: #FFFFFF;
+        font-weight: 700;
+        text-decoration: none;
+        margin-left: 0.25rem;
+        transition: color 0.2s ease;
+    }
+    .bms-signin-link:hover {
+        color: var(--bms-red-primary);
+        text-decoration: underline;
+    }
+
+    /* Restrained Bottom Legal Footer */
+    .bms-register-legal-footer {
+        padding: 1.5rem 2rem;
+        text-align: center;
+        font-size: 0.8rem;
+        color: #64748B;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(8, 11, 19, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    .bms-security-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: #94A3B8;
+        font-size: 0.78rem;
+        margin-top: 0.35rem;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS (1920px, 1366px, 1024px, 768px, 390px, 360px)
+       ========================================================================== */
+    @media (max-width: 1024px) {
+        .bms-split-container {
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+        }
+        .bms-hero-heading {
+            font-size: 2.3rem;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .bms-register-universe {
+            padding: 2rem 1.25rem;
+        }
+        .bms-split-container {
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+            max-width: 520px;
+        }
+        .bms-showcase-column {
+            text-align: center;
+            align-items: center;
+        }
+        .bms-pill-badge {
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .bms-hero-subtext {
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .bms-features-list {
+            display: none;
+        }
+        .bms-card-header {
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .bms-register-header {
+            padding: 1rem 1.25rem;
+        }
+        .bms-register-universe {
+            padding: 1.5rem 1rem;
+        }
+        .bms-glass-card {
+            padding: 2rem 1.4rem;
+            border-radius: 16px;
+        }
+        .bms-hero-heading {
+            font-size: 1.85rem;
+        }
+        .bms-card-title {
+            font-size: 1.45rem;
+        }
+    }
+
+    @media (max-width: 360px) {
+        .bms-glass-card {
+            padding: 1.6rem 1.15rem;
+        }
+        .bms-hero-heading {
+            font-size: 1.65rem;
+        }
+        .bms-card-title {
+            font-size: 1.35rem;
+        }
+        .bms-brand-logo span {
+            font-size: 1.15rem;
+        }
+    }
+
+    /* Accessibility: Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+        .bms-pointer-spotlight {
+            display: none;
+        }
+        .bms-showcase-column,
+        .bms-register-card-wrapper {
+            animation: none !important;
+            transform: none !important;
+            opacity: 1 !important;
+        }
+    }
+
+    /* Touch Devices: Disable Pointer Spotlight */
+    @media (hover: none), (pointer: coarse) {
+        .bms-pointer-spotlight {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<!-- Restrained Minimal Header -->
+<header class="bms-register-header">
+    <a href="/" class="bms-brand-logo" aria-label="BookMySeat Home">
+        <div class="bms-brand-icon-box">
+            <i class="fas fa-ticket-alt"></i>
+        </div>
+        <span>BookMy<span style="color: var(--bms-red-primary);">Seat</span></span>
+    </a>
+    <nav aria-label="Quick Navigation">
+        <a href="/" class="bms-nav-link">
+            <i class="fas fa-film mr-1"></i> Explore Movies
+        </a>
+    </nav>
+</header>
+{% endblock %}
+
+{% block main_container %}
+<main class="bms-register-universe" id="registerUniverse" role="main">
+    <!-- Cinema Background Image with Static Blur Layer -->
+    <div class="bms-bg-cinematic-backdrop" aria-hidden="true"></div>
+    <div class="bms-bg-cinematic-overlay" aria-hidden="true"></div>
+
+    <!-- Ambient Red & Magenta Spotlights -->
+    <div class="bms-ambient-light-1" aria-hidden="true"></div>
+    <div class="bms-ambient-light-2" aria-hidden="true"></div>
+    <div class="bms-pointer-spotlight" id="pointerSpotlight" aria-hidden="true"></div>
+
+    <div class="bms-split-container">
+        <!-- Left Showcase Column: Brand Story & VIP Perks (Slides in from Right) -->
+        <section class="bms-showcase-column" aria-labelledby="registerShowcaseHeading">
+            <div class="bms-pill-badge">
+                <span class="bms-pill-dot" aria-hidden="true"></span>
+                <span>VIP Cinema Membership</span>
+            </div>
+
+            <h1 class="bms-hero-heading" id="registerShowcaseHeading">
+                Step Into The Spotlight with <span class="bms-hero-gradient-text">Exclusive Access</span>.
+            </h1>
+
+            <p class="bms-hero-subtext">
+                Create your BookMySeat account to unlock instant 120-second seat reservation holds, offline verifiable digital tickets, and verified community reviews.
+            </p>
+
+            <!-- Value Propositions List -->
+            <div class="bms-features-list">
+                <div class="bms-feature-item">
+                    <div class="bms-feature-icon" aria-hidden="true">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    <div class="bms-feature-content">
+                        <h6>Nationwide Theater Network</h6>
+                        <p>Seamless booking across IMAX, 4DX, and Dolby Atmos screens in over 500+ theaters.</p>
+                    </div>
+                </div>
+
+                <div class="bms-feature-item">
+                    <div class="bms-feature-icon" aria-hidden="true">
+                        <i class="fas fa-ticket-alt"></i>
+                    </div>
+                    <div class="bms-feature-content">
+                        <h6>Verifiable Digital PDF Passes</h6>
+                        <p>Offline gatekeeper tickets sent directly to your email with cryptographic QR protection.</p>
+                    </div>
+                </div>
+
+                <div class="bms-feature-item">
+                    <div class="bms-feature-icon" aria-hidden="true">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="bms-feature-content">
+                        <h6>Verified Viewer Ratings</h6>
+                        <p>Share authentic movie critiques verified by your genuine booking history.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Glassmorphic Registration Card (Slides in from Right) -->
+        <section class="bms-register-card-wrapper" aria-labelledby="registerCardTitle">
+            <div class="bms-glass-card">
+                <div class="bms-card-header">
+                    <h2 class="bms-card-title" id="registerCardTitle">Create Account</h2>
+                    <p class="bms-card-subtitle">Join thousands of cinema lovers across India.</p>
+                </div>
+
+                <!-- Django Form Errors -->
+                {% if form.non_field_errors %}
+                <div class="bms-error-alert" role="alert">
+                    <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Registration Form -->
+                <form method="POST" action="{% url 'register' %}" id="registerForm" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Username Field -->
+                    <div class="bms-form-group">
+                        <label for="{{ form.username.id_for_label }}" class="bms-label">Username</label>
+                        <div class="bms-input-wrapper">
+                            <i class="fas fa-user bms-input-icon" aria-hidden="true"></i>
+                            {{ form.username }}
+                        </div>
+                        {% if form.username.errors %}
+                        <small class="text-danger mt-1 d-block">{{ form.username.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Email Field -->
+                    <div class="bms-form-group">
+                        <label for="{{ form.email.id_for_label }}" class="bms-label">Email Address</label>
+                        <div class="bms-input-wrapper">
+                            <i class="fas fa-envelope bms-input-icon" aria-hidden="true"></i>
+                            {{ form.email }}
+                        </div>
+                        {% if form.email.errors %}
+                        <small class="text-danger mt-1 d-block">{{ form.email.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Password 1 Field -->
+                    <div class="bms-form-group">
+                        <label for="{{ form.password1.id_for_label }}" class="bms-label">Password</label>
+                        <div class="bms-input-wrapper">
+                            <i class="fas fa-lock bms-input-icon" aria-hidden="true"></i>
+                            {{ form.password1 }}
+                            <button type="button" 
+                                    class="bms-password-toggle" 
+                                    id="togglePassword1" 
+                                    aria-label="Show password as plain text"
+                                    title="Toggle password visibility">
+                                <i class="fas fa-eye" id="togglePassword1Icon" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        {% if form.password1.errors %}
+                        <small class="text-danger mt-1 d-block">{{ form.password1.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Password 2 Field (Confirm) -->
+                    <div class="bms-form-group">
+                        <label for="{{ form.password2.id_for_label }}" class="bms-label">Confirm Password</label>
+                        <div class="bms-input-wrapper">
+                            <i class="fas fa-shield-alt bms-input-icon" aria-hidden="true"></i>
+                            {{ form.password2 }}
+                            <button type="button" 
+                                    class="bms-password-toggle" 
+                                    id="togglePassword2" 
+                                    aria-label="Show password as plain text"
+                                    title="Toggle password visibility">
+                                <i class="fas fa-eye" id="togglePassword2Icon" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        {% if form.password2.errors %}
+                        <small class="text-danger mt-1 d-block">{{ form.password2.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Primary Submit Button -->
+                    <button type="submit" class="bms-submit-btn" id="registerSubmitBtn">
+                        <span>Create Free Account</span>
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </form>
+
+                <!-- Footer Sign-in Callout -->
+                <div class="bms-card-footer">
+                    <span>Already have an account?</span>
+                    <a href="{% url 'login' %}" class="bms-signin-link">Sign In</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}
+
+{% block footer %}
+<!-- Restrained Minimal Bottom Footer -->
+<footer class="bms-register-legal-footer" role="contentinfo">
+    <div>&copy; 2026 BookMySeat Cinema Platform. All rights reserved.</div>
+    <div class="bms-security-badge">
+        <i class="fas fa-lock"></i>
+        <span>256-Bit TLS End-to-End Encrypted Registration</span>
+    </div>
+</footer>
+{% endblock %}
+
+{% block extra_scripts %}
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-      const form = document.querySelector('form');
-      const inputs = form.querySelectorAll('input');
-      
-      inputs.forEach(input => {
-          input.classList.add('form-control');
-          if (input.type === 'password') {
-              const toggleBtn = document.createElement('button');
-              toggleBtn.type = 'button';
-              toggleBtn.className = 'btn btn-outline-secondary';
-              toggleBtn.innerHTML = '<i class="fas fa-eye"></i>';
-              toggleBtn.onclick = function() {
-                  if (input.type === 'password') {
-                      input.type = 'text';
-                      this.innerHTML = '<i class="fas fa-eye-slash"></i>';
-                  } else {
-                      input.type = 'password';
-                      this.innerHTML = '<i class="fas fa-eye"></i>';
-                  }
-              };
-              input.parentNode.appendChild(toggleBtn);
-          }
-      });
-  });
+    document.addEventListener('DOMContentLoaded', function() {
+        // ---------------------------------------------------------------------
+        // 1. Password Visibility Toggles for Password1 & Password2
+        // ---------------------------------------------------------------------
+        function setupToggle(toggleId, inputId, iconId) {
+            const btn = document.getElementById(toggleId);
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+
+            if (btn && input && icon) {
+                btn.addEventListener('click', function() {
+                    const isPassword = input.getAttribute('type') === 'password';
+                    input.setAttribute('type', isPassword ? 'text' : 'password');
+                    icon.classList.toggle('fa-eye', !isPassword);
+                    icon.classList.toggle('fa-eye-slash', isPassword);
+                    btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password as plain text');
+                });
+            }
+        }
+
+        setupToggle('togglePassword1', '{{ form.password1.id_for_label }}', 'togglePassword1Icon');
+        setupToggle('togglePassword2', '{{ form.password2.id_for_label }}', 'togglePassword2Icon');
+
+        // ---------------------------------------------------------------------
+        // 2. Performant Cursor Spotlight Tracking (Desktop Only, Throttled via rAF)
+        // ---------------------------------------------------------------------
+        const universe = document.getElementById('registerUniverse');
+        const spotlight = document.getElementById('pointerSpotlight');
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isHoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        if (universe && spotlight && isHoverCapable && !prefersReducedMotion) {
+            let rafId = null;
+            let targetX = 50;
+            let targetY = 50;
+
+            function updateSpotlight() {
+                universe.style.setProperty('--spotlight-x', targetX + 'px');
+                universe.style.setProperty('--spotlight-y', targetY + 'px');
+                rafId = null;
+            }
+
+            universe.addEventListener('pointermove', function(e) {
+                const rect = universe.getBoundingClientRect();
+                targetX = e.clientX - rect.left;
+                targetY = e.clientY - rect.top;
+
+                if (!rafId) {
+                    rafId = requestAnimationFrame(updateSpotlight);
+                }
+            }, { passive: true });
+
+            universe.addEventListener('pointerleave', function() {
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                universe.style.setProperty('--spotlight-x', '50%');
+                universe.style.setProperty('--spotlight-y', '50%');
+            }, { passive: true });
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. Form Submission Feedback (Subtle Loading State)
+        // ---------------------------------------------------------------------
+        const registerForm = document.getElementById('registerForm');
+        const submitBtn = document.getElementById('registerSubmitBtn');
+
+        if (registerForm && submitBtn) {
+            registerForm.addEventListener('submit', function() {
+                if (registerForm.checkValidity()) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span>Creating account...</span> <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>';
+                }
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. Smooth Page Transition: Slide out to the right when navigating to Sign In
+        // ---------------------------------------------------------------------
+        const signinLink = document.querySelector('.bms-signin-link');
+        const splitContainer = document.querySelector('.bms-split-container');
+
+        if (signinLink && splitContainer && !prefersReducedMotion) {
+            signinLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetUrl = this.getAttribute('href');
+                splitContainer.classList.add('bms-slide-out-right');
+                setTimeout(function() {
+                    window.location.href = targetUrl;
+                }, 280);
+            });
+        }
+    });
 </script>
-  <!-- <div class="container mt-4">
-    <h2>Register</h2>
-    <form method="POST">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div>
-        <button class="btn btn-primary mt-2" type="submit">Register</button>
-      </div>
-    </form>
-    <p>Already have an account? <a href="{% url 'login' %}">Register here</a>.</p>
-    
-  </div> -->
 {% endblock %}

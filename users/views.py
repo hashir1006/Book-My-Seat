@@ -11,6 +11,9 @@ def home(request):
     return render(request, 'home.html', {'movies': movies})
 
 def register(request):
+    if request.user.is_authenticated:
+        return redirect('/')
+
     if request.method == 'POST':
         form = UserRegisterForm(request.POST)
         if form.is_valid():
@@ -22,6 +25,37 @@ def register(request):
             return redirect('profile')
     else:
         form = UserRegisterForm()
+
+    # Enhance input widgets with styling attributes and accessibility labels
+    if 'username' in form.fields:
+        form.fields['username'].widget.attrs.update({
+            'class': 'form-control bms-input-control',
+            'placeholder': 'Choose a username',
+            'autocomplete': 'username',
+            'aria-label': 'Username',
+        })
+    if 'email' in form.fields:
+        form.fields['email'].widget.attrs.update({
+            'class': 'form-control bms-input-control',
+            'placeholder': 'name@example.com',
+            'autocomplete': 'email',
+            'aria-label': 'Email address',
+        })
+    if 'password1' in form.fields:
+        form.fields['password1'].widget.attrs.update({
+            'class': 'form-control bms-input-control',
+            'placeholder': 'Create password (min 8 chars)',
+            'autocomplete': 'new-password',
+            'aria-label': 'Password',
+        })
+    if 'password2' in form.fields:
+        form.fields['password2'].widget.attrs.update({
+            'class': 'form-control bms-input-control',
+            'placeholder': 'Re-enter your password',
+            'autocomplete': 'new-password',
+            'aria-label': 'Confirm password',
+        })
+
     return render(request, 'users/register.html', {'form': form})
 
 def login_view(request):

@@ -96,3 +96,68 @@ class UserAuthAndLoginUiTests(TestCase):
         self.assertContains(response, 'aria-label="Show password as plain text"')
         self.assertContains(response, 'id="togglePasswordIcon"')
         self.assertContains(response, 'id="rememberMeCheck"')
+
+
+class UserRegisterUiTests(TestCase):
+    """
+    Automated test suite verifying the redesigned BookMySeat registration interface,
+    VIP cinema membership layout, user registration flow, validation, and accessibility.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.register_url = reverse('register')
+        self.login_url = reverse('login')
+
+    def test_registration_page_renders_successfully(self):
+        """Verify registration page returns HTTP 200 with cinematic UI elements and fields."""
+        response = self.client.get(self.register_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'BookMy')
+        self.assertContains(response, 'Seat')
+        self.assertContains(response, 'Create Account')
+        self.assertContains(response, 'Join thousands of cinema lovers')
+        self.assertContains(response, 'Username')
+        self.assertContains(response, 'Email Address')
+        self.assertContains(response, 'Confirm Password')
+        self.assertContains(response, 'Create Free Account')
+        self.assertContains(response, self.login_url)
+        self.assertContains(response, 'VIP Cinema Membership')
+
+    def test_successful_registration_creates_user_and_redirects(self):
+        """Verify valid registration creates user and redirects to profile."""
+        response = self.client.post(self.register_url, {
+            'username': 'newvipmember',
+            'email': 'vip@example.com',
+            'password1': 'SecretPass#2026',
+            'password2': 'SecretPass#2026',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('profile'))
+        self.assertTrue(User.objects.filter(username='newvipmember').exists())
+
+    def test_registration_password_mismatch_shows_error(self):
+        """Verify mismatched passwords return form validation error."""
+        response = self.client.post(self.register_url, {
+            'username': 'mismatchuser',
+            'email': 'mismatch@example.com',
+            'password1': 'SecretPass#2026',
+            'password2': 'DifferentPassword#999',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='mismatchuser').exists())
+
+    def test_authenticated_user_redirected_from_register(self):
+        """Verify already logged-in users are redirected to home upon visiting register page."""
+        user = User.objects.create_user(username='existinguser', password='Password123!')
+        self.client.login(username='existinguser', password='Password123!')
+        response = self.client.get(self.register_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/')
+
+    def test_registration_password_toggles_present(self):
+        """Verify dual password visibility toggles are present on the registration form."""
+        response = self.client.get(self.register_url)
+        self.assertContains(response, 'id="togglePassword1"')
+        self.assertContains(response, 'id="togglePassword2"')
+
