@@ -8,7 +8,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from movies.models import Movie, Booking
 
 def home(request):
-    movies = Movie.objects.all()
+    movies = Movie.objects.filter(is_published=True).prefetch_related('genres', 'languages')
+    if not movies.exists():
+        movies = Movie.objects.all().prefetch_related('genres', 'languages')
     return render(request, 'home.html', {'movies': movies})
 
 def register(request):
