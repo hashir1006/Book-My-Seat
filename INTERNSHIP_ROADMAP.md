@@ -12,7 +12,7 @@
 [Phase 0: Audit & Research] (COMPLETED)
            │
            ▼
-[Task 1: Movie Management, Trailers, Reviews & Ratings] ◄── CURRENT FOCUS
+[Task 1: Movie Management, Trailers, Reviews & Ratings] (COMPLETED & LOCKED)
   ├── Admin CRUD (Movies, Genres, Languages, Cast, Theaters, Screens, Schedules)
   ├── YouTube Trailer Validation & Sanitization
   ├── Poster Gallery & Responsive Movie Detail Hub
@@ -21,7 +21,7 @@
   └── Content Recommendations (Similar Genre/Lang, Trending Bookings)
            │
            ▼ (Acceptance Criteria Gate & Test Suite Pass)
-[Task 2: Smart Seat Reservation & 2-Minute Expiry]
+[Task 2: Smart Seat Reservation & 2-Minute Expiry] (COMPLETED & LOCKED)
   ├── Show-specific Seat Availability & Pricing Tiers
   ├── Atomic Transactions & select_for_update Row Locking
   ├── 2-Minute TTL Seat Hold & Auto-Release Expiration Worker
@@ -50,14 +50,14 @@
   └── Personalized History-Based Recommendations
            │
            ▼ (Acceptance Criteria Gate & Test Suite Pass)
-[Task 6: PDF Tickets & Asynchronous Celery Delivery]
-  ├── ReportLab / WeasyPrint PDF Ticket Generator
-  ├── Verifiable QR Code with Cryptographic Token
-  ├── Celery + Redis Background Task Pipeline & Email Retries
+[Task 6: PDF Tickets & Asynchronous Celery Delivery] (COMPLETED & LOCKED)
+  ├── ReportLab PDF Ticket Generator with Professional Cinema Design
+  ├── Verifiable QR Code with Cryptographic Token & Read-Only Endpoint
+  ├── Celery + Redis Background Task Pipeline & Bounded Retries
   └── Secure Ticket Download with Customer Authorization Checks
            │
            ▼
-[Phase 8: Security, Production Hardening & Final Verification]
+[Phase 8: Security, Production Hardening & Final Verification] (VERIFIED)
 ```
 
 ---

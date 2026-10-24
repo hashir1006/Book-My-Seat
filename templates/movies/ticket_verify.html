@@ -1,0 +1,108 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Verify Ticket — BookMySeat{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-lg overflow-hidden">
+                <!-- Status Header Banner -->
+                {% if not is_found %}
+                <div class="card-header bg-danger text-white text-center py-4">
+                    <i class="fas fa-times-circle fa-4x mb-2"></i>
+                    <h3 class="font-weight-bold mb-0">INVALID TICKET</h3>
+                    <small class="opacity-90">Token Not Recognized</small>
+                </div>
+                {% elif is_valid %}
+                <div class="card-header bg-success text-white text-center py-4">
+                    <i class="fas fa-check-circle fa-4x mb-2"></i>
+                    <h3 class="font-weight-bold mb-0">VALID TICKET</h3>
+                    <small class="opacity-90">Confirmed for Admission</small>
+                </div>
+                {% elif is_cancelled %}
+                <div class="card-header bg-danger text-white text-center py-4">
+                    <i class="fas fa-ban fa-4x mb-2"></i>
+                    <h3 class="font-weight-bold mb-0">TICKET CANCELLED</h3>
+                    <small class="opacity-90">Not Valid for Admission</small>
+                </div>
+                {% elif is_refunded %}
+                <div class="card-header bg-warning text-dark text-center py-4">
+                    <i class="fas fa-undo-alt fa-4x mb-2"></i>
+                    <h3 class="font-weight-bold mb-0">TICKET REFUNDED</h3>
+                    <small class="opacity-90">Payment Refunded — Pass Revoked</small>
+                </div>
+                {% else %}
+                <div class="card-header bg-secondary text-white text-center py-4">
+                    <i class="fas fa-question-circle fa-4x mb-2"></i>
+                    <h3 class="font-weight-bold mb-0">UNVERIFIED TICKET</h3>
+                    <small class="opacity-90">Payment Status: {{ booking.payment.status|default:"Pending" }}</small>
+                </div>
+                {% endif %}
+
+                <!-- Ticket Details Body -->
+                <div class="card-body p-4">
+                    {% if is_found %}
+                    <div class="text-center mb-4 pb-3 border-bottom">
+                        <span class="badge badge-pill badge-dark px-3 py-1 mb-2">{{ booking.movie.age_certification }}</span>
+                        <h4 class="font-weight-bold text-dark mb-1">{{ booking.movie.name }}</h4>
+                        <p class="text-muted small mb-0">{{ booking.theater.name }} &bull; {{ booking.theater.city }}</p>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 mb-3">
+                            <small class="text-muted d-block text-uppercase font-weight-bold">Show Date & Time</small>
+                            <span class="font-weight-bold text-dark">
+                                <i class="far fa-clock text-danger mr-1"></i>
+                                {{ booking.theater.time|date:"M d, Y" }}<br/>
+                                {{ booking.theater.time|date:"h:i A" }}
+                            </span>
+                        </div>
+                        <div class="col-6 mb-3 text-right">
+                            <small class="text-muted d-block text-uppercase font-weight-bold">Seat(s)</small>
+                            <span class="badge badge-danger font-weight-bold p-2 text-md">
+                                <i class="fas fa-chair mr-1"></i>{{ seat_display }}
+                            </span>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block text-uppercase font-weight-bold">Booking Ref</small>
+                            <code class="font-weight-bold text-dark">{{ booking_reference|default:booking.id }}</code>
+                        </div>
+                        <div class="col-6 text-right">
+                            <small class="text-muted d-block text-uppercase font-weight-bold">Verification State</small>
+                            {% if is_valid %}
+                            <span class="text-success font-weight-bold"><i class="fas fa-shield-alt mr-1"></i>Authentic</span>
+                            {% else %}
+                            <span class="text-danger font-weight-bold"><i class="fas fa-exclamation-triangle mr-1"></i>Invalidated</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border small text-muted text-center mb-0 mt-3">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Verification timestamp: {{ verification_time|date:"M d, Y h:i:s A" }} UTC
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <p class="lead text-muted mb-3">
+                            The scanned QR code token could not be matched with any authentic BookMySeat reservation.
+                        </p>
+                        <p class="text-muted small mb-4">
+                            Please ensure you are scanning an authentic digital pass issued directly by BookMySeat.
+                        </p>
+                        <a href="{% url 'movie_list' %}" class="btn btn-outline-danger">
+                            <i class="fas fa-home mr-1"></i> Return to Movies
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Footer -->
+                <div class="card-footer bg-light text-center py-3">
+                    <small class="text-muted">&copy; 2026 BookMySeat Cinema Admission Gateway &bull; Server-Verified</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

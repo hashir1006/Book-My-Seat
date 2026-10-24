@@ -135,11 +135,44 @@
   10. `test_pagination_and_query_preservation`: Verified 12-item page partitioning, total matching distinct count, and parameter preservation in pagination URLs.
   11. `test_recent_view_recording_and_privacy_isolation`: Verified privacy-conscious session/user view tracking (`UserMovieView`), recency ordering, cap at 10 items, and cross-user data isolation.
 
-### Full Project Regression Matrix (Tasks 1–5)
+### Regression Matrix (Tasks 1–5)
 * **Command:** `python manage.py test movies`
 * **Test Count:** 59 passed (11 Task 1 + 13 Task 2 + 14 Task 3 + 10 Task 4 + 11 Task 5)
 * **Runtime:** 197.988s
-* **Result:** `Ran 59 tests in 197.988s. OK (Found 59 test(s). System check identified no issues).`
+* **Result:** `Ran 59 tests in 197.988s. OK`
 * **Database State:** Verified intact (`db.sqlite3` maintains 1 User, 5 Movies, 3 Theaters, 6 Seats, 6 ShowSeats, 5 Bookings, 0 Payments, 0 Reservations).
+
+---
+
+## Task 6: Ticket Generation and Email Delivery Verification
+
+### Dedicated Test Suite: MovieTicketTests
+* **Command:** `python manage.py test movies.tests.MovieTicketTests`
+* **Test Count:** 14 passed
+* **Runtime:** 66.664s
+* **Result:** `Ran 14 tests in 66.664s. OK`
+* **Coverage:**
+  1. `test_pdf_ticket_generation_success`: Verified server-side PDF ticket generation generates valid PDF payload with `%PDF-1.4` magic bytes, correct `application/pdf` headers, and `inline; filename="Ticket-<ref>.pdf"`.
+  2. `test_pdf_ticket_contains_required_fields`: Confirmed generated PDF incorporates movie title, theater, showtime, ordered seat numbers, booking reference, and payment transaction reference.
+  3. `test_pdf_ticket_graceful_missing_fields`: Verified fallback behavior when movie poster, genres, certificate, or screen associations are absent.
+  4. `test_unpaid_or_pending_booking_cannot_generate_ticket`: Verified pending, failed, or unconfirmed bookings reject ticket generation with HTTP 400.
+  5. `test_cancelled_or_refunded_booking_pdf_state`: Verified cancelled bookings generate tickets with explicit "BOOKING CANCELLED - VOID FOR ADMISSION" watermark.
+  6. `test_qr_verification_valid_ticket`: Verified server-side QR verification endpoint `/movies/tickets/verify/<token>/` returns HTTP 200 with `is_valid=True`, theater, showtime, and ordered seats.
+  7. `test_qr_verification_invalid_token`: Verified malformed or fabricated ticket tokens return safe HTTP 404 without data disclosure.
+  8. `test_qr_verification_cancelled_ticket`: Verified cancelled or refunded booking verification returns explicit `is_valid=False`, `is_cancelled=True` or `is_refunded=True` status.
+  9. `test_ticket_download_authorization_enforced`: Confirmed anonymous users are redirected to login (`302`) and non-owner users receive HTTP 403 Forbidden (preventing IDOR attacks).
+  10. `test_ticket_download_by_booking_reference`: Confirmed authorized booking reference download endpoint works seamlessly for multi-seat bookings.
+  11. `test_email_dispatch_on_confirmed_booking`: Verified `confirm_booking_for_payment` dispatches email to Django `mail.outbox` with HTML, plaintext, and attached PDF ticket.
+  12. `test_email_dispatch_idempotency_prevents_duplicate_sends`: Confirmed repeated task execution for the same booking ref reuses `TicketDeliveryLog` idempotency key and does not dispatch duplicate emails.
+  13. `test_email_task_aborts_if_booking_cancelled`: Verified queued email tasks abort cleanly if booking is cancelled before task execution.
+  14. `test_email_delivery_failure_is_recorded_safely`: Verified delivery exceptions are safely caught, logged in `TicketDeliveryLog` with `status='FAILED'`, and do not roll back confirmed booking or payment.
+
+### Full Project Regression Matrix (Tasks 1–6 Complete Scope)
+* **Command:** `python manage.py test movies`
+* **Test Count:** 73 passed (11 Task 1 + 13 Task 2 + 14 Task 3 + 10 Task 4 + 11 Task 5 + 14 Task 6)
+* **Runtime:** 124.576s
+* **Result:** `Ran 73 tests in 124.576s. OK (Found 73 test(s). System check identified no issues).`
+* **Database State:** Verified intact (`db.sqlite3` maintains 1 User, 5 Movies, 3 Theaters, 6 Seats, 6 ShowSeats, 5 Bookings, 0 Payments, 0 Reservations, 0 DeliveryLogs).
+
 
 

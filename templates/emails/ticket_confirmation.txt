@@ -1,0 +1,26 @@
+BOOKMYSEAT — TICKET CONFIRMATION
+====================================
+
+Hi {{ user.username }},
+
+Your tickets for {{ movie.name }} have been successfully confirmed!
+
+BOOKING DETAILS:
+------------------------------------
+Movie: {{ movie.name }} ({{ movie.age_certification }})
+Theater: {{ theater.name }}, {{ theater.city }}
+Date & Time: {{ theater.time|date:"l, F d, Y at h:i A" }}
+Seats: {{ seat_str }} ({{ ticket_count }} Ticket{{ ticket_count|pluralize }})
+Booking Reference: {{ booking_reference }}
+Total Paid: ₹{{ amount }}
+
+Your digital admission pass has been attached to this email as a PDF document.
+You can also verify your authentic ticket status at:
+{{ verification_url }}
+
+ENTRY INSTRUCTIONS:
+Please arrive 15 minutes prior to showtime and present your digital or printed QR code at the cinema entrance.
+
+Thank you for booking with BookMySeat!
+====================================
+(c) 2026 BookMySeat. All rights reserved.

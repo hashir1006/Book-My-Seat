@@ -461,6 +461,7 @@ class Booking(models.Model):
     payment = models.ForeignKey(PaymentTransaction, on_delete=models.SET_NULL, null=True, blank=True, related_name='bookings')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CONFIRMED, db_index=True)
     booking_reference = models.CharField(max_length=32, blank=True, null=True, db_index=True)
+    ticket_token = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
     booked_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -472,6 +473,61 @@ class Booking(models.Model):
     def __str__(self):
         ref = f" [{self.booking_reference}]" if self.booking_reference else ""
         return f'Booking{ref} by {self.user.username} for {self.seat.seat_number} at {self.theater.name} ({self.status})'
+
+    def ensure_ticket_token(self):
+        if not self.ticket_token:
+            import secrets
+            # Generate high-entropy collision-resistant token
+            for _ in range(5):
+                candidate = secrets.token_urlsafe(32)
+                if not Booking.objects.filter(ticket_token=candidate).exists():
+                    self.ticket_token = candidate
+                    self.save(update_fields=['ticket_token'])
+                    break
+        return self.ticket_token
+
+    def get_verification_url(self, request=None):
+        from django.urls import reverse
+        token = self.ensure_ticket_token()
+        rel_url = reverse('verify_ticket', kwargs={'token': token})
+        if request:
+            return request.build_absolute_uri(rel_url)
+        return rel_url
+
+
+class TicketDeliveryLog(models.Model):
+    STATUS_PENDING = 'PENDING'
+    STATUS_SENT = 'SENT'
+    STATUS_FAILED = 'FAILED'
+    STATUS_CANCELLED = 'CANCELLED'
+
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_SENT, 'Delivered'),
+        (STATUS_FAILED, 'Failed'),
+        (STATUS_CANCELLED, 'Cancelled'),
+    ]
+
+    booking_reference = models.CharField(max_length=64, db_index=True)
+    recipient_email = models.EmailField()
+    idempotency_key = models.CharField(max_length=120, unique=True, db_index=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    max_retries = models.PositiveIntegerField(default=3)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    error_message = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['booking_reference', 'status']),
+        ]
+
+    def __str__(self):
+        return f"TicketEmail {self.booking_reference} -> {self.recipient_email} ({self.status})"
+
 
 
 def verify_razorpay_signature(order_id, payment_id, signature, secret=None):
@@ -628,6 +684,9 @@ def confirm_booking_for_payment(payment, gateway_payment_id=None, gateway_signat
             seat.is_booked = True
             seat.save(update_fields=['is_booked'])
 
+            import secrets
+            t_token = secrets.token_urlsafe(32)
+
             booking, created = Booking.objects.get_or_create(
                 seat=seat,
                 defaults={
@@ -638,6 +697,7 @@ def confirm_booking_for_payment(payment, gateway_payment_id=None, gateway_signat
                     'payment': payment,
                     'status': Booking.STATUS_CONFIRMED,
                     'booking_reference': booking_ref,
+                    'ticket_token': t_token,
                 }
             )
             if not created:
@@ -648,8 +708,17 @@ def confirm_booking_for_payment(payment, gateway_payment_id=None, gateway_signat
                 booking.payment = payment
                 booking.status = Booking.STATUS_CONFIRMED
                 booking.booking_reference = booking_ref
+                if not booking.ticket_token:
+                    booking.ticket_token = t_token
                 booking.save()
             created_bookings.append(booking)
+
+        # Asynchronously schedule ticket email dispatch on transaction commit
+        try:
+            from .emails import trigger_ticket_email_dispatch
+            transaction.on_commit(lambda: trigger_ticket_email_dispatch(booking_ref))
+        except Exception:
+            pass
 
         return created_bookings, True
 

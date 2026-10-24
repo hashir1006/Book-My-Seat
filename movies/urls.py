@@ -21,4 +21,7 @@ urlpatterns = [
     path('bookings/<int:booking_id>/cancel/', views.cancel_booking_view, name='cancel_booking'),
     path('admin/dashboard/', views.admin_dashboard_view, name='admin_dashboard'),
     path('admin/dashboard/export/', views.admin_analytics_csv_export_view, name='admin_analytics_csv_export'),
+    path('tickets/verify/<str:token>/', views.verify_ticket_view, name='verify_ticket'),
+    path('bookings/<int:booking_id>/ticket/', views.download_ticket_view, name='download_ticket'),
+    path('bookings/ref/<str:booking_reference>/ticket/', views.download_ticket_by_ref_view, name='download_ticket_by_ref'),
 ]

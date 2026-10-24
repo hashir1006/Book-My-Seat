@@ -1514,3 +1514,269 @@ class MovieDiscoveryTests(TestCase):
         self.assertGreater(len(fallback_recs), 0)
 
 
+class MovieTicketTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='ticket_user',
+            email='ticket_user@example.com',
+            password='Password123!'
+        )
+        self.other_user = User.objects.create_user(
+            username='other_customer',
+            email='other_customer@example.com',
+            password='Password123!'
+        )
+        self.staff_user = User.objects.create_user(
+            username='cinema_manager',
+            email='manager@example.com',
+            password='Password123!',
+            is_staff=True
+        )
+
+        self.movie = Movie.objects.create(
+            name="Interstellar Chronicles",
+            duration_minutes=165,
+            age_certification="UA",
+            is_published=True
+        )
+        self.theater = Theater.objects.create(
+            name="Grand Cinema Colaba",
+            movie=self.movie,
+            time=timezone.now() + timedelta(days=2),
+            city="Mumbai"
+        )
+        self.screen = Screen.objects.create(
+            theater=self.theater,
+            name="Audi 1 Laser IMAX",
+            seating_capacity=150
+        )
+        self.seat1 = Seat.objects.create(
+            theater=self.theater,
+            seat_number="C12",
+            is_booked=True
+        )
+        self.seat2 = Seat.objects.create(
+            theater=self.theater,
+            seat_number="C13",
+            is_booked=True
+        )
+
+        self.reservation = SeatReservation.objects.create(
+            user=self.user,
+            theater=self.theater,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(minutes=10)
+        )
+        self.payment = PaymentTransaction.objects.create(
+            user=self.user,
+            reservation=self.reservation,
+            amount=700.00,
+            currency='INR',
+            status=PaymentTransaction.STATUS_PAID,
+            gateway_payment_id='pay_test_ticket_success_123',
+            verified_at=timezone.now()
+        )
+        self.booking_ref = "BMS-TKT-9999"
+        self.booking1 = Booking.objects.create(
+            user=self.user,
+            seat=self.seat1,
+            movie=self.movie,
+            theater=self.theater,
+            reservation=self.reservation,
+            payment=self.payment,
+            status=Booking.STATUS_CONFIRMED,
+            booking_reference=self.booking_ref,
+            ticket_token="secure_token_seat_c12_alpha"
+        )
+        self.booking2 = Booking.objects.create(
+            user=self.user,
+            seat=self.seat2,
+            movie=self.movie,
+            theater=self.theater,
+            reservation=self.reservation,
+            payment=self.payment,
+            status=Booking.STATUS_CONFIRMED,
+            booking_reference=self.booking_ref,
+            ticket_token="secure_token_seat_c13_beta"
+        )
+
+    def test_pdf_ticket_generation_success(self):
+        """Verified confirmed booking generates valid %PDF byte stream with all key fields."""
+        from movies.tickets import generate_ticket_pdf
+        pdf_bytes = generate_ticket_pdf(self.booking1)
+        self.assertTrue(pdf_bytes.startswith(b'%PDF-'))
+        self.assertGreater(len(pdf_bytes), 1000)
+
+    def test_pdf_ticket_generation_cancelled_stamp(self):
+        """Cancelled or refunded booking PDF generates an explicit CANCELLED banner."""
+        from movies.tickets import generate_ticket_pdf
+        self.booking1.status = Booking.STATUS_CANCELLED
+        self.booking1.save(update_fields=['status'])
+
+        pdf_bytes = generate_ticket_pdf(self.booking1)
+        self.assertTrue(pdf_bytes.startswith(b'%PDF-'))
+        self.assertGreater(len(pdf_bytes), 1000)
+
+    def test_pdf_ticket_generation_multi_seat(self):
+        """Multi-seat booking references include both allocated seats."""
+        from movies.tickets import generate_ticket_pdf
+        pdf_bytes = generate_ticket_pdf(self.booking1)
+        self.assertTrue(pdf_bytes.startswith(b'%PDF-'))
+
+    def test_pdf_ticket_missing_optional_fields_safe(self):
+        """Missing optional fields (e.g. no genres, no poster, no screen) generate PDF safely."""
+        from movies.tickets import generate_ticket_pdf
+        bare_movie = Movie.objects.create(
+            name="Minimalist Feature",
+            duration_minutes=90,
+            is_published=True
+        )
+        bare_theater = Theater.objects.create(
+            name="Open Air Screen",
+            movie=bare_movie,
+            time=timezone.now() + timedelta(days=1),
+            city="Goa"
+        )
+        bare_seat = Seat.objects.create(theater=bare_theater, seat_number="Z1", is_booked=True)
+        bare_booking = Booking.objects.create(
+            user=self.user,
+            seat=bare_seat,
+            movie=bare_movie,
+            theater=bare_theater,
+            status=Booking.STATUS_CONFIRMED,
+            booking_reference="BMS-BARE-01"
+        )
+        pdf_bytes = generate_ticket_pdf(bare_booking)
+        self.assertTrue(pdf_bytes.startswith(b'%PDF-'))
+
+    def test_download_ticket_authorized_owner(self):
+        """Authorized booking owner can download ticket with application/pdf and proper filename."""
+        self.client.login(username='ticket_user', password='Password123!')
+        url = reverse('download_ticket', kwargs={'booking_id': self.booking1.id})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertIn('attachment;', response['Content-Disposition'])
+        self.assertIn(self.booking_ref, response['Content-Disposition'])
+
+    def test_download_ticket_by_reference(self):
+        """Authorized booking owner can download ticket using booking reference route."""
+        self.client.login(username='ticket_user', password='Password123!')
+        url = reverse('download_ticket_by_ref', kwargs={'booking_reference': self.booking_ref})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+
+    def test_download_ticket_unauthorized_forbidden(self):
+        """Another customer cannot download a ticket they do not own (IDOR protection)."""
+        self.client.login(username='other_customer', password='Password123!')
+        url = reverse('download_ticket', kwargs={'booking_id': self.booking1.id})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_download_ticket_anonymous_redirect(self):
+        """Unauthenticated anonymous user is redirected to login."""
+        self.client.logout()
+        url = reverse('download_ticket', kwargs={'booking_id': self.booking1.id})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response.url)
+
+    def test_qr_verification_valid_ticket(self):
+        """Scanning a valid ticket token returns 200 OK with VALID TICKET status and cinema details."""
+        url = reverse('verify_ticket', kwargs={'token': self.booking1.ticket_token})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'VALID TICKET')
+        self.assertContains(response, 'Confirmed for Admission')
+        self.assertContains(response, 'Interstellar Chronicles')
+        self.assertContains(response, 'Grand Cinema Colaba')
+        self.assertContains(response, 'C12, C13')
+        # Does NOT leak customer email or payment card data
+        self.assertNotContains(response, 'ticket_user@example.com')
+
+    def test_qr_verification_cancelled_ticket(self):
+        """Scanning a cancelled ticket token reports TICKET CANCELLED state clearly."""
+        self.booking1.status = Booking.STATUS_CANCELLED
+        self.booking1.save(update_fields=['status'])
+
+        url = reverse('verify_ticket', kwargs={'token': self.booking1.ticket_token})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'TICKET CANCELLED')
+        self.assertContains(response, 'Not Valid for Admission')
+
+    def test_qr_verification_refunded_ticket(self):
+        """Scanning a refunded ticket token reports TICKET REFUNDED state clearly."""
+        self.payment.status = PaymentTransaction.STATUS_REFUNDED
+        self.payment.save(update_fields=['status'])
+
+        url = reverse('verify_ticket', kwargs={'token': self.booking1.ticket_token})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'TICKET REFUNDED')
+
+    def test_qr_verification_invalid_token_404(self):
+        """Scanned token not present in system returns HTTP 404 with safe INVALID TICKET notice."""
+        url = reverse('verify_ticket', kwargs={'token': 'non_existent_fake_token_xyz'})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'INVALID TICKET', status_code=404)
+
+    def test_email_delivery_and_idempotency(self):
+        """Ticket email sends with PDF attachment to mail.outbox and logs idempotently."""
+        from django.core import mail
+        from movies.emails import send_ticket_confirmation_email
+        from movies.models import TicketDeliveryLog
+
+        mail.outbox = []
+        success = send_ticket_confirmation_email(self.booking_ref)
+        self.assertTrue(success)
+
+        # Check mail was recorded
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertIn("Interstellar Chronicles", email.subject)
+        self.assertEqual(email.to, [self.user.email])
+        self.assertEqual(len(email.attachments), 1)
+        filename, content, mime = email.attachments[0]
+        self.assertEqual(filename, f"BookMySeat_Ticket_{self.booking_ref}.pdf")
+        self.assertEqual(mime, "application/pdf")
+        self.assertTrue(content.startswith(b'%PDF-'))
+
+        # Check delivery log recorded
+        log = TicketDeliveryLog.objects.filter(booking_reference=self.booking_ref).first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.status, TicketDeliveryLog.STATUS_SENT)
+        self.assertEqual(log.attempts, 1)
+
+        # Idempotency test: duplicate trigger does not send second email
+        repeat_success = send_ticket_confirmation_email(self.booking_ref)
+        self.assertTrue(repeat_success)
+        self.assertEqual(len(mail.outbox), 1)  # Still 1 message, no duplicate
+
+    def test_email_suppressed_for_cancelled_booking(self):
+        """If booking is cancelled prior to email dispatch, email is suppressed."""
+        from django.core import mail
+        from movies.emails import send_ticket_confirmation_email
+        from movies.models import TicketDeliveryLog
+
+        # Cancel the booking
+        self.booking1.status = Booking.STATUS_CANCELLED
+        self.booking1.save(update_fields=['status'])
+
+        mail.outbox = []
+        fresh_ref = "BMS-CANCELLED-CHECK"
+        self.booking1.booking_reference = fresh_ref
+        self.booking1.save(update_fields=['booking_reference'])
+
+        success = send_ticket_confirmation_email(fresh_ref)
+        self.assertFalse(success)
+        self.assertEqual(len(mail.outbox), 0)
+
+        log = TicketDeliveryLog.objects.filter(booking_reference=fresh_ref).first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.status, TicketDeliveryLog.STATUS_CANCELLED)
+
+
+

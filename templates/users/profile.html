@@ -89,13 +89,22 @@
                       {% endif %}
 
                       {% if booking.status == 'CONFIRMED' %}
-                        <div class="mt-3 text-end">
-                          <form method="POST" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking and initiate a refund?');">
+                        <div class="mt-3 d-flex justify-content-between align-items-center">
+                          <a href="{% url 'download_ticket' booking.id %}" class="btn btn-sm btn-danger font-weight-bold">
+                            <i class="fas fa-file-pdf mr-1"></i> Download Ticket
+                          </a>
+                          <form method="POST" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking and initiate a refund?');" class="d-inline">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
                               <i class="fas fa-times mr-1"></i> Cancel & Refund
                             </button>
                           </form>
+                        </div>
+                      {% else %}
+                        <div class="mt-3 text-start">
+                          <a href="{% url 'download_ticket' booking.id %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-file-pdf mr-1"></i> Download Receipt (Cancelled)
+                          </a>
                         </div>
                       {% endif %}
                     </div>

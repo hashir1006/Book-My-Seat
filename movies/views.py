@@ -35,6 +35,8 @@ from .discovery import (
     record_movie_view,
     get_personalized_recommendations
 )
+from .tickets import generate_ticket_pdf
+
 
 
 def movie_list(request):
@@ -827,4 +829,90 @@ def admin_analytics_csv_export_view(request):
     start_dt, end_dt, start_date, end_date, _ = parse_date_range(start_param, end_param)
 
     return generate_analytics_csv_response(start_dt, end_dt, start_date, end_date)
+
+
+@login_required(login_url='/login/')
+def download_ticket_view(request, booking_id):
+    """
+    Secure server-side ticket download for authorized owners or staff.
+    """
+    booking = get_object_or_404(
+        Booking.objects.select_related('user', 'movie', 'theater', 'seat', 'payment'),
+        id=booking_id
+    )
+
+    if booking.user != request.user and not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionDenied("You do not have authorization to download another customer's ticket.")
+
+    pdf_bytes = generate_ticket_pdf(booking, request=request)
+    ref = booking.booking_reference or f"BMS-{booking.id}"
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="BookMySeat_Ticket_{ref}.pdf"'
+    return response
+
+
+@login_required(login_url='/login/')
+def download_ticket_by_ref_view(request, booking_reference):
+    """
+    Download ticket by booking reference for authorized owners or staff.
+    """
+    booking = get_object_or_404(
+        Booking.objects.filter(booking_reference=booking_reference).select_related('user', 'movie', 'theater', 'seat', 'payment')[:1]
+    )
+
+    if booking.user != request.user and not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionDenied("You do not have authorization to download another customer's ticket.")
+
+    pdf_bytes = generate_ticket_pdf(booking, request=request)
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="BookMySeat_Ticket_{booking_reference}.pdf"'
+    return response
+
+
+def verify_ticket_view(request, token):
+    """
+    Publicly accessible, strictly read-only ticket authenticity verification endpoint.
+    Distinguishes valid, cancelled, refunded, and invalid tickets without modifying database state.
+    """
+    token_str = (token or '').strip()
+    booking = Booking.objects.filter(
+        ticket_token=token_str
+    ).select_related('movie', 'theater', 'seat', 'payment').first()
+
+    if not booking:
+        context = {
+            'is_found': False,
+            'is_valid': False,
+            'is_cancelled': False,
+            'is_refunded': False,
+            'verification_time': timezone.now(),
+        }
+        return render(request, 'movies/ticket_verify.html', context, status=404)
+
+    is_cancelled = (booking.status == Booking.STATUS_CANCELLED)
+    is_refunded = bool(booking.payment and booking.payment.status == PaymentTransaction.STATUS_REFUNDED)
+    is_valid = bool(booking.status == Booking.STATUS_CONFIRMED and not is_cancelled and not is_refunded)
+
+    if booking.booking_reference:
+        seat_list = list(
+            Booking.objects.filter(booking_reference=booking.booking_reference)
+            .order_by('seat__seat_number')
+            .values_list('seat__seat_number', flat=True)
+        )
+        seat_display = ", ".join(seat_list) if seat_list else booking.seat.seat_number
+    else:
+        seat_display = booking.seat.seat_number
+
+    context = {
+        'is_found': True,
+        'booking': booking,
+        'is_valid': is_valid,
+        'is_cancelled': is_cancelled,
+        'is_refunded': is_refunded,
+        'seat_display': seat_display,
+        'booking_reference': booking.booking_reference,
+        'verification_time': timezone.now(),
+    }
+    return render(request, 'movies/ticket_verify.html', context)
+
 
