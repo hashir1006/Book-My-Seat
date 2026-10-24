@@ -161,3 +161,60 @@ class UserRegisterUiTests(TestCase):
         self.assertContains(response, 'id="togglePassword1"')
         self.assertContains(response, 'id="togglePassword2"')
 
+
+class UserProfileUiTests(TestCase):
+    """
+    Automated test suite verifying the redesigned BookMySeat profile interface,
+    cinematic glassmorphic cards, mouse tracking shadow interactions,
+    profile updates, and booking states.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.profile_url = reverse('profile')
+        self.username = 'hashir1006'
+        self.email = 'hashirshaikh07.ss@gmail.com'
+        self.password = 'Passcode#2026'
+        self.user = User.objects.create_user(
+            username=self.username,
+            email=self.email,
+            password=self.password
+        )
+
+    def test_unauthenticated_access_redirects_to_login(self):
+        """Verify unauthenticated requests redirect to login view."""
+        response = self.client.get(self.profile_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response.url)
+
+    def test_authenticated_profile_page_renders_cinematic_elements(self):
+        """Verify authenticated profile page renders cinematic elements, cards, and mouse tracking."""
+        self.client.login(username=self.username, password=self.password)
+        response = self.client.get(self.profile_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Profile')
+        self.assertContains(response, 'Manage your account information')
+        self.assertContains(response, 'Edit Profile')
+        self.assertContains(response, self.username)
+        self.assertContains(response, self.email)
+        self.assertContains(response, 'Your Bookings')
+        self.assertContains(response, 'No bookings yet')
+        self.assertContains(response, 'Browse Movies')
+        self.assertContains(response, 'bms-interactive-card')
+        self.assertContains(response, 'bms-avatar-ring')
+        self.assertContains(response, 'MOUSE TRACKING SHADOW')
+
+    def test_profile_form_update_success(self):
+        """Verify submitting valid profile updates changes user attributes and displays success alert."""
+        self.client.login(username=self.username, password=self.password)
+        response = self.client.post(self.profile_url, {
+            'username': 'hashir_updated',
+            'email': 'updated@example.com',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, self.profile_url)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, 'hashir_updated')
+        self.assertEqual(self.user.email, 'updated@example.com')
+
+

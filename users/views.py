@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from .forms import UserRegisterForm, UserUpdateForm
 from django.shortcuts import render, redirect
@@ -99,11 +100,27 @@ def profile(request):
         u_form = UserUpdateForm(request.POST, instance=request.user)
         if u_form.is_valid():
             u_form.save()
+            messages.success(request, 'Your profile has been updated successfully.')
             return redirect('profile')
     else:
         u_form = UserUpdateForm(instance=request.user)
 
-    return render(request, 'users/profile.html', {'u_form': u_form,'bookings':bookings})
+    if 'username' in u_form.fields:
+        u_form.fields['username'].widget.attrs.update({
+            'class': 'bms-card-input',
+            'id': 'bms_input_username',
+            'placeholder': 'Enter username',
+            'autocomplete': 'username',
+        })
+    if 'email' in u_form.fields:
+        u_form.fields['email'].widget.attrs.update({
+            'class': 'bms-card-input',
+            'id': 'bms_input_email',
+            'placeholder': 'Enter email address',
+            'autocomplete': 'email',
+        })
+
+    return render(request, 'users/profile.html', {'u_form': u_form, 'bookings': bookings})
 
 @login_required
 def reset_password(request):
