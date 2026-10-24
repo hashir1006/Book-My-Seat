@@ -101,22 +101,22 @@
         overflow: hidden;
     }
 
-    /* Background Image with Dynamic Blur Animation */
+    /* Background Image with Dynamic Subtle Blur Animation (Clear visibility, slight blur later) */
     .bms-bg-cinematic-backdrop {
         position: absolute;
-        inset: -25px; /* Bleed past viewport to prevent blur edge clipping */
+        inset: -15px; /* Bleed past viewport to prevent blur edge clipping */
         background: url('/media/movies/Gemini_Generated_Image_g5owneg5owneg5ow-clean.png') center center / cover no-repeat;
         z-index: 0;
         pointer-events: none;
-        animation: bmsBlurEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        transform: scale(1.05);
+        animation: bmsBlurEntrance 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        transform: scale(1.02);
     }
 
     .bms-bg-cinematic-overlay {
         position: absolute;
         inset: 0;
-        background: radial-gradient(circle at 75% 35%, rgba(8, 11, 19, 0.55) 0%, rgba(8, 11, 19, 0.82) 65%, rgba(8, 11, 19, 0.95) 100%),
-                    linear-gradient(to right, rgba(8, 11, 19, 0.92) 0%, rgba(8, 11, 19, 0.65) 50%, rgba(8, 11, 19, 0.88) 100%);
+        background: radial-gradient(circle at 65% 35%, rgba(8, 11, 19, 0.28) 0%, rgba(8, 11, 19, 0.52) 60%, rgba(8, 11, 19, 0.78) 100%),
+                    linear-gradient(to right, rgba(8, 11, 19, 0.75) 0%, rgba(8, 11, 19, 0.35) 45%, rgba(8, 11, 19, 0.65) 100%);
         z-index: 1;
         pointer-events: none;
     }
@@ -131,7 +131,7 @@
         background: radial-gradient(circle, var(--bms-red-glow) 0%, rgba(255, 36, 79, 0) 70%);
         pointer-events: none;
         z-index: 2;
-        opacity: 0.6;
+        opacity: 0.5;
         filter: blur(40px);
     }
     .bms-ambient-light-2 {
@@ -143,7 +143,7 @@
         background: radial-gradient(circle, var(--bms-magenta-glow) 0%, rgba(168, 85, 247, 0) 70%);
         pointer-events: none;
         z-index: 2;
-        opacity: 0.5;
+        opacity: 0.45;
         filter: blur(50px);
     }
     .bms-pointer-spotlight {
@@ -167,12 +167,12 @@
         align-items: center;
     }
 
-    /* Left Showcase (Hero) with Left-to-Right Fast Slide Animation */
+    /* Left Showcase (Hero) with Left-to-Right Smooth, Graceful Slide Animation */
     .bms-showcase-column {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        animation: bmsSlideLeftToRight 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        animation: bmsSlideLeftToRight 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         will-change: transform, opacity;
     }
     .bms-pill-badge {
@@ -321,9 +321,9 @@
         display: inline-block;
     }
 
-    /* Right Login Glass Card with Fast & Smooth Slide-Down Animation */
+    /* Right Login Glass Card with Smooth, Controlled Slide-Down Animation */
     .bms-login-card-wrapper {
-        animation: bmsCardSlideDown 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        animation: bmsCardSlideDown 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         will-change: transform, opacity;
     }
     .bms-glass-card {
@@ -599,25 +599,30 @@
     /* ==========================================================================
        KEYFRAME ANIMATIONS (BLUR, SLIDE DOWN, LEFT-TO-RIGHT)
        ========================================================================== */
-    /* Background Blur Animation */
+    /* Background Blur Animation: stays sharp and visible first, then gently and slightly blurs (only 2px) later */
     @keyframes bmsBlurEntrance {
         0% {
-            filter: blur(0px) brightness(1.05);
-            opacity: 0.85;
-            transform: scale(1.08);
+            filter: blur(0px) brightness(1.02);
+            opacity: 0.95;
+            transform: scale(1.03);
+        }
+        45% {
+            filter: blur(0px) brightness(0.98);
+            opacity: 1;
+            transform: scale(1.02);
         }
         100% {
-            filter: blur(6px) brightness(0.75);
+            filter: blur(2px) brightness(0.92);
             opacity: 1;
-            transform: scale(1.03);
+            transform: scale(1.01);
         }
     }
 
-    /* Login Card: Fast & Smooth Slide Down */
+    /* Login Card: Smooth & Controlled Slide Down */
     @keyframes bmsCardSlideDown {
         0% {
             opacity: 0;
-            transform: translateY(-50px);
+            transform: translateY(-45px);
         }
         100% {
             opacity: 1;
@@ -625,11 +630,11 @@
         }
     }
 
-    /* Description / Left Showcase: Fast Left to Right Slide */
+    /* Description / Left Showcase: Smooth Left to Right Slide */
     @keyframes bmsSlideLeftToRight {
         0% {
             opacity: 0;
-            transform: translateX(-60px);
+            transform: translateX(-50px);
         }
         100% {
             opacity: 1;
@@ -740,8 +745,8 @@
             display: none;
         }
         .bms-bg-cinematic-backdrop {
-            filter: blur(6px) brightness(0.75) !important;
-            transform: scale(1.03) !important;
+            filter: blur(2px) brightness(0.92) !important;
+            transform: scale(1.01) !important;
             animation: none !important;
         }
         .bms-showcase-column,
