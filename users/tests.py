@@ -218,3 +218,46 @@ class UserProfileUiTests(TestCase):
         self.assertEqual(self.user.email, 'updated@example.com')
 
 
+class UserLogoutUiTests(TestCase):
+    """
+    Automated test suite verifying the redesigned BookMySeat logout interface,
+    cinematic glassmorphic card, session termination, and cursor tracking animation.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.logout_url = reverse('logout')
+        self.login_url = reverse('login')
+        self.username = 'cinemapatron'
+        self.password = 'Passcode#2026'
+        self.user = User.objects.create_user(
+            username=self.username,
+            email='patron@example.com',
+            password=self.password
+        )
+
+    def test_logout_page_renders_cinematic_elements(self):
+        """Verify logout view renders HTTP 200 with required cinematic UI, card, and cursor tracking."""
+        response = self.client.get(self.logout_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'See You at the Movies!')
+        self.assertContains(response, 'safely signed out')
+        self.assertContains(response, 'Sign In Again')
+        self.assertContains(response, 'Browse Current Movies')
+        self.assertContains(response, 'Return to Homepage')
+        self.assertContains(response, 'bms-interactive-card')
+        self.assertContains(response, 'CURSOR / MOUSE TRACKING ANIMATION')
+        self.assertContains(response, self.login_url)
+
+    def test_logout_session_terminated_successfully(self):
+        """Verify POST to logout flushes user session and renders logout confirmation."""
+        self.client.login(username=self.username, password=self.password)
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
+
+        response = self.client.post(self.logout_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertContains(response, 'See You at the Movies!')
+
+
+

@@ -1,8 +1,550 @@
 {% extends "users/basic.html" %}
 
-{% block content %}
-  <div class="container mt-4">
-    <h2>You have been logged out.</h2>
-    <p>Click <a href="{% url 'login' %}">here</a> to log in again.</p>
-  </div>
+{% block title %}Signed Out — BookMySeat Cinematic Experience{% endblock %}
+
+{% block extra_head %}
+<!-- Google Fonts for Modern Cinematic Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- FontAwesome 6 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+    /* ==========================================================================
+       BOOKMYSEAT CINEMATIC LOGOUT EXPERIENCE
+       ========================================================================== */
+    :root {
+        --bms-bg-base: #06080E;
+        --bms-bg-surface: #0E1322;
+        --bms-card-bg: rgba(14, 18, 30, 0.78);
+        --bms-red-primary: #FF244F;
+        --bms-red-hover: #E1133D;
+        --bms-red-glow: rgba(255, 36, 79, 0.42);
+        --bms-border-glass: rgba(255, 255, 255, 0.09);
+        --bms-border-glow: rgba(255, 36, 79, 0.45);
+        --bms-text-main: #F8FAFC;
+        --bms-text-muted: #94A3B8;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        background-color: var(--bms-bg-base) !important;
+        color: var(--bms-text-main) !important;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+    }
+
+    /* Fixed Cinema Background Backdrop — Static 2px blur & brightness preservation */
+    .bms-cinematic-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        background-image: url('/media/movies/Gemini_Generated_Image_g5owneg5owneg5ow-clean.png');
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+        filter: blur(2px) brightness(0.92);
+        transform: scale(1.02);
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    /* Ambient Dark & Radial Vignette Overlay */
+    .bms-ambient-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        background: radial-gradient(circle at 50% 50%, rgba(255, 36, 79, 0.1) 0%, transparent 65%),
+                    linear-gradient(180deg, rgba(6, 8, 14, 0.65) 0%, rgba(6, 8, 14, 0.8) 50%, rgba(6, 8, 14, 0.92) 100%);
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    /* ==========================================================================
+       CINEMATIC NAVIGATION BAR
+       ========================================================================== */
+    .bms-logout-header {
+        position: relative;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 2.5rem;
+        background: rgba(8, 11, 19, 0.88);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .bms-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-decoration: none !important;
+        color: #FFFFFF !important;
+        font-weight: 800;
+        font-size: 1.28rem;
+        letter-spacing: -0.02em;
+    }
+
+    .bms-brand-icon {
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+
+    .bms-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .bms-nav-link-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.4rem 1rem;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        text-decoration: none !important;
+        transition: all 0.2s ease;
+    }
+
+    .bms-nav-link-btn.ghost {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #CBD5E1 !important;
+    }
+
+    .bms-nav-link-btn.ghost:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF !important;
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .bms-nav-link-btn.primary {
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        color: #FFFFFF !important;
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+
+    .bms-nav-link-btn.primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(255, 36, 79, 0.6);
+    }
+
+    /* ==========================================================================
+       MAIN CENTERED LOGOUT CONTAINER & SMOOTH TRANSITION
+       ========================================================================== */
+    .bms-logout-wrapper {
+        position: relative;
+        z-index: 10;
+        min-height: calc(100vh - 60px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        perspective: 1200px;
+    }
+
+    /* Entrance Animation */
+    .bms-logout-card-container {
+        width: 100%;
+        max-width: 520px;
+        animation: bmsEntranceCard 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes bmsEntranceCard {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.96);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Page Exit Slide Animation (When clicking Sign In Again) */
+    .bms-logout-card-container.bms-slide-out-left {
+        opacity: 0 !important;
+        transform: translateX(-100px) scale(0.97) !important;
+    }
+
+    /* ==========================================================================
+       INTERACTIVE CARD WITH CURSOR TRACKING SHADOW & SPOTLIGHT
+       ========================================================================== */
+    .bms-interactive-card {
+        position: relative;
+        background: var(--bms-card-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--bms-border-glass);
+        border-radius: 20px;
+        padding: 2.5rem 2.25rem;
+        text-align: center;
+        overflow: hidden;
+        /* Dynamic mouse tracking properties defaults */
+        --mouse-x: 50%;
+        --mouse-y: 50%;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease;
+        will-change: transform, box-shadow;
+    }
+
+    /* Dynamic Cursor Spotlight Following Mouse */
+    .bms-interactive-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: inherit;
+        background: radial-gradient(
+            550px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+            rgba(255, 36, 79, 0.16),
+            transparent 50%
+        );
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .bms-interactive-card:hover::before {
+        opacity: 1;
+    }
+
+    .bms-card-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    /* Animated Neon Logout Badge */
+    .bms-logout-icon-ring {
+        width: 82px;
+        height: 82px;
+        border-radius: 50%;
+        border: 2px solid var(--bms-red-primary);
+        box-shadow: 0 0 26px rgba(255, 36, 79, 0.55), inset 0 0 14px rgba(255, 36, 79, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(14, 18, 30, 0.95);
+        margin-bottom: 1.25rem;
+        position: relative;
+        animation: bmsPulseRing 3s ease-in-out infinite;
+    }
+
+    @keyframes bmsPulseRing {
+        0%, 100% {
+            box-shadow: 0 0 24px rgba(255, 36, 79, 0.55), inset 0 0 12px rgba(255, 36, 79, 0.25);
+            transform: scale(1);
+        }
+        50% {
+            box-shadow: 0 0 34px rgba(255, 36, 79, 0.75), inset 0 0 18px rgba(255, 36, 79, 0.35);
+            transform: scale(1.03);
+        }
+    }
+
+    .bms-logout-icon-ring i {
+        font-size: 2.2rem;
+        color: #FFFFFF;
+        margin-left: 3px;
+    }
+
+    /* Headings */
+    .bms-logout-title {
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.45rem 0;
+        color: #FFFFFF;
+    }
+
+    .bms-logout-subtitle {
+        font-size: 0.92rem;
+        color: var(--bms-text-muted);
+        line-height: 1.6;
+        margin: 0 0 1.25rem 0;
+        max-width: 420px;
+    }
+
+    /* Safe Session Termination Pill */
+    .bms-session-security-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 9999px;
+        padding: 0.35rem 0.95rem;
+        font-size: 0.8rem;
+        color: #34D399;
+        font-weight: 600;
+        margin-bottom: 1.75rem;
+    }
+
+    /* Action Buttons Stack */
+    .bms-logout-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+    }
+
+    .bms-btn-action-primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        width: 100%;
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        color: #FFFFFF !important;
+        text-decoration: none !important;
+        padding: 0.75rem 1.5rem;
+        border-radius: 9999px;
+        font-size: 0.94rem;
+        font-weight: 700;
+        box-shadow: 0 4px 18px var(--bms-red-glow);
+        transition: all 0.22s ease;
+        outline: none;
+        border: none;
+        cursor: pointer;
+    }
+
+    .bms-btn-action-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(255, 36, 79, 0.65);
+    }
+
+    .bms-btn-action-secondary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        width: 100%;
+        background: rgba(20, 26, 42, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #E2E8F0 !important;
+        text-decoration: none !important;
+        padding: 0.65rem 1.5rem;
+        border-radius: 9999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: all 0.22s ease;
+    }
+
+    .bms-btn-action-secondary:hover {
+        background: rgba(28, 36, 58, 0.95);
+        color: #FFFFFF !important;
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .bms-home-link {
+        margin-top: 1.25rem;
+        color: #94A3B8 !important;
+        font-size: 0.85rem;
+        text-decoration: none !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: color 0.2s ease;
+    }
+
+    .bms-home-link:hover {
+        color: #FFFFFF !important;
+    }
+
+    @media (max-width: 576px) {
+        .bms-logout-header {
+            padding: 0.75rem 1.25rem;
+        }
+        .bms-interactive-card {
+            padding: 1.85rem 1.35rem;
+        }
+        .bms-logout-title {
+            font-size: 1.4rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<!-- Cinematic Header -->
+<header class="bms-logout-header">
+    <a href="/" class="bms-brand" title="BookMySeat Homepage">
+        <div class="bms-brand-icon">
+            <i class="fas fa-ticket-alt"></i>
+        </div>
+        <span>BookMySeat</span>
+    </a>
+    <div class="bms-header-actions">
+        <a href="{% url 'login' %}" class="bms-nav-link-btn primary" id="headerLoginBtn">
+            <i class="fas fa-sign-in-alt"></i> Sign In
+        </a>
+        <a href="{% url 'register' %}" class="bms-nav-link-btn ghost">
+            Create Account
+        </a>
+    </div>
+</header>
+{% endblock %}
+
+{% block main_container %}
+<!-- Fixed Cinema Hall Backdrop (Static 2px blur for seamless visual continuity) -->
+<div class="bms-cinematic-backdrop"></div>
+<div class="bms-ambient-overlay"></div>
+
+<!-- Centered Logout Card with Cursor Tracking Shadow & Smooth Transitions -->
+<main class="bms-logout-wrapper">
+    <div class="bms-logout-card-container" id="logoutCardContainer">
+        <section class="bms-interactive-card" id="logoutInteractiveCard">
+            <div class="bms-card-content">
+                <!-- Glowing Neon Logout Reel Icon -->
+                <div class="bms-logout-icon-ring" aria-hidden="true">
+                    <i class="fas fa-sign-out-alt"></i>
+                </div>
+
+                <!-- Main Headline & Subtitle -->
+                <h1 class="bms-logout-title">See You at the Movies!</h1>
+                <p class="bms-logout-subtitle">
+                    You have been safely signed out of your account. All your bookings, tickets, and reservations remain secure.
+                </p>
+
+                <!-- Security Confirmation Pill -->
+                <div class="bms-session-security-pill">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Session safely closed • Data encrypted</span>
+                </div>
+
+                <!-- Action Buttons Stack -->
+                <div class="bms-logout-actions">
+                    <a href="{% url 'login' %}" class="bms-btn-action-primary" id="btnSignInAgain">
+                        <i class="fas fa-sign-in-alt"></i> Sign In Again
+                    </a>
+                    <a href="{% url 'movie_list' %}" class="bms-btn-action-secondary">
+                        <i class="fas fa-film"></i> Browse Current Movies
+                    </a>
+                </div>
+
+                <!-- Subtle Return to Home Link -->
+                <a href="/" class="bms-home-link">
+                    <i class="fas fa-home"></i> Return to Homepage
+                </a>
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}
+
+{% block footer %}
+<!-- Intentionally empty to preserve cinema full-viewport immersion -->
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // ======================================================================
+        // 1. CURSOR / MOUSE TRACKING ANIMATION & 3D SPOTLIGHT FOR LOGOUT CARD
+        // ======================================================================
+        const logoutCard = document.getElementById('logoutInteractiveCard');
+
+        if (logoutCard) {
+            logoutCard.addEventListener('mousemove', function(e) {
+                const rect = logoutCard.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                // Normalized offsets (-1 to 1) from card center
+                const normX = (x - centerX) / centerX;
+                const normY = (y - centerY) / centerY;
+
+                // Update CSS variables for radial spotlight
+                logoutCard.style.setProperty('--mouse-x', `${x}px`);
+                logoutCard.style.setProperty('--mouse-y', `${y}px`);
+
+                // Dynamic mouse-tracking shadow: casts shadow in counter-direction with red ambient glow
+                const shadowOffsetX = -normX * 18;
+                const shadowOffsetY = -normY * 18 + 14;
+                const glowOffsetX = normX * 12;
+                const glowOffsetY = normY * 12;
+
+                logoutCard.style.boxShadow = `
+                    ${shadowOffsetX.toFixed(1)}px ${shadowOffsetY.toFixed(1)}px 42px rgba(0, 0, 0, 0.72),
+                    ${glowOffsetX.toFixed(1)}px ${glowOffsetY.toFixed(1)}px 32px rgba(255, 36, 79, 0.22),
+                    0 0 0 1px rgba(255, 255, 255, 0.12)
+                `;
+
+                // Subtle 3D tilt perspective (max 3 degrees)
+                const tiltX = -normY * 3.0;
+                const tiltY = normX * 3.0;
+                logoutCard.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateY(-2px)`;
+            });
+
+            logoutCard.addEventListener('mouseleave', function() {
+                // Smoothly return to neutral rest state
+                logoutCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)';
+                logoutCard.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08)';
+            });
+        }
+
+        // ======================================================================
+        // 2. SMOOTH PAGE TRANSITION ON CLICKING "SIGN IN AGAIN"
+        // ======================================================================
+        const btnSignInAgain = document.getElementById('btnSignInAgain');
+        const headerLoginBtn = document.getElementById('headerLoginBtn');
+        const logoutCardContainer = document.getElementById('logoutCardContainer');
+
+        function triggerSignInTransition(e) {
+            e.preventDefault();
+            const targetUrl = this.getAttribute('href');
+            if (logoutCardContainer) {
+                logoutCardContainer.classList.add('bms-slide-out-left');
+                setTimeout(function() {
+                    window.location.href = targetUrl;
+                }, 260);
+            } else {
+                window.location.href = targetUrl;
+            }
+        }
+
+        if (btnSignInAgain) {
+            btnSignInAgain.addEventListener('click', triggerSignInTransition);
+        }
+        if (headerLoginBtn) {
+            headerLoginBtn.addEventListener('click', triggerSignInTransition);
+        }
+    });
+</script>
 {% endblock %}
