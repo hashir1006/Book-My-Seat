@@ -89,6 +89,163 @@ def movie_list(request):
     return render(request, 'movies/movie_list.html', context)
 
 
+def get_user_review_eligibility(user, movie):
+    """
+    Evaluates whether an authenticated user is eligible to submit a review for the movie.
+    Returns (can_review: bool, reason: str).
+    
+    Trustworthy server-side verification rule:
+    1. User must be authenticated.
+    2. User cannot submit duplicate reviews (one review per user per movie).
+    3. User must have a confirmed, non-cancelled, non-refunded booking for this exact movie.
+    4. The screening (theater.time) must have concluded (time <= now).
+    """
+    if not user or not user.is_authenticated:
+        return False, "Have you watched this screening? Log in with your booking account to leave a verified review."
+
+    if Review.objects.filter(movie=movie, user=user).exists():
+        return False, "You have already reviewed this movie."
+
+    user_bookings = Booking.objects.filter(user=user, movie=movie)
+    if not user_bookings.exists():
+        return False, "Only viewers with a confirmed booking and completed screening may leave a verified review."
+
+    # Check for confirmed, paid bookings (strictly exclude cancelled or refunded)
+    confirmed_bookings = user_bookings.filter(
+        status=Booking.STATUS_CONFIRMED
+    ).exclude(
+        payment__status=PaymentTransaction.STATUS_REFUNDED
+    )
+
+    if not confirmed_bookings.exists():
+        return False, "Your booking was cancelled or refunded. Only confirmed viewers with completed screenings can submit a review."
+
+    # Check if screening has concluded
+    now = timezone.now()
+    completed_screenings = confirmed_bookings.filter(theater__time__lte=now)
+    if completed_screenings.exists():
+        return True, ""
+
+    return False, "Your screening is in the future. You can submit a review once your show has completed."
+
+
+def get_similar_movies(movie, limit=6):
+    """
+    Recommends other movies sharing genres and/or languages.
+    Ranking approach:
+    1. Count of shared genres
+    2. Bonus score for matching language
+    3. Tie-breakers: average_rating (descending), release_date (descending)
+    Excludes current movie and unpublished movies.
+    """
+    genre_ids = list(movie.genres.values_list('id', flat=True))
+    lang_ids = list(movie.languages.values_list('id', flat=True))
+
+    qs = Movie.objects.filter(is_published=True).exclude(id=movie.id)
+
+    if genre_ids or lang_ids:
+        condition = Q()
+        if genre_ids:
+            condition |= Q(genres__id__in=genre_ids)
+        if lang_ids:
+            condition |= Q(languages__id__in=lang_ids)
+
+        filtered_qs = qs.filter(condition).distinct()
+
+        genre_match = Count('genres', filter=Q(genres__id__in=genre_ids), distinct=True) if genre_ids else 0
+        lang_match = Count('languages', filter=Q(languages__id__in=lang_ids), distinct=True) if lang_ids else 0
+
+        similar = filtered_qs.annotate(
+            genre_score=genre_match,
+            lang_score=lang_match,
+        ).order_by('-genre_score', '-lang_score', '-average_rating', '-release_date')[:limit]
+        return list(similar)
+
+    return list(qs.order_by('-average_rating', '-release_date')[:limit])
+
+
+def get_trending_movies(current_movie_id=None, limit=6, days_window=30):
+    """
+    Trending calculation based on valid, confirmed, paid ticket bookings.
+    Excludes pending, failed, cancelled, or refunded bookings.
+    Excludes unpublished movies and the current movie.
+    Uses a documented 30-day time window with graceful fallback to all-time confirmed bookings.
+    """
+    cutoff = timezone.now() - timedelta(days=days_window)
+
+    base_qs = Movie.objects.filter(is_published=True)
+    if current_movie_id:
+        base_qs = base_qs.exclude(id=current_movie_id)
+
+    recent_trending = list(
+        base_qs.annotate(
+            booking_count=Count(
+                'bookings',
+                filter=Q(
+                    bookings__status=Booking.STATUS_CONFIRMED,
+                    bookings__payment__status=PaymentTransaction.STATUS_PAID,
+                    bookings__booked_at__gte=cutoff
+                ),
+                distinct=True
+            )
+        ).filter(booking_count__gt=0).order_by('-booking_count', '-average_rating', '-release_date')[:limit]
+    )
+
+    if len(recent_trending) >= limit:
+        return recent_trending
+
+    existing_ids = {m.id for m in recent_trending}
+    if current_movie_id:
+        existing_ids.add(current_movie_id)
+
+    all_time = list(
+        base_qs.exclude(id__in=existing_ids).annotate(
+            booking_count=Count(
+                'bookings',
+                filter=Q(
+                    bookings__status=Booking.STATUS_CONFIRMED,
+                    bookings__payment__status=PaymentTransaction.STATUS_PAID
+                ),
+                distinct=True
+            )
+        ).order_by('-booking_count', '-average_rating', '-release_date')[:(limit - len(recent_trending))]
+    )
+    recent_trending.extend(all_time)
+    return recent_trending
+
+
+def get_recently_released_movies(current_movie_id=None, limit=6, days_window=90):
+    """
+    Calculates recently released movies strictly from actual release dates.
+    - Excludes future unreleased movies (release_date <= today).
+    - Recent window: past 90 days, with fallback to latest past releases.
+    - Excludes unpublished movies and current movie.
+    - Ordered with newest releases first.
+    """
+    today = timezone.localdate()
+    window_start = today - timedelta(days=days_window)
+
+    base_qs = Movie.objects.filter(
+        is_published=True,
+        release_date__isnull=False,
+        release_date__lte=today  # Strictly exclude future releases
+    )
+    if current_movie_id:
+        base_qs = base_qs.exclude(id=current_movie_id)
+
+    recent = list(base_qs.filter(release_date__gte=window_start).order_by('-release_date', '-id')[:limit])
+    if len(recent) >= limit:
+        return recent
+
+    existing_ids = {m.id for m in recent}
+    if current_movie_id:
+        existing_ids.add(current_movie_id)
+
+    supplement = list(base_qs.exclude(id__in=existing_ids).order_by('-release_date', '-id')[:(limit - len(recent))])
+    recent.extend(supplement)
+    return recent
+
+
 def movie_detail(request, movie_id):
     movie = get_object_or_404(
         Movie.objects.prefetch_related(
@@ -104,65 +261,25 @@ def movie_detail(request, movie_id):
         start_time__gte=timezone.now()
     ).select_related('screen__theater').order_by('start_time')
 
-    reviews = movie.reviews.all().select_related('user')
+    # Exclude hidden reviews from public display
+    public_reviews = movie.reviews.filter(is_hidden=False).select_related('user')
     user_review = None
-    can_review = False
-    eligibility_reason = ""
+    can_review, eligibility_reason = get_user_review_eligibility(request.user, movie)
 
     if request.user.is_authenticated:
-        user_review = reviews.filter(user=request.user).first()
-        if user_review:
-            can_review = False
-            eligibility_reason = "You have already reviewed this movie."
-        else:
-            # Check for confirmed eligible booking where show time has passed
-            has_booking = Booking.objects.filter(user=request.user, movie=movie).exists()
-            has_completed_show = Booking.objects.filter(
-                user=request.user,
-                movie=movie,
-                theater__time__lte=timezone.now()
-            ).exists()
+        user_review = movie.reviews.filter(user=request.user).first()
 
-            if has_completed_show:
-                can_review = True
-            elif has_booking:
-                can_review = False
-                eligibility_reason = "Your screening is in the future. You can submit a review once your show has completed."
-            else:
-                can_review = False
-                eligibility_reason = "Only viewers with a confirmed booking and completed screening may leave a verified review."
-
-    # Rating distribution breakdown
-    total_reviews = reviews.count()
+    # Rating distribution breakdown based on active public reviews
+    total_reviews = public_reviews.count()
     rating_breakdown = {i: 0 for i in range(1, 6)}
-    for r in reviews:
+    for r in public_reviews:
         if 1 <= r.rating <= 5:
             rating_breakdown[r.rating] += 1
 
-    # Recommendation 1: Similar Movies (same genre or language, excluding current)
-    similar_movies = Movie.objects.filter(
-        is_published=True,
-        genres__in=movie.genres.all()
-    ).exclude(id=movie.id).distinct().order_by('-average_rating')[:6]
-
-    if not similar_movies.exists() and movie.languages.exists():
-        similar_movies = Movie.objects.filter(
-            is_published=True,
-            languages__in=movie.languages.all()
-        ).exclude(id=movie.id).distinct().order_by('-average_rating')[:6]
-
-    # Recommendation 2: Trending Movies (most bookings)
-    trending_movies = Movie.objects.filter(
-        is_published=True
-    ).annotate(
-        booking_count=Count('bookings')
-    ).exclude(id=movie.id).order_by('-booking_count', '-average_rating')[:6]
-
-    # Recommendation 3: Recently Released Movies
-    recently_released = Movie.objects.filter(
-        is_published=True,
-        release_date__isnull=False
-    ).exclude(id=movie.id).order_by('-release_date')[:6]
+    # Recommendations
+    similar_movies = get_similar_movies(movie, limit=6)
+    trending_movies = get_trending_movies(current_movie_id=movie.id, limit=6)
+    recently_released = get_recently_released_movies(current_movie_id=movie.id, limit=6)
 
     # Record recent view
     record_movie_view(request, movie)
@@ -183,7 +300,7 @@ def movie_detail(request, movie_id):
         'movie': movie,
         'theaters': theaters,
         'schedules': schedules,
-        'reviews': reviews,
+        'reviews': public_reviews,
         'user_review': user_review,
         'can_review': can_review,
         'eligibility_reason': eligibility_reason,
@@ -196,6 +313,7 @@ def movie_detail(request, movie_id):
         'review_form': review_form,
         'report_form': report_form,
         'youtube_embed_url': movie.get_youtube_embed_url(),
+        'youtube_video_id': movie.get_youtube_video_id(),
     }
     return render(request, 'movies/movie_detail.html', context)
 
@@ -206,30 +324,23 @@ def submit_review(request, movie_id):
     if request.method != 'POST':
         return redirect('movie_detail', movie_id=movie.id)
 
-    # Check if user already reviewed
-    if Review.objects.filter(movie=movie, user=request.user).exists():
-        messages.warning(request, "You have already submitted a review for this movie. You can edit your existing review.")
-        return redirect('movie_detail', movie_id=movie.id)
-
-    # Strictly enforce eligibility check: confirmed booking + completed show
-    has_completed_show = Booking.objects.filter(
-        user=request.user,
-        movie=movie,
-        theater__time__lte=timezone.now()
-    ).exists()
-
-    if not has_completed_show:
-        messages.error(request, "Review submission requires a confirmed booking with a completed showtime. Your attendance could not be verified.")
+    can_review, eligibility_reason = get_user_review_eligibility(request.user, movie)
+    if not can_review:
+        messages.error(request, eligibility_reason)
         return redirect('movie_detail', movie_id=movie.id)
 
     form = ReviewForm(request.POST)
     if form.is_valid():
-        review = form.save(commit=False)
-        review.movie = movie
-        review.user = request.user
-        review.is_verified_viewer = True  # Verified by database booking record
-        review.save()
-        messages.success(request, "Thank you! Your verified review has been posted.")
+        try:
+            with transaction.atomic():
+                review = form.save(commit=False)
+                review.movie = movie
+                review.user = request.user
+                review.is_verified_viewer = True  # Server-side verified booking & screening
+                review.save()
+            messages.success(request, "Thank you! Your verified review has been posted.")
+        except IntegrityError:
+            messages.warning(request, "You have already submitted a review for this movie. You can edit your existing review.")
     else:
         messages.error(request, "Please correct the errors below to submit your review.")
 
@@ -246,6 +357,7 @@ def edit_review(request, review_id):
         form = ReviewForm(request.POST, instance=review)
         if form.is_valid():
             form.save()
+            review.movie.recalculate_rating()
             messages.success(request, "Your review has been updated successfully.")
             return redirect('movie_detail', movie_id=review.movie.id)
     else:
@@ -316,18 +428,68 @@ def book_seats(request, theater_id):
             expires_at__gt=timezone.now()
         ).first()
 
-    show_seats = theater.show_seats.select_related('seat').order_by('seat__seat_number')
+    raw_show_seats = list(theater.show_seats.select_related('seat'))
+    def seat_sort_key(ss):
+        s = ss.seat.seat_number.strip()
+        if s and s[0].isalpha() and s[1:].isdigit():
+            return (s[0].upper(), int(s[1:]))
+        return ('Z', s)
+    show_seats = sorted(raw_show_seats, key=seat_sort_key)
+
+    # Partition by sections (Balcony: A, B | Prime: C, D, E | Classic: F, G)
+    balcony_seats = [ss for ss in show_seats if ss.seat.seat_number.strip() and ss.seat.seat_number.strip()[0].upper() in ['A', 'B']]
+    prime_seats = [ss for ss in show_seats if ss.seat.seat_number.strip() and ss.seat.seat_number.strip()[0].upper() in ['C', 'D', 'E']]
+    classic_seats = [ss for ss in show_seats if ss.seat.seat_number.strip() and ss.seat.seat_number.strip()[0].upper() in ['F', 'G']]
+    has_tiers = bool(balcony_seats or prime_seats or classic_seats)
+
+    # Cinema Interior Theming
+    t_name = theater.name.lower()
+    if 'gold class' in t_name or 'icon' in t_name:
+        interior_name = "PVR Gold Class & Laser Suite"
+        interior_badge = "👑 LUXURY GOLD CLASS AUDITORIUM"
+        interior_theme = "gold-class"
+        sound_spec = "DOLBY ATMOS 7.1 • RECLINER BALCONY"
+    elif 'imax' in t_name or 'megaplex' in t_name:
+        interior_name = "INOX Megaplex IMAX Laser Screen"
+        interior_badge = "💎 IMAX WITH LASER — SCREEN 1"
+        interior_theme = "imax-laser"
+        sound_spec = "12-CHANNEL IMMERSIVE AUDIO • LASER 4K"
+    elif 'vip' in t_name or 'cinépolis' in t_name or 'cinepolis' in t_name:
+        interior_name = "Cinépolis VIP 4DX Lounge"
+        interior_badge = "✨ CINÉPOLIS VIP 4DX CLUB"
+        interior_theme = "vip-lounge"
+        sound_spec = "4DX MOTION & BALCONY VIP LOUNGE"
+    elif 'maison' in t_name or 'boutique' in t_name:
+        interior_name = "PVR Maison Boutique Auditorium"
+        interior_badge = "🏛️ MAISON BOUTIQUE CINEMA"
+        interior_theme = "maison-boutique"
+        sound_spec = "4K BARCO LASER • ROYAL BALCONY"
+    else:
+        interior_name = "Dolby Atmos Multiplex Cinema"
+        interior_badge = "🎬 DOLBY ATMOS DIGITAL AUDI"
+        interior_theme = "default-audi"
+        sound_spec = "DOLBY 7.1 SURROUND SOUND"
+
+    context = {
+        'theater': theater,
+        'theaters': theater,
+        'show_seats': show_seats,
+        'balcony_seats': balcony_seats,
+        'prime_seats': prime_seats,
+        'classic_seats': classic_seats,
+        'has_tiers': has_tiers,
+        'interior_name': interior_name,
+        'interior_badge': interior_badge,
+        'interior_theme': interior_theme,
+        'sound_spec': sound_spec,
+        'active_reservation': active_reservation,
+    }
 
     if request.method == 'POST':
         selected_seat_ids = request.POST.getlist('seats')
         if not selected_seat_ids:
-            return render(request, "movies/seat_selection.html", {
-                'theater': theater,
-                'theaters': theater,
-                'show_seats': show_seats,
-                'active_reservation': active_reservation,
-                'error': "Please select at least one seat to reserve."
-            })
+            context['error'] = "Please select at least one seat to reserve."
+            return render(request, "movies/seat_selection.html", context)
 
         try:
             reservation = reserve_seats(
@@ -340,28 +502,13 @@ def book_seats(request, theater_id):
             return redirect('reservation_checkout', reservation_id=reservation.id)
         except ValidationError as e:
             msg = e.message if hasattr(e, 'message') else str(e)
-            return render(request, "movies/seat_selection.html", {
-                'theater': theater,
-                'theaters': theater,
-                'show_seats': show_seats,
-                'active_reservation': active_reservation,
-                'error': msg
-            })
+            context['error'] = msg
+            return render(request, "movies/seat_selection.html", context)
         except PermissionDenied as e:
-            return render(request, "movies/seat_selection.html", {
-                'theater': theater,
-                'theaters': theater,
-                'show_seats': show_seats,
-                'active_reservation': active_reservation,
-                'error': str(e)
-            })
+            context['error'] = str(e)
+            return render(request, "movies/seat_selection.html", context)
 
-    return render(request, "movies/seat_selection.html", {
-        'theater': theater,
-        'theaters': theater,
-        'show_seats': show_seats,
-        'active_reservation': active_reservation,
-    })
+    return render(request, "movies/seat_selection.html", context)
 
 
 def seat_availability_api(request, theater_id):

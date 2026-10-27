@@ -13,7 +13,8 @@ from .models import (
     Screen, ShowSchedule, Review, ReviewReport,
     ShowSeat, SeatReservation, PaymentTransaction, PaymentEventLog,
     ensure_show_seats_exist, reclaim_expired_holds, reserve_seats,
-    validate_youtube_url, verify_razorpay_signature, verify_razorpay_webhook_signature,
+    validate_youtube_url, validate_image_file, extract_youtube_video_id,
+    verify_razorpay_signature, verify_razorpay_webhook_signature,
     confirm_booking_for_payment, refund_payment_and_cancel_booking
 )
 
@@ -299,6 +300,274 @@ class MovieManagementTests(TestCase):
 
         response = self.client.get(reverse('admin:movies_reviewreport_changelist'))
         self.assertEqual(response.status_code, 200)
+
+    def test_movie_slug_auto_generation_and_uniqueness(self):
+        """Verify automatic slug generation and unique collision avoidance."""
+        m1 = Movie.objects.create(name='Avatar: The Way of Water', image=self.uploaded_image)
+        self.assertEqual(m1.slug, 'avatar-the-way-of-water')
+
+        m2 = Movie.objects.create(name='Avatar: The Way of Water', image=self.uploaded_image)
+        self.assertEqual(m2.slug, 'avatar-the-way-of-water-1')
+
+    def test_duration_validation_bounds(self):
+        """Verify duration_minutes enforces min 1 and max 600."""
+        valid_movie = Movie(name='Valid Run', image=self.uploaded_image, duration_minutes=120)
+        valid_movie.full_clean()  # Should not raise
+
+        invalid_low = Movie(name='Zero Run', image=self.uploaded_image, duration_minutes=0)
+        with self.assertRaises(ValidationError):
+            invalid_low.full_clean()
+
+        invalid_high = Movie(name='Epic Run', image=self.uploaded_image, duration_minutes=700)
+        with self.assertRaises(ValidationError):
+            invalid_high.full_clean()
+
+    def test_youtube_url_strict_validation_and_malicious_rejection(self):
+        """Verify YouTube URL validation accepts standard patterns and rejects malicious/arbitrary hosts."""
+        valid_samples = [
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'http://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s',
+            'https://youtu.be/dQw4w9WgXcQ',
+            'https://www.youtube.com/embed/dQw4w9WgXcQ',
+            'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+            'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
+            'www.youtube.com/watch?v=dQw4w9WgXcQ'
+        ]
+        for url in valid_samples:
+            self.assertEqual(extract_youtube_video_id(url), 'dQw4w9WgXcQ')
+            validate_youtube_url(url)
+
+        malicious_samples = [
+            'javascript:alert("XSS")',
+            'data:text/html,<script>alert(1)</script>',
+            'https://evil.com/watch?v=dQw4w9WgXcQ',
+            'https://youtube.com.attacker.com/watch?v=dQw4w9WgXcQ',
+            'https://www.youtube.com/watch?v=short',
+            'https://www.youtube.com/watch?v=too_long_identifier_123',
+            'ftp://youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://vimeo.com/123456789'
+        ]
+        for url in malicious_samples:
+            self.assertIsNone(extract_youtube_video_id(url))
+            with self.assertRaises(ValidationError):
+                validate_youtube_url(url)
+
+    def test_image_upload_validation_size_and_extension(self):
+        """Verify image uploads validate allowed extensions and maximum 5MB size limit."""
+        good_image = SimpleUploadedFile('poster.jpg', self.small_gif, content_type='image/jpeg')
+        validate_image_file(good_image)  # Valid, no error
+
+        bad_ext = SimpleUploadedFile('script.exe', b'binary content', content_type='application/x-msdownload')
+        with self.assertRaises(ValidationError):
+            validate_image_file(bad_ext)
+
+        # Oversized file > 5MB
+        huge_data = b'x' * (6 * 1024 * 1024)
+        oversized_image = SimpleUploadedFile('huge.png', huge_data, content_type='image/png')
+        with self.assertRaises(ValidationError):
+            validate_image_file(oversized_image)
+
+    def test_review_eligibility_with_cancelled_and_refunded_bookings(self):
+        """Verify cancelled and refunded bookings are strictly rejected for reviews."""
+        self.client.login(username='john_doe', password='password123')
+
+        theater = Theater.objects.create(
+            name='Cinepolis',
+            movie=self.movie,
+            time=timezone.now() - timedelta(hours=3),
+            city='Mumbai'
+        )
+        seat1 = Seat.objects.create(theater=theater, seat_number='E1', is_booked=False)
+
+        # 1. Cancelled booking
+        cancelled_booking = Booking.objects.create(
+            user=self.user,
+            seat=seat1,
+            movie=self.movie,
+            theater=theater,
+            status=Booking.STATUS_CANCELLED
+        )
+
+        response = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 4,
+            'title': 'Cancelled attempt',
+            'content': 'Should be rejected because booking was cancelled.'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+        # 2. Refunded payment booking
+        seat2 = Seat.objects.create(theater=theater, seat_number='E2', is_booked=True)
+        res = SeatReservation.objects.create(
+            user=self.user,
+            theater=theater,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(minutes=10)
+        )
+        refunded_payment = PaymentTransaction.objects.create(
+            user=self.user,
+            reservation=res,
+            amount=250.00,
+            status=PaymentTransaction.STATUS_REFUNDED
+        )
+        Booking.objects.create(
+            user=self.user,
+            seat=seat2,
+            movie=self.movie,
+            theater=theater,
+            payment=refunded_payment,
+            status=Booking.STATUS_CONFIRMED
+        )
+
+        response = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 4,
+            'title': 'Refunded attempt',
+            'content': 'Should be rejected because ticket was refunded.'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+    def test_review_cannot_be_submitted_for_different_movie(self):
+        """Verify user having a booking for Movie A cannot review Movie B."""
+        movie_b = Movie.objects.create(name='Unwatched Movie B', image=self.uploaded_image, duration_minutes=100)
+        theater_a = Theater.objects.create(
+            name='Theater A',
+            movie=self.movie,
+            time=timezone.now() - timedelta(hours=3),
+            city='Mumbai'
+        )
+        seat = Seat.objects.create(theater=theater_a, seat_number='F5', is_booked=True)
+        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater_a, status=Booking.STATUS_CONFIRMED)
+
+        self.client.login(username='john_doe', password='password123')
+        # Attempt to review Movie B
+        response = self.client.post(reverse('submit_review', args=[movie_b.id]), {
+            'rating': 5,
+            'title': 'Forged review',
+            'content': 'Never watched movie B!'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=movie_b, user=self.user).count(), 0)
+
+    def test_review_text_validation_length_bounds(self):
+        """Verify review text validation rejects empty or too short text."""
+        theater = Theater.objects.create(
+            name='Screen 1',
+            movie=self.movie,
+            time=timezone.now() - timedelta(hours=3),
+            city='Mumbai'
+        )
+        seat = Seat.objects.create(theater=theater, seat_number='G1', is_booked=True)
+        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater, status=Booking.STATUS_CONFIRMED)
+
+        self.client.login(username='john_doe', password='password123')
+        # Content < 5 characters
+        response = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5,
+            'title': 'Short',
+            'content': 'Hi'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+    def test_hidden_review_excluded_from_public_display_and_rating_aggregate(self):
+        """Verify hidden review is excluded from average rating calculation and public detail page."""
+        user_reviewer = User.objects.create_user(username='reviewer_h', password='password123')
+        r1 = Review.objects.create(movie=self.movie, user=self.user, rating=5, content='Excellent!')
+        r2 = Review.objects.create(movie=self.movie, user=user_reviewer, rating=1, content='Abusive spam', is_hidden=True)
+
+        self.movie.recalculate_rating()
+        self.movie.refresh_from_db()
+        # Average should only count r1 (5.00), not r2 (1.00)
+        self.assertEqual(float(self.movie.average_rating), 5.00)
+        self.assertEqual(self.movie.rating_count, 1)
+
+        # Public detail page should not show r2
+        response = self.client.get(reverse('movie_detail', args=[self.movie.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Excellent!')
+        self.assertNotContains(response, 'Abusive spam')
+
+        # Restoring r2 should recalculate aggregate
+        r2.is_hidden = False
+        r2.save()
+        self.movie.refresh_from_db()
+        self.assertEqual(float(self.movie.average_rating), 3.00)
+        self.assertEqual(self.movie.rating_count, 2)
+
+    def test_trending_movies_confirmed_paid_bookings_only(self):
+        """Verify trending ranking counts only confirmed, paid bookings and excludes cancelled/refunded."""
+        movie_t1 = Movie.objects.create(name='Blockbuster Trending', image=self.uploaded_image, duration_minutes=120)
+        movie_t2 = Movie.objects.create(name='Cancelled Hype', image=self.uploaded_image, duration_minutes=120)
+
+        theater_t1 = Theater.objects.create(name='PVR 1', movie=movie_t1, time=timezone.now(), city='Mumbai')
+        theater_t2 = Theater.objects.create(name='PVR 2', movie=movie_t2, time=timezone.now(), city='Mumbai')
+
+        # Create paid reservation and payment for movie_t1
+        res = SeatReservation.objects.create(
+            user=self.user,
+            theater=theater_t1,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(minutes=10)
+        )
+        paid_payment = PaymentTransaction.objects.create(
+            user=self.user,
+            reservation=res,
+            amount=500.00,
+            status=PaymentTransaction.STATUS_PAID
+        )
+
+        # 2 confirmed paid bookings for movie_t1
+        s1 = Seat.objects.create(theater=theater_t1, seat_number='T1', is_booked=True)
+        s2 = Seat.objects.create(theater=theater_t1, seat_number='T2', is_booked=True)
+        Booking.objects.create(user=self.user, seat=s1, movie=movie_t1, theater=theater_t1, payment=paid_payment, status=Booking.STATUS_CONFIRMED)
+        Booking.objects.create(user=self.user, seat=s2, movie=movie_t1, theater=theater_t1, payment=paid_payment, status=Booking.STATUS_CONFIRMED)
+
+        # 5 cancelled bookings for movie_t2
+        for i in range(5):
+            s = Seat.objects.create(theater=theater_t2, seat_number=f'C{i}', is_booked=False)
+            Booking.objects.create(user=self.user, seat=s, movie=movie_t2, theater=theater_t2, status=Booking.STATUS_CANCELLED)
+
+        response = self.client.get(reverse('movie_detail', args=[self.movie.id]))
+        trending = response.context['trending_movies']
+        trending_ids = [m.id for m in trending]
+        self.assertIn(movie_t1.id, trending_ids)
+        # Blockbuster Trending should rank higher than Cancelled Hype
+        if movie_t2 in trending:
+            idx_t1 = [m.id for m in trending].index(movie_t1.id)
+            idx_t2 = [m.id for m in trending].index(movie_t2.id)
+            self.assertLess(idx_t1, idx_t2)
+
+    def test_recently_released_movies_strictly_excludes_future_dates(self):
+        """Verify recently released movies strictly excludes unreleased future dates."""
+        today = timezone.localdate()
+        future_movie = Movie.objects.create(
+            name='Future Odyssey 2030',
+            image=self.uploaded_image,
+            release_date=today + timedelta(days=365),
+            is_published=True
+        )
+        recent_movie = Movie.objects.create(
+            name='Yesterday Cinema',
+            image=self.uploaded_image,
+            release_date=today - timedelta(days=2),
+            is_published=True
+        )
+
+        response = self.client.get(reverse('movie_detail', args=[self.movie.id]))
+        recent_list = response.context['recently_released']
+        self.assertIn(recent_movie, recent_list)
+        self.assertNotIn(future_movie, recent_list)
+
+    def test_recommendations_empty_state_handling(self):
+        """Verify movie detail renders without error when a movie has no trailer, no posters, no reviews."""
+        bare_movie = Movie.objects.create(
+            name='Minimalist Indie',
+            image=self.uploaded_image,
+            duration_minutes=90,
+            is_published=True
+        )
+        response = self.client.get(reverse('movie_detail', args=[bare_movie.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Minimalist Indie')
+        self.assertIsNone(response.context['youtube_embed_url'])
+        self.assertEqual(response.context['total_reviews'], 0)
 
 
 class SeatReservationTests(TransactionTestCase):

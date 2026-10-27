@@ -1,14 +1,17 @@
 import hashlib
 import hmac
+import os
 import re
 import uuid
 from datetime import timedelta
+from urllib.parse import urlparse, parse_qs
 from django.conf import settings
 from django.db import models, transaction
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.utils import timezone
+from django.utils.text import slugify
 
 try:
     import razorpay
@@ -16,12 +19,89 @@ except ImportError:
     razorpay = None
 
 
+ALLOWED_YOUTUBE_HOSTS = {
+    'www.youtube.com', 'youtube.com', 'm.youtube.com',
+    'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'
+}
+
+
+def extract_youtube_video_id(url):
+    """
+    Strictly validates and extracts the 11-character YouTube video ID from supported URL patterns.
+    Rejects arbitrary external hosts, javascript: or data: URIs, and malformed identifiers.
+    """
+    if not url:
+        return None
+    url_str = str(url).strip()
+    if not re.match(r'^[a-zA-Z0-9+.-]+://', url_str):
+        url_str = 'https://' + url_str
+
+    try:
+        parsed = urlparse(url_str)
+    except Exception:
+        return None
+
+    if parsed.scheme.lower() not in ('http', 'https'):
+        return None
+
+    host = (parsed.hostname or '').lower()
+    if host not in ALLOWED_YOUTUBE_HOSTS:
+        return None
+
+    video_id = None
+    if host == 'youtu.be':
+        path = parsed.path.strip('/')
+        if path:
+            video_id = path.split('/')[0]
+    else:
+        if parsed.path == '/watch':
+            qs = parse_qs(parsed.query)
+            v_list = qs.get('v')
+            if v_list:
+                video_id = v_list[0]
+        elif parsed.path.startswith('/embed/'):
+            parts = [p for p in parsed.path.split('/') if p]
+            if len(parts) >= 2 and parts[0] == 'embed':
+                video_id = parts[1]
+        elif parsed.path.startswith('/shorts/'):
+            parts = [p for p in parsed.path.split('/') if p]
+            if len(parts) >= 2 and parts[0] == 'shorts':
+                video_id = parts[1]
+
+    if video_id and re.match(r'^[a-zA-Z0-9_-]{11}$', video_id):
+        return video_id
+    return None
+
+
 def validate_youtube_url(value):
+    """
+    Validates that a provided URL is a recognized, safe YouTube video link.
+    """
     if not value:
         return
-    pattern = r'^(https?://)?(www\.)?(youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})'
-    if not re.search(pattern, value):
-        raise ValidationError('Please provide a valid YouTube video URL (e.g., https://www.youtube.com/watch?v=VIDEO_ID or https://youtu.be/VIDEO_ID).')
+    vid = extract_youtube_video_id(value)
+    if not vid:
+        raise ValidationError(
+            'Please provide a valid YouTube video URL (e.g., https://www.youtube.com/watch?v=VIDEO_ID or https://youtu.be/VIDEO_ID).'
+        )
+
+
+def validate_image_file(image):
+    """
+    Validates image upload size (<= 5MB) and permitted file formats.
+    """
+    if not image:
+        return
+    max_size = 5 * 1024 * 1024  # 5 MB
+    if hasattr(image, 'size') and image.size and image.size > max_size:
+        raise ValidationError(f"Image file size cannot exceed 5MB. Uploaded size is {image.size / (1024 * 1024):.1f}MB.")
+
+    name = getattr(image, 'name', '')
+    if name:
+        ext = os.path.splitext(name)[1].lower()
+        allowed_extensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif']
+        if ext and ext not in allowed_extensions:
+            raise ValidationError(f"Unsupported image format '{ext}'. Allowed formats: {', '.join(allowed_extensions)}")
 
 
 class Genre(models.Model):
@@ -67,7 +147,9 @@ class Movie(models.Model):
     ]
 
     name = models.CharField(max_length=255, db_index=True)
-    image = models.ImageField(upload_to="movies/", help_text="Primary poster image")
+    slug = models.SlugField(max_length=255, unique=True, blank=True, null=True, help_text="Unique slug for movie")
+    synopsis = models.TextField(blank=True, default='', help_text="Short synopsis of the movie")
+    image = models.ImageField(upload_to="movies/", validators=[validate_image_file], help_text="Primary poster image")
     rating = models.DecimalField(max_digits=3, decimal_places=1, default=0.0)
     cast = models.TextField(blank=True, default='')
     description = models.TextField(blank=True, null=True)
@@ -78,7 +160,11 @@ class Movie(models.Model):
     cast_members = models.ManyToManyField(CastMember, blank=True, related_name='movies')
     trailer_url = models.CharField(max_length=500, blank=True, validators=[validate_youtube_url], help_text="Valid YouTube video URL")
     release_date = models.DateField(blank=True, null=True, db_index=True)
-    duration_minutes = models.PositiveIntegerField(default=120, help_text="Runtime in minutes")
+    duration_minutes = models.PositiveIntegerField(
+        default=120,
+        validators=[MinValueValidator(1), MaxValueValidator(600)],
+        help_text="Runtime in minutes (1 - 600)"
+    )
     age_certification = models.CharField(max_length=5, choices=CERTIFICATION_CHOICES, default='UA')
     is_published = models.BooleanField(default=True, db_index=True)
     average_rating = models.DecimalField(max_digits=3, decimal_places=2, default=0.00, db_index=True)
@@ -91,18 +177,28 @@ class Movie(models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.name) or f"movie-{uuid.uuid4().hex[:6]}"
+            candidate = base_slug
+            counter = 1
+            while Movie.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+                candidate = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = candidate
+        super().save(*args, **kwargs)
+
+    def get_youtube_video_id(self):
+        return extract_youtube_video_id(self.trailer_url)
+
     def get_youtube_embed_url(self):
-        if not self.trailer_url:
-            return None
-        pattern = r'(?:v=|youtu\.be/|embed/)([a-zA-Z0-9_-]{11})'
-        match = re.search(pattern, self.trailer_url)
-        if match:
-            video_id = match.group(1)
+        video_id = self.get_youtube_video_id()
+        if video_id:
             return f"https://www.youtube-nocookie.com/embed/{video_id}"
         return None
 
     def recalculate_rating(self):
-        reviews = self.reviews.all()
+        reviews = self.reviews.filter(is_hidden=False)
         count = reviews.count()
         if count == 0:
             self.average_rating = 0.00
@@ -119,7 +215,7 @@ class Movie(models.Model):
 
 class MoviePoster(models.Model):
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='gallery_posters')
-    image = models.ImageField(upload_to="movies/gallery/")
+    image = models.ImageField(upload_to="movies/gallery/", validators=[validate_image_file])
     caption = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -462,6 +558,8 @@ class Booking(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CONFIRMED, db_index=True)
     booking_reference = models.CharField(max_length=32, blank=True, null=True, db_index=True)
     ticket_token = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
+    is_attended = models.BooleanField(default=False, db_index=True)
+    checked_in_at = models.DateTimeField(null=True, blank=True)
     booked_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -473,6 +571,11 @@ class Booking(models.Model):
     def __str__(self):
         ref = f" [{self.booking_reference}]" if self.booking_reference else ""
         return f'Booking{ref} by {self.user.username} for {self.seat.seat_number} at {self.theater.name} ({self.status})'
+
+    def mark_attended(self):
+        self.is_attended = True
+        self.checked_in_at = timezone.now()
+        self.save(update_fields=['is_attended', 'checked_in_at'])
 
     def ensure_ticket_token(self):
         if not self.ticket_token:
@@ -762,12 +865,16 @@ class Review(models.Model):
     title = models.CharField(max_length=200, blank=True)
     content = models.TextField()
     is_verified_viewer = models.BooleanField(default=False)
+    is_hidden = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         unique_together = ('movie', 'user')
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['movie', 'is_hidden']),
+        ]
 
     def __str__(self):
         return f"{self.user.username}'s {self.rating}* review of {self.movie.name}"

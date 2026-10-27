@@ -46,12 +46,13 @@ class CastMemberAdmin(admin.ModelAdmin):
 @admin.register(Movie)
 class MovieAdmin(admin.ModelAdmin):
     list_display = [
-        'name', 'age_certification', 'average_rating', 'rating_count',
+        'name', 'slug', 'age_certification', 'average_rating', 'rating_count',
         'duration_minutes', 'release_date', 'is_published'
     ]
     list_filter = ['is_published', 'age_certification', 'genres', 'languages', 'release_date']
-    search_fields = ['name', 'cast', 'description']
+    search_fields = ['name', 'slug', 'cast', 'synopsis', 'description']
     filter_horizontal = ['genres', 'languages', 'cast_members']
+    prepopulated_fields = {'slug': ('name',)}
     inlines = [MoviePosterInline, ReviewInline]
     actions = ['recalculate_ratings', 'publish_movies', 'unpublish_movies']
 
@@ -145,17 +146,52 @@ class PaymentEventLogAdmin(admin.ModelAdmin):
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ['booking_reference', 'user', 'seat', 'movie', 'theater', 'status', 'booked_at']
-    list_filter = ['status', 'booked_at', 'theater']
+    list_display = ['booking_reference', 'user', 'seat', 'movie', 'theater', 'status', 'is_attended', 'booked_at']
+    list_filter = ['status', 'is_attended', 'booked_at', 'theater']
     search_fields = ['booking_reference', 'user__username', 'movie__name', 'seat__seat_number']
+    actions = ['mark_as_attended']
+
+    @admin.action(description="Mark selected bookings as attended (verified check-in)")
+    def mark_as_attended(self, request, queryset):
+        count = 0
+        for booking in queryset:
+            booking.mark_attended()
+            count += 1
+        self.message_user(request, f"Marked {count} booking(s) as attended.")
 
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
-    list_display = ['movie', 'user', 'rating', 'is_verified_viewer', 'created_at']
-    list_filter = ['rating', 'is_verified_viewer', 'created_at']
+    list_display = ['movie', 'user', 'rating', 'is_verified_viewer', 'is_hidden', 'created_at']
+    list_filter = ['is_hidden', 'rating', 'is_verified_viewer', 'created_at']
     search_fields = ['movie__name', 'user__username', 'title', 'content']
-    actions = ['mark_as_verified_viewer']
+    actions = ['hide_reviews', 'restore_reviews', 'mark_as_verified_viewer']
+
+    @admin.action(description="Hide selected reviews from public display")
+    def hide_reviews(self, request, queryset):
+        count = 0
+        movies_to_update = set()
+        for review in queryset:
+            review.is_hidden = True
+            review.save(update_fields=['is_hidden'])
+            movies_to_update.add(review.movie)
+            count += 1
+        for m in movies_to_update:
+            m.recalculate_rating()
+        self.message_user(request, f"Hid {count} review(s) and recalculated ratings.")
+
+    @admin.action(description="Restore selected reviews to public display")
+    def restore_reviews(self, request, queryset):
+        count = 0
+        movies_to_update = set()
+        for review in queryset:
+            review.is_hidden = False
+            review.save(update_fields=['is_hidden'])
+            movies_to_update.add(review.movie)
+            count += 1
+        for m in movies_to_update:
+            m.recalculate_rating()
+        self.message_user(request, f"Restored {count} review(s) and recalculated ratings.")
 
     @admin.action(description="Mark selected reviews with Verified Viewer badge")
     def mark_as_verified_viewer(self, request, queryset):
@@ -167,12 +203,25 @@ class ReviewReportAdmin(admin.ModelAdmin):
     list_display = ['review', 'reporter', 'reason', 'is_resolved', 'created_at']
     list_filter = ['is_resolved', 'reason', 'created_at']
     search_fields = ['review__movie__name', 'reporter__username', 'details']
-    actions = ['resolve_reports', 'delete_reported_review']
+    actions = ['resolve_reports', 'hide_reported_review', 'delete_reported_review']
 
     @admin.action(description="Mark selected reports as resolved")
     def resolve_reports(self, request, queryset):
         queryset.update(is_resolved=True)
         self.message_user(request, f"Resolved {queryset.count()} report(s).")
+
+    @admin.action(description="Hide reported review and resolve report")
+    def hide_reported_review(self, request, queryset):
+        count = 0
+        for report in queryset:
+            if report.review:
+                report.review.is_hidden = True
+                report.review.save(update_fields=['is_hidden'])
+                report.review.movie.recalculate_rating()
+                count += 1
+            report.is_resolved = True
+            report.save(update_fields=['is_resolved'])
+        self.message_user(request, f"Hid {count} reported review(s) and resolved reports.")
 
     @admin.action(description="Delete reported review and resolve report")
     def delete_reported_review(self, request, queryset):
@@ -183,5 +232,5 @@ class ReviewReportAdmin(admin.ModelAdmin):
                 review.delete()
                 count += 1
             report.is_resolved = True
-            report.save()
+            report.save(update_fields=['is_resolved'])
         self.message_user(request, f"Deleted {count} review(s) and resolved reports.")

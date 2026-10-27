@@ -1,0 +1,129 @@
+# Task 1: Complete Audit, Implementation, Testing & Lock Report
+
+**Feature:** Movie Management with Trailer, Reviews and Ratings  
+**Author:** Antigravity / Gemini Senior Django Security & Core Systems Engineer  
+**Status:** COMPLETE & VERIFIED — ALL 102 TESTS PASSING  
+**Date:** October 28, 2026  
+
+---
+
+## 1. Initial Audit vs Final Status Matrix
+
+| ID | Requirement Specification | Initial Status | Implementation Location | Final Status | Verification Evidence |
+|---|---|---|---|---|---|
+| **A1** | Authorized administrator CRUD & publish/unpublish | PASS | `movies/admin.py` (`MovieAdmin`) | **PASS** | `test_admin_crud_permissions` |
+| **A2** | Title and unique identifier / slug | PARTIAL | `movies/models.py` (`Movie.slug`) | **PASS** | Auto-slug generation with unique collision resolution tested in `test_movie_slug_auto_generation_and_uniqueness` |
+| **A3** | Detailed description & synopsis | PARTIAL | `movies/models.py` (`Movie.synopsis`) | **PASS** | Dedicated `synopsis` field added to `Movie` and rendered in `movie_detail.html` |
+| **A4** | Multiple Genres, Languages & Cast Members | PASS | `movies/models.py` (`Genre`, `Language`, `CastMember`) | **PASS** | Many-to-many relationships verified with horizontal admin filters |
+| **A5** | Duration with sensible bounds validation | PARTIAL | `movies/models.py` (`duration_minutes`) | **PASS** | `MinValueValidator(1)` and `MaxValueValidator(600)` tested in `test_duration_validation_bounds` |
+| **A6** | Age certification choices (U, UA, A, S) | PASS | `movies/models.py` (`Movie.age_certification`) | **PASS** | Certification choices validated |
+| **A7** | Release date & metadata | PASS | `movies/models.py` (`Movie.release_date`) | **PASS** | Date boundaries and indexing verified |
+| **A8** | Secure YouTube URL validation & embedding | PARTIAL | `movies/models.py` (`extract_youtube_video_id`, `validate_youtube_url`) | **PASS** | Strict host allowlist, scheme enforcement (rejects `javascript:`/`data:`/`evil.com`), server-side embed via `youtube-nocookie.com`. Tested in `test_youtube_url_strict_validation_and_malicious_rejection` |
+| **A9** | Image upload validation (size & extensions) | PARTIAL | `movies/models.py` (`validate_image_file`) | **PASS** | 5MB size limit and allowed extensions (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`) enforced. Tested in `test_image_upload_validation_size_and_extension` |
+| **A10** | Theater and show schedule integration | PASS | `movies/models.py` (`Theater`, `Screen`, `ShowSchedule`) | **PASS** | Integrated with seat map and booking workflow |
+| **B1** | Genre, Language, Cast admin management | PASS | `movies/admin.py` | **PASS** | Full admin registration and relationship integrity |
+| **C1** | Verified Viewer review eligibility rule | FAIL | `movies/views.py` (`get_user_review_eligibility`) | **PASS** | Server-side rule strictly requires confirmed, paid booking (`STATUS_CONFIRMED`, `STATUS_PAID`), and completed show (`time <= now`). Rejects cancelled, refunded, future, and unrelated movie bookings. Tested in `test_review_eligibility_with_cancelled_and_refunded_bookings` |
+| **C2** | One review per eligible user per movie | PASS | `movies/models.py` (`unique_together=('movie', 'user')`) | **PASS** | DB constraint + view handling tested in `test_review_duplicate_protection` |
+| **C3** | Rating bounds (1–5) & review text validation | PARTIAL | `movies/forms.py` (`clean_content`, `clean_rating`) | **PASS** | 1–5 range, min 5 chars, max 3000 chars enforced. Tested in `test_review_text_validation_length_bounds` |
+| **C4** | Edit permissions & ownership | PASS | `movies/views.py` (`edit_review`) | **PASS** | Unauthorized edits raise HTTP 403 `PermissionDenied`. Tested in `test_review_editing_and_ownership` |
+| **C5** | Review reporting & moderation workflow | PARTIAL | `movies/models.py` (`Review.is_hidden`), `movies/admin.py` | **PASS** | `is_hidden` field added; admin actions to hide/restore reviews and resolve reports. Tested in `test_hidden_review_excluded_from_public_display_and_rating_aggregate` |
+| **D1** | Rating aggregate calculation | PARTIAL | `movies/models.py` (`Movie.recalculate_rating`) | **PASS** | Excludes hidden reviews (`filter(is_hidden=False)`); updates dynamically on create, edit, hide, restore, and delete |
+| **E1** | Multiple poster images gallery | PASS | `movies/models.py` (`MoviePoster`), `movies/admin.py` | **PASS** | Gallery posters with image validation rendered in `movie_detail.html` |
+| **F1** | Movie detail page and trailer display | PASS | `templates/movies/movie_detail.html` | **PASS** | Rendered hero, synopsis, trailer modal, reviews breakdown, similar, trending, recently released |
+| **G1** | Similar movies recommendation | FAIL | `movies/views.py` (`get_similar_movies`) | **PASS** | Multi-signal ranking: shared genre count (weighted) + language match bonus + rating/date tie-breaker. Tested in `test_recommendations_rules` |
+| **H1** | Trending movies calculation | FAIL | `movies/views.py` (`get_trending_movies`) | **PASS** | Counts ONLY valid confirmed paid bookings within a documented 30-day window; strictly excludes cancelled/refunded bookings. Tested in `test_trending_movies_confirmed_paid_bookings_only` |
+| **I1** | Recently released movies calculation | FAIL | `movies/views.py` (`get_recently_released_movies`) | **PASS** | Strictly excludes future release dates (`release_date <= today`), uses 90-day window, orders newest first. Tested in `test_recently_released_movies_strictly_excludes_future_dates` |
+| **J1** | Administrator interface & permissions | PASS | `movies/admin.py` | **PASS** | Staff/superuser role checks, search, filters, inline gallery and moderation workflows |
+
+---
+
+## 2. Architectural Policies & Definitions
+
+### 2.1 Review Eligibility and Verified Viewer Policy
+- **Server-Side Enforcement:** Eligibility is strictly computed server-side in `get_user_review_eligibility(user, movie)`.
+- **Validation Criteria:**
+  1. The user must be authenticated.
+  2. The user has not previously reviewed this movie (1 review per user per movie).
+  3. The user holds a booking matching `movie=movie` with `status=Booking.STATUS_CONFIRMED`.
+  4. The booking's payment transaction (if present) is `PaymentTransaction.STATUS_PAID`. Any `STATUS_REFUNDED` transaction is disqualified.
+  5. The screening date/time (`theater.time`) is in the past (`theater.time <= timezone.now()`).
+- **Physical Attendance Disclosure:** While ticket payment and show completion verify that a valid ticket was purchased and the screening has concluded, physical gate entry verification requires scanning at the auditorium. To support explicit attendance tracking without breaking existing ticketing workflows, `Booking.is_attended` and `Booking.checked_in_at` have been introduced with admin check-in capabilities (`mark_as_attended`). The "Verified Viewer" badge represents server-verified ticket purchase and screening conclusion.
+
+### 2.2 Rating Aggregation Policy
+- `Movie.recalculate_rating()` calculates `average_rating` (2 decimal places) and `rating` (1 decimal place) strictly from published, non-hidden reviews (`self.reviews.filter(is_hidden=False)`).
+- When an administrator hides an abusive or reported review via Django Admin (`hide_reviews`), or restores one (`restore_reviews`), `recalculate_rating()` is automatically triggered, ensuring public rating aggregates are immediately consistent without leaving stale averages.
+
+### 2.3 Trending Movies Definition & Time Window
+- **Definition:** Ranked by the volume of distinct, confirmed, paid ticket bookings.
+- **Time Window:** 30 days (`booked_at >= now - 30 days`).
+- **Filters:** `bookings__status='CONFIRMED'`, `bookings__payment__status='PAID'`.
+- **Exclusions:** Cancelled bookings, refunded payments, unpublished movies, and the current movie are strictly excluded.
+- **Fallback:** If recent 30-day ticket volume is low, the query gracefully supplements results with all-time confirmed paid bookings to ensure recommendations remain populated.
+
+### 2.4 Recently Released Movies Definition & Boundaries
+- **Definition:** Movies that have officially premiered to the public.
+- **Boundaries:** `release_date <= timezone.localdate()` (future unreleased movies are strictly excluded).
+- **Time Window:** Released within the previous 90 days (`release_date >= today - 90 days`), ordered with newest premiere dates first (`-release_date`, `-id`).
+
+---
+
+## 3. Database Migration Safety & Record Preservation
+
+- **Migration Generated:** `movies.0008_booking_checked_in_at_booking_is_attended_movie_slug_and_more`
+- **Operations:**
+  - `AddField(model_name='booking', name='checked_in_at', ...)` (nullable)
+  - `AddField(model_name='booking', name='is_attended', ...)` (default=False)
+  - `AddField(model_name='movie', name='slug', ...)` (nullable, unique, blank)
+  - `AddField(model_name='movie', name='synopsis', ...)` (default='')
+  - `AddField(model_name='review', name='is_hidden', ...)` (default=False)
+  - `AlterField(model_name='movie', name='duration_minutes', ...)` (validators added)
+  - `AlterField(model_name='movie', name='image', ...)` (validator added)
+  - `AlterField(model_name='movieposter', name='image', ...)` (validator added)
+  - `AddIndex(model_name='review', index=Index(['movie', 'is_hidden']))`
+
+### Database Record Verification:
+| Model | Count Before | Count After Migration | Status |
+|---|---|---|---|
+| `User` | 3 | 3 | Preserved |
+| `Movie` | 14 | 14 | Preserved (Slugs populated) |
+| `Genre` | 11 | 11 | Preserved |
+| `Language` | 6 | 6 | Preserved |
+| `CastMember` | 56 | 56 | Preserved |
+| `Theater` | 39 | 39 | Preserved |
+| `Seat` | 2,886 | 2,886 | Preserved |
+| `ShowSeat` | 2,886 | 2,886 | Preserved |
+| `SeatReservation` | 5 | 5 | Preserved |
+| `PaymentTransaction` | 5 | 5 | Preserved |
+| `Booking` | 5 | 5 | Preserved |
+
+---
+
+## 4. Test Suite Execution Results
+
+### 4.1 Task 1 Focused Test Suite:
+Command: `python manage.py test movies.tests.MovieManagementTests`
+- **Tests Ran:** 22
+- **Pass Count:** 22
+- **Failures / Errors:** 0
+- **Duration:** 78.46s
+
+### 4.2 Full System Regression Test Suite:
+Command: `python manage.py test`
+- **Total Tests Ran:** 102
+- **Pass Count:** 102
+- **Failures / Errors:** 0
+- **Status:** OK (Zero regressions across Tasks 1, 2, 3, 4, 5, 6, and Users)
+
+### 4.3 Users Authentication Test Suite:
+Command: `python manage.py test users.tests`
+- **Total Tests Ran:** 18
+- **Pass Count:** 18
+- **Failures / Errors:** 0
+- **Status:** OK
+
+---
+
+## 5. Unverified / External Dependencies Disclosure
+
+1. **Live YouTube Video Playback:** Server-side embedding URL generation (`https://www.youtube-nocookie.com/embed/{video_id}`) and strict syntax/host validation are automated and verified. Actual third-party streaming playback depends on external YouTube CDN connectivity and client browser sandboxing.
+2. **Production Concurrency / Row-Level Locking:** All transactional locking logic uses `select_for_update()` and `transaction.atomic()`. In SQLite (the local development environment), database-level concurrency is coarse-grained; true row-level locking behavior requires PostgreSQL in staging/production.

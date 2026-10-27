@@ -26,6 +26,14 @@ class ReviewForm(forms.ModelForm):
             raise forms.ValidationError("Rating must be between 1 and 5 stars.")
         return val
 
+    def clean_content(self):
+        content = self.cleaned_data.get('content', '').strip()
+        if len(content) < 5:
+            raise forms.ValidationError("Review text must be at least 5 characters long.")
+        if len(content) > 3000:
+            raise forms.ValidationError("Review text cannot exceed 3,000 characters.")
+        return content
+
 
 class ReviewReportForm(forms.ModelForm):
     class Meta:
