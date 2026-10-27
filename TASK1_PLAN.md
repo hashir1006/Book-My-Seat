@@ -127,3 +127,11 @@ Command: `python manage.py test users.tests`
 
 1. **Live YouTube Video Playback:** Server-side embedding URL generation (`https://www.youtube-nocookie.com/embed/{video_id}`) and strict syntax/host validation are automated and verified. Actual third-party streaming playback depends on external YouTube CDN connectivity and client browser sandboxing.
 2. **Production Concurrency / Row-Level Locking:** All transactional locking logic uses `select_for_update()` and `transaction.atomic()`. In SQLite (the local development environment), database-level concurrency is coarse-grained; true row-level locking behavior requires PostgreSQL in staging/production.
+
+---
+
+## 6. Git Status & Task Lock
+
+- **Branch:** `master`
+- **Commit Hash:** `1338f19a00aba9460502fbb7dedd356567265f93`
+- **Lock Status:** **LOCKED & VERIFIED**
