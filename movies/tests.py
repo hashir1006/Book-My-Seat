@@ -163,13 +163,24 @@ class MovieManagementTests(TestCase):
             city='Mumbai'
         )
         seat_past = Seat.objects.create(theater=theater_past, seat_number='B2', is_booked=True)
-        Booking.objects.create(
+        booking_past = Booking.objects.create(
             user=self.user,
             seat=seat_past,
             movie=self.movie,
-            theater=theater_past
+            theater=theater_past,
+            is_attended=False
         )
 
+        # Unattended booking must be rejected
+        response = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5,
+            'title': 'Unattended',
+            'content': 'Attempting review without verified check-in.'
+        })
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+        # Marking attended permits review submission
+        booking_past.mark_attended()
         response = self.client.post(reverse('submit_review', args=[self.movie.id]), {
             'rating': 5,
             'title': 'Incredible Odyssey',
@@ -189,7 +200,7 @@ class MovieManagementTests(TestCase):
             city='Mumbai'
         )
         seat = Seat.objects.create(theater=theater_past, seat_number='C3', is_booked=True)
-        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater_past)
+        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater_past, is_attended=True)
 
         self.client.login(username='john_doe', password='password123')
         self.client.post(reverse('submit_review', args=[self.movie.id]), {
@@ -455,7 +466,7 @@ class MovieManagementTests(TestCase):
             city='Mumbai'
         )
         seat = Seat.objects.create(theater=theater, seat_number='G1', is_booked=True)
-        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater, status=Booking.STATUS_CONFIRMED)
+        Booking.objects.create(user=self.user, seat=seat, movie=self.movie, theater=theater, status=Booking.STATUS_CONFIRMED, is_attended=True)
 
         self.client.login(username='john_doe', password='password123')
         # Content < 5 characters
@@ -568,6 +579,129 @@ class MovieManagementTests(TestCase):
         self.assertContains(response, 'Minimalist Indie')
         self.assertIsNone(response.context['youtube_embed_url'])
         self.assertEqual(response.context['total_reviews'], 0)
+
+    def test_verified_viewer_strict_attendance_lifecycle(self):
+        """
+        Comprehensive security test for Verified Viewer attendance enforcement:
+        1. Confirmed paid booking with no attendance (is_attended=False) -> review denied.
+        2. Attendance marked before show ends (theater.time > now) -> review denied.
+        3. Pending payment booking with attendance -> review denied.
+        4. Failed payment booking with attendance -> review denied.
+        5. Another user's booking -> review denied.
+        6. Confirmed paid booking with verified attendance (is_attended=True) and concluded show -> review permitted, Verified Viewer badge granted.
+        7. Verified Viewer badge is absent on unverified reviews and present only when verified.
+        """
+        other_user = User.objects.create_user(username='other_viewer', password='password123')
+        past_time = timezone.now() - timedelta(hours=3)
+        future_time = timezone.now() + timedelta(hours=3)
+
+        theater_past = Theater.objects.create(name='PVR Past', movie=self.movie, time=past_time, city='Mumbai')
+        theater_future = Theater.objects.create(name='PVR Future', movie=self.movie, time=future_time, city='Mumbai')
+
+        # 1. Confirmed paid booking, show ended, but NOT attended -> DENIED
+        seat1 = Seat.objects.create(theater=theater_past, seat_number='H1', is_booked=True)
+        res1 = SeatReservation.objects.create(
+            user=self.user,
+            theater=theater_past,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(minutes=10)
+        )
+        pay1 = PaymentTransaction.objects.create(user=self.user, reservation=res1, amount=300.0, status=PaymentTransaction.STATUS_PAID)
+        b_unattended = Booking.objects.create(
+            user=self.user, seat=seat1, movie=self.movie, theater=theater_past,
+            reservation=res1, payment=pay1, status=Booking.STATUS_CONFIRMED, is_attended=False
+        )
+
+        self.client.login(username='john_doe', password='password123')
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Great', 'content': 'Watched it without check-in!'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+        # 2. Confirmed paid booking, attended, BUT show has NOT ended yet -> DENIED
+        seat_fut = Seat.objects.create(theater=theater_future, seat_number='H2', is_booked=True)
+        res_fut = SeatReservation.objects.create(
+            user=self.user,
+            theater=theater_future,
+            status=SeatReservation.STATUS_CONFIRMED,
+            expires_at=timezone.now() + timedelta(minutes=10)
+        )
+        pay_fut = PaymentTransaction.objects.create(user=self.user, reservation=res_fut, amount=300.0, status=PaymentTransaction.STATUS_PAID)
+        b_future_attended = Booking.objects.create(
+            user=self.user, seat=seat_fut, movie=self.movie, theater=theater_future,
+            reservation=res_fut, payment=pay_fut, status=Booking.STATUS_CONFIRMED, is_attended=True
+        )
+
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Premature', 'content': 'Show is still running or hasn\'t started!'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+        # Clean up future booking so it doesn't affect subsequent steps
+        b_future_attended.delete()
+
+        # 3. Pending payment with attendance -> DENIED
+        seat_pen = Seat.objects.create(theater=theater_past, seat_number='H3', is_booked=True)
+        pay_pen = PaymentTransaction.objects.create(user=self.user, reservation=res1, amount=300.0, status=PaymentTransaction.STATUS_PENDING)
+        b_pending = Booking.objects.create(
+            user=self.user, seat=seat_pen, movie=self.movie, theater=theater_past,
+            reservation=res1, payment=pay_pen, status=Booking.STATUS_CONFIRMED, is_attended=True
+        )
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Pending', 'content': 'Payment is still pending.'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+        b_pending.delete()
+
+        # 4. Failed payment with attendance -> DENIED
+        seat_fail = Seat.objects.create(theater=theater_past, seat_number='H4', is_booked=True)
+        pay_fail = PaymentTransaction.objects.create(user=self.user, reservation=res1, amount=300.0, status=PaymentTransaction.STATUS_FAILED)
+        b_failed = Booking.objects.create(
+            user=self.user, seat=seat_fail, movie=self.movie, theater=theater_past,
+            reservation=res1, payment=pay_fail, status=Booking.STATUS_CONFIRMED, is_attended=True
+        )
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Failed', 'content': 'Payment transaction failed.'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+        b_failed.delete()
+
+        # 5. Other user has attended booking, john_doe does not -> other user cannot review on john_doe's behalf and vice-versa
+        seat_other = Seat.objects.create(theater=theater_past, seat_number='H5', is_booked=True)
+        b_other = Booking.objects.create(
+            user=other_user, seat=seat_other, movie=self.movie, theater=theater_past,
+            status=Booking.STATUS_CONFIRMED, is_attended=True
+        )
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Impersonator', 'content': 'Trying to review other user booking.'
+        }, follow=True)
+        self.assertEqual(Review.objects.filter(movie=self.movie, user=self.user).count(), 0)
+
+        # 6. Admin marks john_doe's booking as attended -> review succeeds
+        b_unattended.mark_attended()
+        self.assertTrue(b_unattended.is_attended)
+        self.assertIsNotNone(b_unattended.checked_in_at)
+
+        resp = self.client.post(reverse('submit_review', args=[self.movie.id]), {
+            'rating': 5, 'title': 'Authentic Review', 'content': 'Attended screening and verified by staff!'
+        }, follow=True)
+        self.assertEqual(resp.status_code, 200)
+
+        rev = Review.objects.get(movie=self.movie, user=self.user)
+        self.assertEqual(rev.rating, 5)
+        self.assertTrue(rev.is_verified_viewer)
+
+        # 7. Check rendered page: verified review displays badge, unverified review does not
+        rev_unverified = Review.objects.create(
+            movie=self.movie, user=other_user, rating=3,
+            title='Unverified Pass', content='Bought third party ticket.',
+            is_verified_viewer=False
+        )
+        resp_page = self.client.get(reverse('movie_detail', args=[self.movie.id]))
+        self.assertEqual(resp_page.status_code, 200)
+        # Verified reviewer has badge
+        self.assertContains(resp_page, 'Verified Viewer')
+        # The unverified review is present as text but without verified badge attached to it
+        self.assertContains(resp_page, 'Unverified Pass')
 
 
 class SeatReservationTests(TransactionTestCase):

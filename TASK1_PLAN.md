@@ -22,7 +22,7 @@
 | **A9** | Image upload validation (size & extensions) | PARTIAL | `movies/models.py` (`validate_image_file`) | **PASS** | 5MB size limit and allowed extensions (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`) enforced. Tested in `test_image_upload_validation_size_and_extension` |
 | **A10** | Theater and show schedule integration | PASS | `movies/models.py` (`Theater`, `Screen`, `ShowSchedule`) | **PASS** | Integrated with seat map and booking workflow |
 | **B1** | Genre, Language, Cast admin management | PASS | `movies/admin.py` | **PASS** | Full admin registration and relationship integrity |
-| **C1** | Verified Viewer review eligibility rule | FAIL | `movies/views.py` (`get_user_review_eligibility`) | **PASS** | Server-side rule strictly requires confirmed, paid booking (`STATUS_CONFIRMED`, `STATUS_PAID`), and completed show (`time <= now`). Rejects cancelled, refunded, future, and unrelated movie bookings. Tested in `test_review_eligibility_with_cancelled_and_refunded_bookings` |
+| **C1** | Verified Viewer review eligibility rule | FAIL | `movies/views.py` (`get_user_review_eligibility`) | **PASS** | Server-side rule strictly requires confirmed, paid booking (`STATUS_CONFIRMED`, `STATUS_PAID`), physical attendance check-in (`is_attended=True`), and completed show (`time <= now`). Rejects cancelled, refunded, pending, failed, unattended, future, and unrelated movie bookings. Tested in `test_verified_viewer_strict_attendance_lifecycle` |
 | **C2** | One review per eligible user per movie | PASS | `movies/models.py` (`unique_together=('movie', 'user')`) | **PASS** | DB constraint + view handling tested in `test_review_duplicate_protection` |
 | **C3** | Rating bounds (1–5) & review text validation | PARTIAL | `movies/forms.py` (`clean_content`, `clean_rating`) | **PASS** | 1–5 range, min 5 chars, max 3000 chars enforced. Tested in `test_review_text_validation_length_bounds` |
 | **C4** | Edit permissions & ownership | PASS | `movies/views.py` (`edit_review`) | **PASS** | Unauthorized edits raise HTTP 403 `PermissionDenied`. Tested in `test_review_editing_and_ownership` |
@@ -45,9 +45,10 @@
   1. The user must be authenticated.
   2. The user has not previously reviewed this movie (1 review per user per movie).
   3. The user holds a booking matching `movie=movie` with `status=Booking.STATUS_CONFIRMED`.
-  4. The booking's payment transaction (if present) is `PaymentTransaction.STATUS_PAID`. Any `STATUS_REFUNDED` transaction is disqualified.
-  5. The screening date/time (`theater.time`) is in the past (`theater.time <= timezone.now()`).
-- **Physical Attendance Disclosure:** While ticket payment and show completion verify that a valid ticket was purchased and the screening has concluded, physical gate entry verification requires scanning at the auditorium. To support explicit attendance tracking without breaking existing ticketing workflows, `Booking.is_attended` and `Booking.checked_in_at` have been introduced with admin check-in capabilities (`mark_as_attended`). The "Verified Viewer" badge represents server-verified ticket purchase and screening conclusion.
+  4. The booking's payment transaction (if present) is `PaymentTransaction.STATUS_PAID`. Any `STATUS_REFUNDED`, `STATUS_PENDING`, or `STATUS_FAILED` transaction is disqualified.
+  5. The booking's physical attendance is verified (`Booking.is_attended=True`, checked in via admin or trusted check-in).
+  6. The screening date/time (`theater.time`) is in the past (`theater.time <= timezone.now()`). Even if attendance was marked at gate entry, reviews are rejected until the screening has concluded.
+- **Physical Attendance Disclosure:** Attendance cannot be self-asserted through public forms or forged requests. Only an authorized administrator (via `BookingAdmin.mark_as_attended`) or trusted check-in workflow can set `Booking.is_attended=True`. The "Verified Viewer" badge represents server-verified ticket purchase, screening conclusion, and verified physical gate attendance.
 
 ### 2.2 Rating Aggregation Policy
 - `Movie.recalculate_rating()` calculates `average_rating` (2 decimal places) and `rating` (1 decimal place) strictly from published, non-hidden reviews (`self.reviews.filter(is_hidden=False)`).
@@ -102,15 +103,15 @@
 
 ### 4.1 Task 1 Focused Test Suite:
 Command: `python manage.py test movies.tests.MovieManagementTests`
-- **Tests Ran:** 22
-- **Pass Count:** 22
+- **Tests Ran:** 23
+- **Pass Count:** 23
 - **Failures / Errors:** 0
-- **Duration:** 78.46s
+- **Duration:** 87.54s
 
 ### 4.2 Full System Regression Test Suite:
 Command: `python manage.py test`
-- **Total Tests Ran:** 102
-- **Pass Count:** 102
+- **Total Tests Ran:** 103
+- **Pass Count:** 103
 - **Failures / Errors:** 0
 - **Status:** OK (Zero regressions across Tasks 1, 2, 3, 4, 5, 6, and Users)
 

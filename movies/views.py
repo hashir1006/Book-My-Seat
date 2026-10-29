@@ -98,7 +98,8 @@ def get_user_review_eligibility(user, movie):
     1. User must be authenticated.
     2. User cannot submit duplicate reviews (one review per user per movie).
     3. User must have a confirmed, non-cancelled, non-refunded booking for this exact movie.
-    4. The screening (theater.time) must have concluded (time <= now).
+    4. The user's physical attendance must be verified (Booking.is_attended=True).
+    5. The screening (theater.time) must have concluded (time <= now).
     """
     if not user or not user.is_authenticated:
         return False, "Have you watched this screening? Log in with your booking account to leave a verified review."
@@ -108,25 +109,37 @@ def get_user_review_eligibility(user, movie):
 
     user_bookings = Booking.objects.filter(user=user, movie=movie)
     if not user_bookings.exists():
-        return False, "Only viewers with a confirmed booking and completed screening may leave a verified review."
+        return False, "Only viewers with a confirmed booking and verified attendance may leave a review."
 
-    # Check for confirmed, paid bookings (strictly exclude cancelled or refunded)
-    confirmed_bookings = user_bookings.filter(
-        status=Booking.STATUS_CONFIRMED
-    ).exclude(
-        payment__status=PaymentTransaction.STATUS_REFUNDED
-    )
-
+    # Check for confirmed bookings (strictly exclude cancelled)
+    confirmed_bookings = user_bookings.filter(status=Booking.STATUS_CONFIRMED)
     if not confirmed_bookings.exists():
-        return False, "Your booking was cancelled or refunded. Only confirmed viewers with completed screenings can submit a review."
+        return False, "Your booking was cancelled. Only confirmed attendees with completed screenings can submit a review."
+
+    # Check for valid paid payment (strictly exclude refunded, pending, or failed payments)
+    payment_ok = Q(payment__isnull=True) | Q(payment__status=PaymentTransaction.STATUS_PAID)
+    valid_paid_bookings = confirmed_bookings.filter(payment_ok).exclude(
+        payment__status__in=[
+            PaymentTransaction.STATUS_REFUNDED,
+            PaymentTransaction.STATUS_PENDING,
+            PaymentTransaction.STATUS_FAILED,
+        ]
+    )
+    if not valid_paid_bookings.exists():
+        return False, "Your booking was refunded or payment is incomplete. Only confirmed attendees can submit a review."
+
+    # Require physical attendance verification (Booking.is_attended=True)
+    attended_bookings = valid_paid_bookings.filter(is_attended=True)
+    if not attended_bookings.exists():
+        return False, "Your ticket check-in has not been verified. Only viewers who have attended the screening can leave a review."
 
     # Check if screening has concluded
     now = timezone.now()
-    completed_screenings = confirmed_bookings.filter(theater__time__lte=now)
+    completed_screenings = attended_bookings.filter(theater__time__lte=now)
     if completed_screenings.exists():
         return True, ""
 
-    return False, "Your screening is in the future. You can submit a review once your show has completed."
+    return False, "Your screening has not yet concluded. You can submit a review once your show has completed."
 
 
 def get_similar_movies(movie, limit=6):
