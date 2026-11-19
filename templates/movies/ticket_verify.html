@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
-            <div class="card shadow-lg border-0 rounded-lg overflow-hidden">
+            <div class="card border-0 rounded-lg overflow-hidden verification-card shadow-lg">
                 <!-- Status Header Banner -->
                 {% if not is_found %}
                 <div class="card-header bg-danger text-white text-center py-4">
@@ -43,16 +43,16 @@
                 <!-- Ticket Details Body -->
                 <div class="card-body p-4">
                     {% if is_found %}
-                    <div class="text-center mb-4 pb-3 border-bottom">
-                        <span class="badge badge-pill badge-dark px-3 py-1 mb-2">{{ booking.movie.age_certification }}</span>
-                        <h4 class="font-weight-bold text-dark mb-1">{{ booking.movie.name }}</h4>
+                    <div class="text-center mb-4 pb-3 border-bottom-glass">
+                        <span class="badge badge-danger px-3 py-1 mb-2 font-weight-bold">{{ booking.movie.age_certification }}</span>
+                        <h4 class="font-weight-bold text-white mb-1">{{ booking.movie.name }}</h4>
                         <p class="text-muted small mb-0">{{ booking.theater.name }} &bull; {{ booking.theater.city }}</p>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-6 mb-3">
                             <small class="text-muted d-block text-uppercase font-weight-bold">Show Date & Time</small>
-                            <span class="font-weight-bold text-dark">
+                            <span class="font-weight-bold text-white">
                                 <i class="far fa-clock text-danger mr-1"></i>
                                 {{ booking.theater.time|date:"M d, Y" }}<br/>
                                 {{ booking.theater.time|date:"h:i A" }}
@@ -66,7 +66,7 @@
                         </div>
                         <div class="col-6">
                             <small class="text-muted d-block text-uppercase font-weight-bold">Booking Ref</small>
-                            <code class="font-weight-bold text-dark">{{ booking_reference|default:booking.id }}</code>
+                            <code class="font-weight-bold text-warning">{{ booking_reference|default:booking.id }}</code>
                         </div>
                         <div class="col-6 text-right">
                             <small class="text-muted d-block text-uppercase font-weight-bold">Verification State</small>
@@ -78,19 +78,19 @@
                         </div>
                     </div>
 
-                    <div class="alert alert-light border small text-muted text-center mb-0 mt-3">
+                    <div class="alert small text-muted text-center mb-0 mt-3 border-0 rounded-lg notice-timestamp-box">
                         <i class="fas fa-info-circle mr-1"></i>
                         Verification timestamp: {{ verification_time|date:"M d, Y h:i:s A" }} UTC
                     </div>
                     {% else %}
                     <div class="text-center py-4">
-                        <p class="lead text-muted mb-3">
+                        <p class="lead text-light mb-3">
                             The scanned QR code token could not be matched with any authentic BookMySeat reservation.
                         </p>
                         <p class="text-muted small mb-4">
                             Please ensure you are scanning an authentic digital pass issued directly by BookMySeat.
                         </p>
-                        <a href="{% url 'movie_list' %}" class="btn btn-outline-danger">
+                        <a href="{% url 'movie_list' %}" class="btn btn-outline-danger font-weight-bold">
                             <i class="fas fa-home mr-1"></i> Return to Movies
                         </a>
                     </div>
@@ -98,11 +98,28 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="card-footer bg-light text-center py-3">
+                <div class="card-footer text-center py-3 border-0" style="background: #0E121E;">
                     <small class="text-muted">&copy; 2026 BookMySeat Cinema Admission Gateway &bull; Server-Verified</small>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .verification-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+    }
+
+    .border-bottom-glass {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .notice-timestamp-box {
+        background: #0E121E;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+</style>
 {% endblock %}

@@ -267,65 +267,6 @@
         margin: 0;
     }
 
-    /* Decorative Ticket Mockup */
-    .bms-ticket-mockup {
-        background: linear-gradient(145deg, rgba(22, 28, 45, 0.75), rgba(13, 17, 28, 0.92));
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 16px;
-        padding: 1.25rem 1.5rem;
-        position: relative;
-        max-width: 460px;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-    .bms-ticket-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
-        padding-bottom: 0.9rem;
-        margin-bottom: 0.9rem;
-    }
-    .bms-ticket-badge {
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: #FF244F;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-    .bms-ticket-meta {
-        font-size: 0.8rem;
-        color: var(--bms-text-muted);
-    }
-    .bms-ticket-body {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .bms-ticket-title {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #FFFFFF;
-        margin-bottom: 0.2rem;
-    }
-    .bms-ticket-auditorium {
-        font-size: 0.8rem;
-        color: #94A3B8;
-    }
-    .bms-ticket-barcode {
-        display: flex;
-        gap: 3px;
-        height: 28px;
-        align-items: center;
-        opacity: 0.75;
-    }
-    .bms-ticket-barcode span {
-        background: #FFFFFF;
-        height: 100%;
-        display: inline-block;
-    }
-
     /* Right Login Glass Card with Smooth, Controlled Slide-Down Animation */
     .bms-login-card-wrapper {
         animation: bmsCardSlideDown 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -581,6 +522,37 @@
         text-decoration: underline;
     }
 
+    /* Admin Login Portal Link & Button */
+    .bms-admin-portal-link-wrap {
+        margin-top: 1.1rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: center;
+    }
+    .bms-btn-admin-login {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0.72rem 1.25rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #F1F5F9;
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        border-radius: 12px;
+        text-decoration: none;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .bms-btn-admin-login:hover {
+        color: #FFFFFF;
+        background: rgba(245, 158, 11, 0.18);
+        border-color: rgba(245, 158, 11, 0.55);
+        box-shadow: 0 4px 18px rgba(245, 158, 11, 0.25);
+        text-decoration: none;
+        transform: translateY(-1px);
+    }
+
     /* Restrained Bottom Legal Footer */
     .bms-login-legal-footer {
         padding: 1.5rem 2rem;
@@ -658,9 +630,6 @@
         .bms-hero-heading {
             font-size: 2.3rem;
         }
-        .bms-ticket-mockup {
-            max-width: 100%;
-        }
     }
 
     @media (max-width: 900px) {
@@ -686,9 +655,6 @@
         }
         .bms-features-list {
             display: none; /* Reduce visual competition on tablet/mobile */
-        }
-        .bms-ticket-mockup {
-            display: none; /* Prioritize the authentication form */
         }
         .bms-card-header {
             text-align: center;
@@ -847,30 +813,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Decorative Cinema Ticket Mockup -->
-            <div class="bms-ticket-mockup" aria-hidden="true">
-                <div class="bms-ticket-top">
-                    <span class="bms-ticket-badge">VIP Premiere Access</span>
-                    <span class="bms-ticket-meta">IMAX 70MM • DOLBY ATMOS</span>
-                </div>
-                <div class="bms-ticket-body">
-                    <div>
-                        <div class="bms-ticket-title">Oppenheimer: The IMAX Experience</div>
-                        <div class="bms-ticket-auditorium">PVR ICON • Screen 1 • Seats C12, C13</div>
-                    </div>
-                    <div class="bms-ticket-barcode">
-                        <span style="width: 2px;"></span>
-                        <span style="width: 4px;"></span>
-                        <span style="width: 1px;"></span>
-                        <span style="width: 3px;"></span>
-                        <span style="width: 5px;"></span>
-                        <span style="width: 2px;"></span>
-                        <span style="width: 3px;"></span>
-                        <span style="width: 1px;"></span>
-                    </div>
-                </div>
-            </div>
         </section>
 
         <!-- Right Column: Glassmorphism Login Card (Slide Down Fast & Smooth) -->
@@ -905,7 +847,9 @@
                     {% csrf_token %}
 
                     <!-- Safe Next Redirect Carrier -->
-                    {% if request.GET.next %}
+                    {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                    {% elif request.GET.next %}
                     <input type="hidden" name="next" value="{{ request.GET.next }}">
                     {% elif request.POST.next %}
                     <input type="hidden" name="next" value="{{ request.POST.next }}">
@@ -961,7 +905,15 @@
                 <!-- Footer Sign-up Link -->
                 <div class="bms-card-footer">
                     <span>Don't have an account?</span>
-                    <a href="{% url 'register' %}" class="bms-signup-link">Create an account</a>
+                    <a href="{% url 'register' %}{% if next_url %}?next={{ next_url|urlencode }}{% elif request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="bms-signup-link">Create an account</a>
+                </div>
+
+                <!-- Admin / Staff Login Portal Button -->
+                <div class="bms-admin-portal-link-wrap">
+                    <a href="{% url 'admin_login' %}" class="bms-btn-admin-login" id="btnAdminLoginPortal">
+                        <i class="fas fa-user-shield me-2 mr-2 text-warning"></i>
+                        <span>Admin Login</span>
+                    </a>
                 </div>
             </div>
         </section>

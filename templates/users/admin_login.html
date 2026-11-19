@@ -1,0 +1,358 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Admin & Staff Login — BookMySeat Cinema Platform{% endblock %}
+
+{% block extra_head %}
+<!-- Google Fonts for Modern Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    /* ==========================================================================
+       DEDICATED ADMIN & STAFF LOGIN PORTAL
+       ========================================================================== */
+    :root {
+        --bms-admin-bg: #07090F;
+        --bms-admin-card-bg: rgba(13, 17, 28, 0.88);
+        --bms-amber-primary: #F59E0B;
+        --bms-amber-glow: rgba(245, 158, 11, 0.35);
+        --bms-red-primary: #FF244F;
+        --bms-text-light: #F8FAFC;
+        --bms-text-dim: #94A3B8;
+        --bms-border-glass: rgba(255, 255, 255, 0.08);
+        --bms-border-focus: rgba(245, 158, 11, 0.55);
+    }
+
+    body {
+        background-color: var(--bms-admin-bg) !important;
+        color: var(--bms-text-light);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        margin: 0;
+        padding: 0;
+    }
+
+    .bms-admin-universe {
+        min-height: calc(100vh - 120px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+        position: relative;
+    }
+
+    .bms-admin-glow-bg {
+        position: absolute;
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, rgba(255, 36, 79, 0.04) 40%, transparent 70%);
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .bms-admin-card {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 440px;
+        background: var(--bms-admin-card-bg);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 2.5rem 2.25rem;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(245, 158, 11, 0.08);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        text-align: center;
+    }
+
+    .bms-admin-icon-ring {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: var(--bms-amber-primary);
+        font-size: 1.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 0 24px var(--bms-amber-glow);
+    }
+
+    .bms-admin-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #FBBF24;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        margin-bottom: 0.75rem;
+    }
+
+    .bms-admin-title {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0 0 0.4rem 0;
+        letter-spacing: -0.02em;
+    }
+
+    .bms-admin-subtitle {
+        font-size: 0.88rem;
+        color: var(--bms-text-dim);
+        line-height: 1.5;
+        margin: 0 0 1.6rem 0;
+    }
+
+    .bms-admin-alert-error {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #FCA5A5;
+        font-size: 0.84rem;
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1.4rem;
+        text-align: left;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        line-height: 1.45;
+    }
+
+    .bms-form-group {
+        text-align: left;
+        margin-bottom: 1.25rem;
+    }
+
+    .bms-form-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #CBD5E1;
+        margin-bottom: 0.4rem;
+        letter-spacing: 0.02em;
+    }
+
+    .bms-input-wrap {
+        position: relative;
+    }
+
+    .bms-input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748B;
+        font-size: 0.95rem;
+        pointer-events: none;
+        transition: color 0.2s ease;
+    }
+
+    .bms-admin-input {
+        width: 100%;
+        background: rgba(10, 14, 24, 0.9) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 12px;
+        padding: 0.85rem 2.8rem 0.85rem 2.6rem;
+        color: #FFFFFF !important;
+        font-size: 0.92rem;
+        font-family: inherit;
+        outline: none;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+    }
+
+    .bms-admin-input:focus {
+        border-color: var(--bms-border-focus) !important;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
+    }
+
+    .bms-input-wrap:focus-within .bms-input-icon {
+        color: var(--bms-amber-primary);
+    }
+
+    .bms-pw-toggle-btn {
+        position: absolute;
+        right: 0.85rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #64748B;
+        font-size: 0.95rem;
+        cursor: pointer;
+        padding: 0.25rem;
+        transition: color 0.2s ease;
+    }
+
+    .bms-pw-toggle-btn:hover {
+        color: #CBD5E1;
+    }
+
+    .bms-admin-submit-btn {
+        width: 100%;
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        color: #07090F;
+        font-weight: 800;
+        font-size: 0.96rem;
+        padding: 0.88rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 18px rgba(245, 158, 11, 0.3);
+    }
+
+    .bms-admin-submit-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 24px rgba(245, 158, 11, 0.45);
+        background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
+        color: #000000;
+    }
+
+    .bms-admin-card-footer {
+        margin-top: 1.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.82rem;
+        color: #64748B;
+    }
+
+    .bms-back-link {
+        color: #94A3B8;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .bms-back-link:hover {
+        color: #F8FAFC;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bms-admin-universe">
+    <div class="bms-admin-glow-bg" aria-hidden="true"></div>
+
+    <div class="bms-admin-card">
+        <div class="bms-admin-icon-ring">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+        <div>
+            <span class="bms-admin-badge"><i class="fas fa-lock mr-1"></i> Authorized Personnel Only</span>
+            <h1 class="bms-admin-title">Admin Portal</h1>
+            <p class="bms-admin-subtitle">Sign in with your designated executive administrator credentials to manage BookMySeat.</p>
+        </div>
+
+        {% if error_message %}
+        <div class="bms-admin-alert-error" role="alert">
+            <i class="fas fa-exclamation-triangle mt-1"></i>
+            <div>{{ error_message }}</div>
+        </div>
+        {% endif %}
+
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == 'error' %}
+                <div class="bms-admin-alert-error" role="alert">
+                    <i class="fas fa-exclamation-circle mt-1"></i>
+                    <div>{{ message }}</div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'admin_login' %}" autocomplete="off" id="adminLoginForm">
+            {% csrf_token %}
+            {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            {% endif %}
+
+            <div class="bms-form-group">
+                <label for="adminUsernameInput" class="bms-form-label">Administrator Username</label>
+                <div class="bms-input-wrap">
+                    <i class="fas fa-user-shield bms-input-icon"></i>
+                    <input type="text"
+                           name="username"
+                           id="adminUsernameInput"
+                           class="bms-admin-input"
+                           placeholder="Enter username"
+                           required
+                           autofocus
+                           autocapitalize="none"
+                           spellcheck="false">
+                </div>
+            </div>
+
+            <div class="bms-form-group">
+                <label for="adminPasswordInput" class="bms-form-label">Password</label>
+                <div class="bms-input-wrap">
+                    <i class="fas fa-key bms-input-icon"></i>
+                    <input type="password"
+                           name="password"
+                           id="adminPasswordInput"
+                           class="bms-admin-input"
+                           placeholder="Enter password"
+                           required>
+                    <button type="button" class="bms-pw-toggle-btn" id="btnTogglePassword" aria-label="Toggle password visibility">
+                        <i class="far fa-eye" id="pwToggleIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="bms-admin-submit-btn" id="btnAdminSubmit">
+                <span>Sign In to Admin Dashboard</span>
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="bms-admin-card-footer">
+            <a href="{% url 'login' %}" class="bms-back-link">
+                <i class="fas fa-arrow-left"></i>
+                <span>Return to Customer Sign In</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const pwInput = document.getElementById('adminPasswordInput');
+    const toggleBtn = document.getElementById('btnTogglePassword');
+    const toggleIcon = document.getElementById('pwToggleIcon');
+
+    if (toggleBtn && pwInput && toggleIcon) {
+        toggleBtn.addEventListener('click', function() {
+            if (pwInput.type === 'password') {
+                pwInput.type = 'text';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            } else {
+                pwInput.type = 'password';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

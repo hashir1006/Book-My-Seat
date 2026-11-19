@@ -495,6 +495,212 @@
         margin-top: 0.35rem;
     }
 
+    /* Fast Live Username Uniqueness & Suggestion Styles */
+    .bms-username-status-badge {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        pointer-events: none;
+        z-index: 5;
+    }
+    .bms-input-wrapper.is-taken .bms-input-control {
+        border-color: #FF244F !important;
+        box-shadow: 0 0 0 3px rgba(255, 36, 79, 0.25) !important;
+    }
+    .bms-input-wrapper.is-available .bms-input-control {
+        border-color: #10B981 !important;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2) !important;
+    }
+
+    .bms-username-feedback-box {
+        background: rgba(14, 20, 36, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 0.65rem 0.85rem;
+        transition: all 0.25s ease;
+    }
+    .bms-username-feedback-box.is-taken {
+        border-color: rgba(255, 36, 79, 0.35);
+        background: rgba(255, 36, 79, 0.06);
+    }
+    .bms-username-feedback-box.is-available {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: rgba(16, 185, 129, 0.06);
+    }
+
+    .bms-username-status-msg {
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .bms-username-status-msg.text-danger {
+        color: #F87171 !important;
+    }
+    .bms-username-status-msg.text-success {
+        color: #34D399 !important;
+    }
+
+    .bms-suggestions-header {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: #94A3B8;
+        letter-spacing: 0.02em;
+    }
+    .bms-suggestions-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.4rem;
+    }
+    .bms-suggestion-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: rgba(255, 36, 79, 0.12);
+        border: 1px solid rgba(255, 36, 79, 0.4);
+        color: #FECACA;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        font-size: 0.78rem;
+        font-family: 'Plus Jakarta Sans', monospace, sans-serif;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+    }
+    .bms-suggestion-chip:hover {
+        background: rgba(255, 36, 79, 0.3);
+        border-color: #FF244F;
+        color: #FFFFFF;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(255, 36, 79, 0.35);
+    }
+    .bms-suggestion-chip i {
+        font-size: 0.7rem;
+        color: #FF244F;
+    }
+    .bms-suggestion-chip:hover i {
+        color: #FFFFFF;
+    }
+
+    /* Password Strength & Realtime Checklist Styles */
+    .bms-pwd-meter-box {
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 0.65rem 0.85rem;
+    }
+    .bms-pwd-meter-label {
+        font-size: 0.78rem;
+        color: #94A3B8;
+        font-weight: 600;
+    }
+    .bms-pwd-strength-text {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #64748B;
+        transition: color 0.25s ease;
+    }
+    .bms-pwd-meter-bar {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 9999px;
+        overflow: hidden;
+        margin-top: 0.35rem;
+    }
+    .bms-pwd-meter-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 9999px;
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+    }
+
+    .bms-pwd-req-card {
+        background: rgba(13, 19, 34, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 10px;
+        padding: 0.75rem 0.9rem;
+    }
+    .bms-pwd-req-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #E2E8F0;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+    }
+    .bms-pwd-req-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.38rem;
+    }
+    .bms-req-item {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.78rem;
+        color: #94A3B8;
+        transition: all 0.2s ease;
+    }
+    .bms-req-item .bms-req-icon {
+        font-size: 0.85rem;
+        color: #64748B;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+    .bms-req-item.is-valid {
+        color: #E2E8F0;
+    }
+    .bms-req-item.is-valid .bms-req-icon {
+        color: #10B981 !important;
+    }
+    .bms-req-item.is-valid span {
+        color: #34D399;
+        font-weight: 600;
+    }
+    .bms-req-item.is-invalid {
+        color: #FCA5A5;
+    }
+    .bms-req-item.is-invalid .bms-req-icon {
+        color: #EF4444 !important;
+    }
+    .bms-req-item.is-invalid span {
+        color: #F87171;
+        font-weight: 600;
+    }
+
+    .bms-pwd-match-box {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.45rem 0.65rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    .bms-pwd-match-box.is-match {
+        color: #34D399;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .bms-pwd-match-box.is-mismatch {
+        color: #F87171;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
     /* ==========================================================================
        RESPONSIVE BREAKPOINTS (1920px, 1366px, 1024px, 768px, 390px, 360px)
        ========================================================================== */
@@ -699,19 +905,46 @@
                 {% endif %}
 
                 <!-- Registration Form -->
-                <form method="POST" action="{% url 'register' %}" id="registerForm" novalidate>
+                <form method="POST" action="{% url 'register' %}{% if next_url %}?next={{ next_url|urlencode }}{% elif request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" id="registerForm" novalidate>
                     {% csrf_token %}
+                    {% if next_url or request.GET.next %}
+                    <input type="hidden" name="next" value="{{ next_url|default:request.GET.next }}">
+                    {% endif %}
+
+                    <!-- Full Name Field -->
+                    <div class="bms-form-group">
+                        <label for="{{ form.full_name.id_for_label }}" class="bms-label">Full Name</label>
+                        <div class="bms-input-wrapper">
+                            <i class="fas fa-user bms-input-icon" aria-hidden="true"></i>
+                            {{ form.full_name }}
+                        </div>
+                        {% if form.full_name.errors %}
+                        <small class="text-danger mt-1 d-block">{{ form.full_name.errors.0 }}</small>
+                        {% endif %}
+                    </div>
 
                     <!-- Username Field -->
                     <div class="bms-form-group">
                         <label for="{{ form.username.id_for_label }}" class="bms-label">Username</label>
-                        <div class="bms-input-wrapper">
-                            <i class="fas fa-user bms-input-icon" aria-hidden="true"></i>
+                        <div class="bms-input-wrapper" id="usernameInputWrapper">
+                            <i class="fas fa-at bms-input-icon" aria-hidden="true"></i>
                             {{ form.username }}
+                            <span class="bms-username-status-badge" id="usernameStatusBadge" style="display: none;" aria-live="polite"></span>
                         </div>
                         {% if form.username.errors %}
-                        <small class="text-danger mt-1 d-block">{{ form.username.errors.0 }}</small>
+                        <small class="text-danger mt-1 d-block" id="serverUsernameError">{{ form.username.errors.0 }}</small>
                         {% endif %}
+
+                        <!-- Live Username Availability & Suggestions Feedback Box -->
+                        <div id="usernameFeedbackBox" class="bms-username-feedback-box mt-2" style="display: none;" role="region" aria-live="polite">
+                            <div id="usernameStatusMsg" class="bms-username-status-msg"></div>
+                            <div id="usernameSuggestionsContainer" class="bms-username-suggestions-container mt-2" style="display: none;">
+                                <div class="bms-suggestions-header">
+                                    <i class="fas fa-magic text-warning me-1"></i> Available unique suggestions:
+                                </div>
+                                <div id="usernameSuggestionsChips" class="bms-suggestions-chips"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Email Field -->
@@ -743,6 +976,55 @@
                         {% if form.password1.errors %}
                         <small class="text-danger mt-1 d-block">{{ form.password1.errors.0 }}</small>
                         {% endif %}
+
+                        <!-- Real-time Password Strength Meter -->
+                        <div class="bms-pwd-meter-box mt-2" id="pwdMeterBox">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="bms-pwd-meter-label"><i class="fas fa-chart-line text-warning me-1"></i> Password Strength:</span>
+                                <span class="bms-pwd-strength-text" id="pwdStrengthText">Enter a password</span>
+                            </div>
+                            <div class="bms-pwd-meter-bar">
+                                <div class="bms-pwd-meter-fill" id="pwdMeterFill"></div>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Password Requirements Checklist -->
+                        <div class="bms-pwd-req-card mt-2" id="pwdReqCard">
+                            <div class="bms-pwd-req-title">
+                                <i class="fas fa-shield-alt text-warning me-1"></i> Strong Password Requirements:
+                            </div>
+                            <ul class="bms-pwd-req-list">
+                                <li id="req-length" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>At least <strong>8 characters</strong></span>
+                                </li>
+                                <li id="req-uppercase" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>At least <strong>1 uppercase letter</strong> (A-Z)</span>
+                                </li>
+                                <li id="req-lowercase" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>At least <strong>1 lowercase letter</strong> (a-z)</span>
+                                </li>
+                                <li id="req-number" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>At least <strong>1 number</strong> (0-9)</span>
+                                </li>
+                                <li id="req-symbol" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>At least <strong>1 special symbol</strong> (!@#$%^&amp;* etc.)</span>
+                                </li>
+                                <li id="req-similarity" class="bms-req-item">
+                                    <i class="fa-regular fa-circle bms-req-icon"></i>
+                                    <span>Cannot be <strong>too similar to name, username, or email</strong></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Real-time Password Similarity Warning Box -->
+                        <div class="bms-pwd-match-box is-mismatch mt-2" id="pwdSimilarityWarning" style="display: none;">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i> <span id="pwdSimilarityWarningText">The password is too similar to your personal details.</span>
+                        </div>
                     </div>
 
                     <!-- Password 2 Field (Confirm) -->
@@ -762,6 +1044,11 @@
                         {% if form.password2.errors %}
                         <small class="text-danger mt-1 d-block">{{ form.password2.errors.0 }}</small>
                         {% endif %}
+
+                        <!-- Real-time Confirm Password Match Feedback -->
+                        <div class="bms-pwd-match-box mt-2" id="pwdMatchBox" style="display: none;">
+                            <span id="pwdMatchText"></span>
+                        </div>
                     </div>
 
                     <!-- Primary Submit Button -->
@@ -774,7 +1061,7 @@
                 <!-- Footer Sign-in Callout -->
                 <div class="bms-card-footer">
                     <span>Already have an account?</span>
-                    <a href="{% url 'login' %}" class="bms-signin-link">Sign In</a>
+                    <a href="{% url 'login' %}{% if next_url %}?next={{ next_url|urlencode }}{% elif request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="bms-signin-link">Sign In</a>
                 </div>
             </div>
         </section>
@@ -819,7 +1106,286 @@
         setupToggle('togglePassword2', '{{ form.password2.id_for_label }}', 'togglePassword2Icon');
 
         // ---------------------------------------------------------------------
-        // 2. Performant Cursor Spotlight Tracking (Desktop Only, Throttled via rAF)
+        // 2. Real-time Password Strength & Requirements Checklist Evaluator
+        // ---------------------------------------------------------------------
+        const pwd1Input = document.getElementById('{{ form.password1.id_for_label }}');
+        const pwd2Input = document.getElementById('{{ form.password2.id_for_label }}');
+        const meterFill = document.getElementById('pwdMeterFill');
+        const strengthText = document.getElementById('pwdStrengthText');
+
+        const reqLength = document.getElementById('req-length');
+        const reqUpper = document.getElementById('req-uppercase');
+        const reqLower = document.getElementById('req-lowercase');
+        const reqNumber = document.getElementById('req-number');
+        const reqSymbol = document.getElementById('req-symbol');
+        const reqSimilarity = document.getElementById('req-similarity');
+        const pwdSimilarityWarning = document.getElementById('pwdSimilarityWarning');
+
+        const matchBox = document.getElementById('pwdMatchBox');
+        const matchText = document.getElementById('pwdMatchText');
+
+        function updateRequirement(el, valid, isInvalid) {
+            if (!el) return;
+            const icon = el.querySelector('.bms-req-icon');
+            if (isInvalid) {
+                el.classList.remove('is-valid');
+                el.classList.add('is-invalid');
+                if (icon) {
+                    icon.className = 'fa-solid fa-circle-xmark bms-req-icon text-danger';
+                }
+            } else if (valid) {
+                el.classList.remove('is-invalid');
+                el.classList.add('is-valid');
+                if (icon) {
+                    icon.className = 'fa-solid fa-circle-check bms-req-icon text-success';
+                }
+            } else {
+                el.classList.remove('is-valid', 'is-invalid');
+                if (icon) {
+                    icon.className = 'fa-regular fa-circle bms-req-icon';
+                }
+            }
+        }
+
+        // Fast JS implementation of difflib.SequenceMatcher.quick_ratio
+        function calculateQuickRatio(a, b) {
+            if (!a && !b) return 1.0;
+            if (!a || !b) return 0.0;
+            const countB = {};
+            for (let i = 0; i < b.length; i++) {
+                const ch = b[i];
+                countB[ch] = (countB[ch] || 0) + 1;
+            }
+            const avail = {};
+            let matches = 0;
+            for (let i = 0; i < a.length; i++) {
+                const ch = a[i];
+                const numb = (ch in avail) ? avail[ch] : (countB[ch] || 0);
+                avail[ch] = numb - 1;
+                if (numb > 0) {
+                    matches++;
+                }
+            }
+            return (2.0 * matches) / (a.length + b.length);
+        }
+
+        function checkPasswordSimilarity(password, userAttributes) {
+            if (!password) return { isSimilar: false, reason: '' };
+            const pwd = password.toLowerCase().trim();
+            if (pwd.length === 0) return { isSimilar: false, reason: '' };
+
+            const rawFullName = userAttributes.fullName || '';
+            const nameParts = rawFullName.trim().split(/\s+/).filter(Boolean);
+            const firstName = nameParts.length > 0 ? nameParts[0] : '';
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
+            const attributes = [
+                { label: 'first name', value: firstName },
+                { label: 'last name', value: lastName },
+                { label: 'name', value: rawFullName },
+                { label: 'username', value: userAttributes.username || '' },
+                { label: 'email address', value: userAttributes.email || '' },
+            ];
+
+            const maxSimilarity = 0.7;
+
+            for (let a = 0; a < attributes.length; a++) {
+                const attr = attributes[a];
+                if (!attr.value) continue;
+                const rawVal = attr.value.toLowerCase().trim();
+                if (!rawVal) continue;
+
+                // Split by non-alphanumeric chars matching Django's [*re.split(r'\W+', value_lower), value_lower]
+                const rawParts = rawVal.split(/[^a-z0-9]+/).filter(Boolean);
+                const allParts = Array.from(new Set([...rawParts, rawVal]));
+
+                for (let i = 0; i < allParts.length; i++) {
+                    const part = allParts[i];
+                    if (!part || part.length < 3) continue;
+
+                    // Direct substring containment when part length is at least 3 chars
+                    if (pwd.includes(part) || (part.length >= 4 && part.includes(pwd))) {
+                        return { 
+                            isSimilar: true, 
+                            reason: `The password is too similar to the ${attr.label}.` 
+                        };
+                    }
+
+                    // Django exceeds_maximum_length_ratio optimization
+                    const pwdLen = pwd.length;
+                    const valLen = part.length;
+                    if (pwdLen >= 10 * valLen && valLen < (maxSimilarity / 2 * pwdLen)) {
+                        continue;
+                    }
+
+                    if (calculateQuickRatio(pwd, part) >= maxSimilarity) {
+                        return { 
+                            isSimilar: true, 
+                            reason: `The password is too similar to the ${attr.label}.` 
+                        };
+                    }
+                }
+            }
+            return { isSimilar: false, reason: '' };
+        }
+
+        const fullNameInput = document.getElementById('{{ form.full_name.id_for_label }}');
+        const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
+        const emailInput = document.getElementById('{{ form.email.id_for_label }}');
+        const pwdSimilarityWarningText = document.getElementById('pwdSimilarityWarningText');
+
+        function evaluatePassword() {
+            if (!pwd1Input) return;
+            const val = pwd1Input.value || '';
+            const fullNameVal = fullNameInput ? (fullNameInput.value || '').trim() : '';
+            const usernameVal = usernameInput ? (usernameInput.value || '').trim() : '';
+            const emailVal = emailInput ? (emailInput.value || '').trim() : '';
+
+            const hasLength = val.length >= 8;
+            const hasUpper = /[A-Z]/.test(val);
+            const hasLower = /[a-z]/.test(val);
+            const hasNumber = /[0-9]/.test(val);
+            const hasSymbol = /[!@#$%^&*(),.?":{}|<>_\-+=~`[\]\\/]/.test(val);
+
+            updateRequirement(reqLength, hasLength);
+            updateRequirement(reqUpper, hasUpper);
+            updateRequirement(reqLower, hasLower);
+            updateRequirement(reqNumber, hasNumber);
+            updateRequirement(reqSymbol, hasSymbol);
+
+            const simResult = checkPasswordSimilarity(val, {
+                fullName: fullNameVal,
+                username: usernameVal,
+                email: emailVal,
+            });
+
+            if (!val) {
+                updateRequirement(reqSimilarity, false, false);
+                if (pwdSimilarityWarning) pwdSimilarityWarning.style.display = 'none';
+                if (meterFill) {
+                    meterFill.style.width = '0%';
+                    meterFill.style.backgroundColor = 'transparent';
+                }
+                if (strengthText) {
+                    strengthText.textContent = 'Enter a password';
+                    strengthText.style.color = '#64748B';
+                }
+            } else if (simResult.isSimilar) {
+                updateRequirement(reqSimilarity, false, true);
+                if (pwdSimilarityWarning) {
+                    if (pwdSimilarityWarningText) {
+                        pwdSimilarityWarningText.textContent = simResult.reason;
+                    } else {
+                        pwdSimilarityWarning.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ' + simResult.reason;
+                    }
+                    pwdSimilarityWarning.style.display = 'flex';
+                }
+                if (meterFill) {
+                    meterFill.style.width = '30%';
+                    meterFill.style.backgroundColor = '#EF4444';
+                }
+                if (strengthText) {
+                    const shortReason = simResult.reason.replace('The password is too', 'Too').replace('.', '');
+                    strengthText.textContent = shortReason;
+                    strengthText.style.color = '#EF4444';
+                }
+            } else {
+                updateRequirement(reqSimilarity, true, false);
+                if (pwdSimilarityWarning) pwdSimilarityWarning.style.display = 'none';
+
+                const score = [hasLength, hasUpper, hasLower, hasNumber, hasSymbol].filter(Boolean).length;
+                if (score <= 2) {
+                    if (meterFill) {
+                        meterFill.style.width = '25%';
+                        meterFill.style.backgroundColor = '#EF4444';
+                    }
+                    if (strengthText) {
+                        strengthText.textContent = 'Weak';
+                        strengthText.style.color = '#EF4444';
+                    }
+                } else if (score === 3) {
+                    if (meterFill) {
+                        meterFill.style.width = '50%';
+                        meterFill.style.backgroundColor = '#F59E0B';
+                    }
+                    if (strengthText) {
+                        strengthText.textContent = 'Fair';
+                        strengthText.style.color = '#F59E0B';
+                    }
+                } else if (score === 4) {
+                    if (meterFill) {
+                        meterFill.style.width = '75%';
+                        meterFill.style.backgroundColor = '#3B82F6';
+                    }
+                    if (strengthText) {
+                        strengthText.textContent = 'Good';
+                        strengthText.style.color = '#3B82F6';
+                    }
+                } else if (score === 5) {
+                    if (meterFill) {
+                        meterFill.style.width = '100%';
+                        meterFill.style.backgroundColor = '#10B981';
+                    }
+                    if (strengthText) {
+                        strengthText.textContent = 'Strong & Secure';
+                        strengthText.style.color = '#10B981';
+                    }
+                }
+            }
+
+            evaluateMatch();
+        }
+
+        function evaluateMatch() {
+            if (!pwd2Input || !pwd1Input || !matchBox || !matchText) return;
+            const p1 = pwd1Input.value || '';
+            const p2 = pwd2Input.value || '';
+
+            if (!p2) {
+                matchBox.style.display = 'none';
+                return;
+            }
+
+            matchBox.style.display = 'flex';
+            if (p1 === p2) {
+                matchBox.className = 'bms-pwd-match-box is-match mt-2';
+                matchText.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Passwords match!';
+            } else {
+                matchBox.className = 'bms-pwd-match-box is-mismatch mt-2';
+                matchText.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> Passwords do not match yet';
+            }
+        }
+
+        if (pwd1Input) {
+            pwd1Input.addEventListener('input', evaluatePassword);
+            pwd1Input.addEventListener('focus', evaluatePassword);
+            pwd1Input.addEventListener('keyup', evaluatePassword);
+        }
+        if (pwd2Input) {
+            pwd2Input.addEventListener('input', evaluateMatch);
+            pwd2Input.addEventListener('focus', evaluateMatch);
+            pwd2Input.addEventListener('keyup', evaluateMatch);
+        }
+        if (fullNameInput) {
+            fullNameInput.addEventListener('input', evaluatePassword);
+            fullNameInput.addEventListener('keyup', evaluatePassword);
+            fullNameInput.addEventListener('blur', evaluatePassword);
+        }
+        if (emailInput) {
+            emailInput.addEventListener('input', evaluatePassword);
+            emailInput.addEventListener('keyup', evaluatePassword);
+            emailInput.addEventListener('blur', evaluatePassword);
+        }
+
+        if (pwd1Input && pwd1Input.value) {
+            evaluatePassword();
+        }
+        if (pwd2Input && pwd2Input.value) {
+            evaluateMatch();
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. Performant Cursor Spotlight Tracking (Desktop Only, Throttled via rAF)
         // ---------------------------------------------------------------------
         const universe = document.getElementById('registerUniverse');
         const spotlight = document.getElementById('pointerSpotlight');
@@ -858,13 +1424,189 @@
         }
 
         // ---------------------------------------------------------------------
-        // 3. Form Submission Feedback (Subtle Loading State)
+        // Fast Live Username Uniqueness & Intelligent Suggestions Sync
+        // ---------------------------------------------------------------------
+        const usernameWrapper = document.getElementById('usernameInputWrapper');
+        const usernameStatusBadge = document.getElementById('usernameStatusBadge');
+        const feedbackBox = document.getElementById('usernameFeedbackBox');
+        const statusMsg = document.getElementById('usernameStatusMsg');
+        const suggestionsContainer = document.getElementById('usernameSuggestionsContainer');
+        const suggestionsChips = document.getElementById('usernameSuggestionsChips');
+        const serverError = document.getElementById('serverUsernameError');
+
+        let usernameDebounceTimer = null;
+        let currentAbortController = null;
+
+        function checkUsernameAvailability() {
+            if (!usernameInput) return;
+            const rawVal = usernameInput.value || '';
+            const val = rawVal.trim();
+
+            if (serverError) {
+                serverError.style.display = 'none';
+            }
+
+            if (!val) {
+                if (feedbackBox) feedbackBox.style.display = 'none';
+                if (usernameWrapper) usernameWrapper.classList.remove('is-taken', 'is-available');
+                if (usernameStatusBadge) usernameStatusBadge.style.display = 'none';
+                return;
+            }
+
+            if (val.length < 3) {
+                if (usernameWrapper) {
+                    usernameWrapper.classList.remove('is-available');
+                    usernameWrapper.classList.add('is-taken');
+                }
+                if (feedbackBox) {
+                    feedbackBox.style.display = 'block';
+                    feedbackBox.className = 'bms-username-feedback-box is-taken mt-2';
+                }
+                if (statusMsg) {
+                    statusMsg.className = 'bms-username-status-msg text-danger';
+                    statusMsg.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i> Username must be at least 3 characters.';
+                }
+                if (suggestionsContainer) suggestionsContainer.style.display = 'none';
+                if (usernameStatusBadge) {
+                    usernameStatusBadge.style.display = 'inline-flex';
+                    usernameStatusBadge.innerHTML = '<i class="fas fa-circle-exclamation text-danger"></i>';
+                }
+                return;
+            }
+
+            if (currentAbortController) {
+                currentAbortController.abort();
+            }
+            currentAbortController = new AbortController();
+
+            fetch(`{% url 'check_username' %}?username=${encodeURIComponent(val)}`, {
+                signal: currentAbortController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (usernameInput.value.trim().toLowerCase() !== (data.query || '').toLowerCase()) {
+                    return;
+                }
+
+                if (data.available) {
+                    if (usernameWrapper) {
+                        usernameWrapper.classList.remove('is-taken');
+                        usernameWrapper.classList.add('is-available');
+                    }
+                    if (feedbackBox) {
+                        feedbackBox.style.display = 'block';
+                        feedbackBox.className = 'bms-username-feedback-box is-available mt-2';
+                    }
+                    if (statusMsg) {
+                        statusMsg.className = 'bms-username-status-msg text-success';
+                        statusMsg.innerHTML = '<i class="fas fa-check-circle text-success me-1"></i> Username is available!';
+                    }
+                    if (suggestionsContainer) {
+                        suggestionsContainer.style.display = 'none';
+                    }
+                    if (usernameStatusBadge) {
+                        usernameStatusBadge.style.display = 'inline-flex';
+                        usernameStatusBadge.innerHTML = '<i class="fas fa-check-circle text-success"></i>';
+                    }
+                } else {
+                    if (usernameWrapper) {
+                        usernameWrapper.classList.remove('is-available');
+                        usernameWrapper.classList.add('is-taken');
+                    }
+                    if (feedbackBox) {
+                        feedbackBox.style.display = 'block';
+                        feedbackBox.className = 'bms-username-feedback-box is-taken mt-2';
+                    }
+                    if (statusMsg) {
+                        statusMsg.className = 'bms-username-status-msg text-danger';
+                        statusMsg.innerHTML = `<i class="fas fa-times-circle text-danger me-1"></i> ${data.message || 'Username is already taken, try a different one'}`;
+                    }
+                    if (usernameStatusBadge) {
+                        usernameStatusBadge.style.display = 'inline-flex';
+                        usernameStatusBadge.innerHTML = '<i class="fas fa-times-circle text-danger"></i>';
+                    }
+
+                    if (data.suggestions && data.suggestions.length > 0 && suggestionsChips) {
+                        suggestionsChips.innerHTML = '';
+                        data.suggestions.forEach(sug => {
+                            const chip = document.createElement('button');
+                            chip.type = 'button';
+                            chip.className = 'bms-suggestion-chip';
+                            chip.innerHTML = `<i class="fas fa-plus"></i> ${sug}`;
+                            chip.title = `Click to choose ${sug}`;
+                            chip.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                usernameInput.value = sug;
+                                checkUsernameAvailability();
+                                evaluatePassword();
+                                usernameInput.focus();
+                            });
+                            suggestionsChips.appendChild(chip);
+                        });
+                        if (suggestionsContainer) suggestionsContainer.style.display = 'block';
+                    } else if (suggestionsContainer) {
+                        suggestionsContainer.style.display = 'none';
+                    }
+                }
+            })
+            .catch(err => {
+                if (err.name !== 'AbortError') {
+                    console.error('Username check error:', err);
+                }
+            });
+        }
+
+        if (usernameInput) {
+            usernameInput.addEventListener('input', function() {
+                clearTimeout(usernameDebounceTimer);
+                usernameDebounceTimer = setTimeout(checkUsernameAvailability, 160);
+                evaluatePassword();
+            });
+            usernameInput.addEventListener('blur', function() {
+                checkUsernameAvailability();
+                evaluatePassword();
+            });
+            if (usernameInput.value.trim()) {
+                checkUsernameAvailability();
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. Form Submission Feedback (Subtle Loading State)
         // ---------------------------------------------------------------------
         const registerForm = document.getElementById('registerForm');
         const submitBtn = document.getElementById('registerSubmitBtn');
 
         if (registerForm && submitBtn) {
-            registerForm.addEventListener('submit', function() {
+            registerForm.addEventListener('submit', function(e) {
+                if (usernameWrapper && usernameWrapper.classList.contains('is-taken')) {
+                    e.preventDefault();
+                    if (usernameInput) usernameInput.focus();
+                    return;
+                }
+                const pwdVal = pwd1Input ? (pwd1Input.value || '') : '';
+                const simResult = checkPasswordSimilarity(pwdVal, {
+                    fullName: fullNameInput ? (fullNameInput.value || '').trim() : '',
+                    username: usernameInput ? (usernameInput.value || '').trim() : '',
+                    email: emailInput ? (emailInput.value || '').trim() : '',
+                });
+                if (simResult.isSimilar) {
+                    e.preventDefault();
+                    if (pwd1Input) pwd1Input.focus();
+                    if (pwdSimilarityWarning) {
+                        if (pwdSimilarityWarningText) {
+                            pwdSimilarityWarningText.textContent = simResult.reason;
+                        } else {
+                            pwdSimilarityWarning.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ' + simResult.reason;
+                        }
+                        pwdSimilarityWarning.style.display = 'flex';
+                    }
+                    updateRequirement(reqSimilarity, false, true);
+                    return;
+                }
                 if (registerForm.checkValidity()) {
                     submitBtn.disabled = true;
                     submitBtn.innerHTML = '<span>Creating account...</span> <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>';
@@ -873,7 +1615,7 @@
         }
 
         // ---------------------------------------------------------------------
-        // 4. Smooth Page Transition: Slide out to the right when navigating to Sign In
+        // 5. Smooth Page Transition: Slide out to the right when navigating to Sign In
         // ---------------------------------------------------------------------
         const signinLink = document.querySelector('.bms-signin-link');
         const splitContainer = document.querySelector('.bms-split-container');

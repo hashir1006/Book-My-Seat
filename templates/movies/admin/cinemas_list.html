@@ -1,0 +1,155 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Theatres & Venues Management — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Theatres{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="bms-page-hero-title">Cinema Venues & Theatres</h2>
+            <p class="text-muted small mb-0">Theatrical complexes, auditorium screens, layout studios, and active showtimes.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_theater_add' %}" class="bms-btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i> Add Theater Venue
+            </a>
+            <a href="{% url 'admin_screens' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-tv me-1"></i> Screen Manager
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bms-card p-3 mb-4">
+        <form method="GET" action="{% url 'admin_cinemas' %}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label text-muted small mb-1">Search Theatres</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm bms-input" placeholder="Search by cinema name, mall, or area...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small mb-1">City Filter</label>
+                <select name="city" class="form-select form-select-sm bms-input">
+                    <option value="">All Cities</option>
+                    {% for c in cities %}
+                    <option value="{{ c }}" {% if city_filter == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label text-muted small mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm bms-input">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="bms-btn-primary btn-sm py-1 px-3 w-100">Filter</button>
+                <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline btn-sm py-1 px-3">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Theatres Table -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th>Theatre / Cinema Venue</th>
+                    <th>Locality & City</th>
+                    <th>Screens & Layout</th>
+                    <th>Total Showings</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cinemas %}
+                <tr>
+                    <td class="fw-bold">
+                        <div class="d-flex align-items-center">
+                            <div class="bms-icon-box bg-dark border border-secondary rounded p-2 me-2 text-warning">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div>
+                                <span class="d-block">{{ c.name }}</span>
+                                {% if c.contact_phone %}
+                                <small class="text-muted"><i class="fas fa-phone-volume me-1"></i>{{ c.contact_phone }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bms-badge-neutral">{{ c.area|default:"Main Locality" }}</span>
+                        <div class="small text-muted mt-1">{{ c.city }}</div>
+                    </td>
+                    <td>
+                        <span class="badge bms-badge-amber"><i class="fas fa-tv me-1"></i>{{ c.screen_count }} Screen{{ c.screen_count|pluralize }}</span>
+                        <div class="small text-muted mt-1">{{ c.seat_count }} registered seats</div>
+                    </td>
+                    <td>
+                        <span class="fw-bold">{{ c.show_count }}</span>
+                        <span class="text-muted small">showings</span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{% url 'admin_theater_toggle_status' c.id %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if c.is_active %}
+                            <button type="submit" class="badge bms-badge-green border-0 cursor-pointer" title="Click to Deactivate">
+                                <i class="fas fa-circle-check me-1"></i>Active
+                            </button>
+                            {% else %}
+                            <button type="submit" class="badge bg-secondary border-0 cursor-pointer" title="Click to Activate">
+                                <i class="fas fa-circle-xmark me-1"></i>Inactive
+                            </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{% url 'admin_seat_studio' c.id %}" class="bms-btn-outline btn-sm py-1 px-2" title="Seat Layout Studio">
+                                <i class="fas fa-chair text-warning"></i> Studio
+                            </a>
+                            <a href="{% url 'admin_screens' %}?theater_id={{ c.id }}" class="bms-btn-outline btn-sm py-1 px-2" title="Screens">
+                                <i class="fas fa-tv text-info"></i>
+                            </a>
+                            <a href="{% url 'admin_theater_edit' c.id %}" class="bms-btn-outline btn-sm py-1 px-2" title="Edit Theater">
+                                <i class="fas fa-pen-to-square text-white"></i>
+                            </a>
+                            <a href="{% url 'admin_theater_delete' c.id %}" class="bms-btn-outline btn-sm py-1 px-2 text-danger" title="Delete Venue">
+                                <i class="fas fa-trash-can"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="fas fa-building fa-2x mb-2 text-secondary d-block"></i>
+                        No cinema venues match your search or filter.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center">
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ search_q }}&city={{ city_filter }}&status={{ status_filter }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            <button class="btn btn-warning active">{{ page_obj.number }}</button>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ search_q }}&city={{ city_filter }}&status={{ status_filter }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

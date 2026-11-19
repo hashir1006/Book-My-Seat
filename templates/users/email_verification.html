@@ -1,0 +1,717 @@
+{% extends "users/basic.html" %}
+
+{% block title %}Verify Email — BookMySeat Cinematic Experience{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --bms-bg-base: #080B13;
+        --bms-bg-surface: #101522;
+        --bms-bg-card: rgba(14, 18, 30, 0.82);
+        --bms-red-primary: #FF244F;
+        --bms-red-hover: #E1133D;
+        --bms-red-glow: rgba(255, 36, 79, 0.35);
+        --bms-magenta-glow: rgba(168, 85, 247, 0.22);
+        --bms-text-main: #F8FAFC;
+        --bms-text-muted: #94A3B8;
+        --bms-border-glass: rgba(255, 255, 255, 0.12);
+        --bms-border-active: rgba(255, 36, 79, 0.55);
+        --bms-input-bg: rgba(10, 14, 24, 0.9);
+    }
+
+    body {
+        background-color: var(--bms-bg-base) !important;
+        color: var(--bms-text-main);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    .bms-verify-header {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 2rem;
+        background: rgba(8, 11, 19, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bms-brand-logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+    }
+    .bms-brand-icon-box {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1rem;
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+    .bms-nav-link {
+        color: var(--bms-text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    .bms-nav-link:hover {
+        color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.08);
+        text-decoration: none;
+    }
+
+    .bms-verify-universe {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1.5rem;
+        background-color: var(--bms-bg-base);
+    }
+
+    .bms-verify-ambient-glow {
+        position: absolute;
+        top: 20%;
+        left: 50%;
+        transform: translate(-50%, -20%);
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, var(--bms-red-glow) 0%, rgba(168, 85, 247, 0.08) 45%, transparent 70%);
+        filter: blur(80px);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .bms-verify-card {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 500px;
+        background: var(--bms-bg-card);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--bms-border-glass);
+        border-radius: 20px;
+        padding: 2.5rem 2.25rem;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        text-align: center;
+    }
+
+    .bms-icon-shield {
+        width: 64px;
+        height: 64px;
+        background: rgba(255, 36, 79, 0.12);
+        border: 1px solid rgba(255, 36, 79, 0.3);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--bms-red-primary);
+        font-size: 1.75rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 0 24px var(--bms-red-glow);
+    }
+
+    .bms-verify-title {
+        color: #FFFFFF;
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.5rem;
+    }
+
+    .bms-verify-sub {
+        color: var(--bms-text-muted);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        margin-bottom: 2rem;
+    }
+
+    .bms-masked-email {
+        color: #FFFFFF;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        word-break: break-all;
+    }
+
+    /* 6-Digit OTP Input Grid */
+    .bms-otp-grid {
+        display: flex;
+        gap: 0.6rem;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .bms-otp-box {
+        width: 54px;
+        height: 64px;
+        font-size: 1.65rem;
+        font-weight: 800;
+        font-family: 'JetBrains Mono', monospace;
+        text-align: center;
+        color: #FFFFFF;
+        background: var(--bms-input-bg);
+        border: 1.5px solid var(--bms-border-glass);
+        border-radius: 12px;
+        transition: all 0.2s ease;
+        outline: none;
+    }
+
+    .bms-otp-box:focus {
+        border-color: var(--bms-red-primary);
+        box-shadow: 0 0 0 4px var(--bms-red-glow);
+        transform: translateY(-2px);
+    }
+
+    .bms-btn-verify {
+        width: 100%;
+        padding: 0.875rem;
+        background: linear-gradient(135deg, var(--bms-red-primary), #D91038);
+        border: none;
+        border-radius: 12px;
+        color: #FFFFFF;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 16px var(--bms-red-glow);
+        margin-bottom: 1.5rem;
+    }
+
+    .bms-btn-verify:hover {
+        background: linear-gradient(135deg, #FF3D63, #E1133D);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(255, 36, 79, 0.45);
+    }
+
+    .bms-btn-resend {
+        background: none;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--bms-text-muted);
+        padding: 0.5rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bms-btn-resend:not(:disabled):hover {
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .bms-btn-resend:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .bms-timer-badge {
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--bms-red-primary);
+        font-weight: 700;
+    }
+
+    .bms-alert-box {
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        margin-bottom: 1.25rem;
+        text-align: left;
+    }
+    .bms-alert-danger {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #FCA5A5;
+    }
+    .bms-alert-success {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        color: #86EFAC;
+    }
+
+    @media (max-width: 480px) {
+        .bms-otp-grid {
+            gap: 0.35rem;
+        }
+        .bms-otp-box {
+            width: 42px;
+            height: 54px;
+            font-size: 1.35rem;
+        }
+        .bms-verify-card {
+            padding: 2rem 1.25rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header Navigation -->
+<header class="bms-verify-header">
+    <a href="/" class="bms-brand-logo">
+        <div class="bms-brand-icon-box">
+            <i class="fas fa-ticket-alt"></i>
+        </div>
+        <span>BookMy<span style="color: var(--bms-red-primary);">Seat</span></span>
+    </a>
+    {% if request.user.is_authenticated %}
+    <a href="{% url 'profile' %}" class="bms-nav-link">
+        <i class="fas fa-user me-1"></i> Profile
+    </a>
+    {% else %}
+    <a href="{% url 'login' %}" class="bms-nav-link">
+        <i class="fas fa-sign-in-alt me-1"></i> Sign In
+    </a>
+    {% endif %}
+</header>
+
+<main class="bms-verify-universe">
+    <div class="bms-verify-ambient-glow"></div>
+
+    <div class="bms-verify-card">
+        <div class="bms-icon-shield">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+
+        <h1 class="bms-verify-title">Verify Your Email</h1>
+        <p class="bms-verify-sub">
+            We've sent a 6-digit verification code to<br>
+            <span class="bms-masked-email" id="maskedEmailDisplay">{{ target_user.email|default:masked_email }}</span>
+            <button type="button" id="btnToggleEditEmail" class="btn btn-sm btn-link text-warning p-0 ms-2" style="font-size: 0.8rem; text-decoration: none;" title="Fix typo or update email">
+                <i class="fas fa-pen fa-xs"></i> Edit
+            </button>
+        </p>
+
+        <!-- Inline Email Correction Drawer -->
+        <div id="editEmailDrawer" style="display: none; background: rgba(14, 20, 36, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; text-align: left;">
+            <label for="newEmailInput" class="form-label d-block mb-1" style="font-size: 0.8rem; color: #94A3B8;">
+                <i class="fas fa-envelope me-1"></i> Correct your email address:
+            </label>
+            <div class="input-group">
+                <input type="email" id="newEmailInput" class="form-control" placeholder="name@example.com" style="background: rgba(10, 14, 24, 0.9); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); font-size: 0.875rem;">
+                <button type="button" id="btnSaveNewEmail" class="btn" style="background: var(--bms-red-primary); color: #fff; font-size: 0.85rem; font-weight: 700;">
+                    Update &amp; Send
+                </button>
+            </div>
+            <div id="editEmailError" class="text-danger mt-1" style="font-size: 0.78rem; display: none;"></div>
+        </div>
+
+        <!-- Message Alerts -->
+        <div id="alertContainer">
+            {% if error_message %}
+                <div class="bms-alert-box bms-alert-danger">
+                    <i class="fas fa-exclamation-circle me-1"></i> {{ error_message }}
+                </div>
+            {% endif %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="bms-alert-box {% if message.tags == 'error' %}bms-alert-danger{% else %}bms-alert-success{% endif %}">
+                        <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} me-1"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <form id="otpForm" method="POST" action="{% url 'email_verification' %}">
+            {% csrf_token %}
+            <input type="hidden" name="otp" id="otpValue" value="">
+
+            <!-- 6-digit OTP Input Grid -->
+            <div class="bms-otp-grid">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit1" data-index="1" autocomplete="one-time-code" autofocus required>
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit2" data-index="2" required>
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit3" data-index="3" required>
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit4" data-index="4" required>
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit5" data-index="5" required>
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="bms-otp-box" id="digit6" data-index="6" required>
+            </div>
+
+            <button type="submit" id="btnSubmitOtp" class="bms-btn-verify">
+                <i class="fas fa-check-circle me-1"></i> Verify &amp; Proceed
+            </button>
+        </form>
+
+        <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 1.5rem; margin-top: 0.5rem;">
+            <p style="font-size: 0.875rem; color: var(--bms-text-muted); margin-bottom: 0.75rem;">
+                Didn't receive the email? Check your spam folder or request a new code:
+            </p>
+            <button id="btnResendOtp" class="bms-btn-resend" {% if cooldown_remaining > 0 %}disabled{% endif %}>
+                <span id="resendText">
+                    {% if cooldown_remaining > 0 %}
+                        Resend Code in <span class="bms-timer-badge" id="cooldownCounter">{{ cooldown_remaining }}</span>s
+                    {% else %}
+                        <i class="fas fa-redo-alt me-1"></i> Resend Verification Code
+                    {% endif %}
+                </span>
+            </button>
+
+            <div style="margin-top: 1.75rem; font-size: 0.85rem;">
+                <a href="{% url 'register' %}" style="color: var(--bms-text-muted); text-decoration: none;" class="me-3">
+                    <i class="fas fa-user-edit me-1"></i> Change Email
+                </a>
+                <span style="color: rgba(255, 255, 255, 0.2);">|</span>
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'profile' %}" style="color: var(--bms-text-muted); text-decoration: none;" class="ms-3">
+                    <i class="fas fa-arrow-left me-1"></i> Return to Profile
+                </a>
+                {% else %}
+                <a href="{% url 'login' %}" style="color: var(--bms-text-muted); text-decoration: none;" class="ms-3">
+                    <i class="fas fa-arrow-left me-1"></i> Return to Sign In
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const boxes = Array.from(document.querySelectorAll('.bms-otp-box'));
+        const hiddenOtp = document.getElementById('otpValue');
+        const otpForm = document.getElementById('otpForm');
+        const btnSubmitOtp = document.getElementById('btnSubmitOtp');
+        const btnResend = document.getElementById('btnResendOtp');
+        const resendText = document.getElementById('resendText');
+        const alertContainer = document.getElementById('alertContainer');
+
+        let cooldown = parseInt("{{ cooldown_remaining|default:'0' }}", 10) || 0;
+        let cooldownTimer = null;
+        let isSubmitting = false;
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function updateHiddenOtp() {
+            const code = boxes.map(b => b.value.trim()).join('');
+            hiddenOtp.value = code;
+            return code;
+        }
+
+        async function submitVerificationCode() {
+            if (isSubmitting) return;
+            const code = updateHiddenOtp();
+            if (code.length !== 6) {
+                alertContainer.innerHTML = `
+                    <div class="bms-alert-box bms-alert-danger">
+                        <i class="fas fa-exclamation-circle me-1"></i> Please enter all 6 digits of the verification code.
+                    </div>
+                `;
+                const firstEmpty = boxes.find(b => !b.value);
+                if (firstEmpty) firstEmpty.focus();
+                return;
+            }
+
+            isSubmitting = true;
+            const originalBtnHtml = btnSubmitOtp.innerHTML;
+            btnSubmitOtp.disabled = true;
+            btnSubmitOtp.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Verifying...';
+
+            const liveCsrf = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
+            const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (csrfInput && liveCsrf) {
+                csrfInput.value = liveCsrf;
+            }
+
+            try {
+                const resp = await fetch("{% url 'verify_email_otp' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': liveCsrf
+                    },
+                    body: JSON.stringify({ otp: code })
+                });
+
+                const data = await resp.json();
+                if (data.success) {
+                    btnSubmitOtp.innerHTML = '<i class="fas fa-check-circle me-1"></i> Verified! Redirecting...';
+                    alertContainer.innerHTML = `
+                        <div class="bms-alert-box bms-alert-success">
+                            <i class="fas fa-check-circle me-1"></i> ${data.message || 'Email verified successfully!'}
+                        </div>
+                    `;
+                    const destination = data.redirect_url || '/';
+                    setTimeout(() => {
+                        window.location.href = destination;
+                    }, 400);
+                } else {
+                    btnSubmitOtp.disabled = false;
+                    btnSubmitOtp.innerHTML = originalBtnHtml;
+                    isSubmitting = false;
+                    alertContainer.innerHTML = `
+                        <div class="bms-alert-box bms-alert-danger">
+                            <i class="fas fa-exclamation-circle me-1"></i> ${data.error || 'Invalid verification code.'}
+                        </div>
+                    `;
+                    boxes.forEach(b => b.value = '');
+                    hiddenOtp.value = '';
+                    if (boxes[0]) boxes[0].focus();
+                }
+            } catch (err) {
+                console.warn('AJAX verification error:', err);
+                btnSubmitOtp.disabled = false;
+                btnSubmitOtp.innerHTML = originalBtnHtml;
+                isSubmitting = false;
+                alertContainer.innerHTML = `
+                    <div class="bms-alert-box bms-alert-danger">
+                        <i class="fas fa-exclamation-circle me-1"></i> Network error or verification request failed. Please try again.
+                    </div>
+                `;
+            }
+        }
+
+        boxes.forEach((box, idx) => {
+            box.addEventListener('input', (e) => {
+                const val = e.target.value.replace(/[^0-9]/g, '');
+                e.target.value = val ? val[val.length - 1] : '';
+                updateHiddenOtp();
+
+                if (val && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                    boxes[idx + 1].select();
+                }
+
+                // If all 6 digits entered, auto-submit
+                if (updateHiddenOtp().length === 6) {
+                    submitVerificationCode();
+                }
+            });
+
+            box.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !box.value && idx > 0) {
+                    boxes[idx - 1].focus();
+                    boxes[idx - 1].select();
+                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                    boxes[idx - 1].focus();
+                } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+            });
+
+            box.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pastedData = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
+                if (pastedData) {
+                    const chars = pastedData.slice(0, 6).split('');
+                    chars.forEach((c, i) => {
+                        if (boxes[i]) {
+                            boxes[i].value = c;
+                        }
+                    });
+                    const filledLen = chars.length;
+                    if (filledLen < 6 && boxes[filledLen]) {
+                        boxes[filledLen].focus();
+                    } else if (boxes[5]) {
+                        boxes[5].focus();
+                    }
+                    updateHiddenOtp();
+                    if (chars.length === 6) {
+                        submitVerificationCode();
+                    }
+                }
+            });
+        });
+
+        // 60-second cooldown timer
+        function startCooldownTicker() {
+            if (cooldown <= 0) {
+                btnResend.disabled = false;
+                resendText.innerHTML = '<i class="fas fa-redo-alt me-1"></i> Resend Verification Code';
+                return;
+            }
+
+            btnResend.disabled = true;
+            resendText.innerHTML = `Resend Code in <span class="bms-timer-badge" id="cooldownCounter">${cooldown}</span>s`;
+
+            if (cooldownTimer) clearInterval(cooldownTimer);
+            cooldownTimer = setInterval(() => {
+                cooldown -= 1;
+                const counter = document.getElementById('cooldownCounter');
+                if (counter) counter.textContent = cooldown;
+
+                if (cooldown <= 0) {
+                    clearInterval(cooldownTimer);
+                    btnResend.disabled = false;
+                    resendText.innerHTML = '<i class="fas fa-redo-alt me-1"></i> Resend Verification Code';
+                }
+            }, 1000);
+        }
+
+        if (cooldown > 0) {
+            startCooldownTicker();
+        }
+
+        // Resend Button Click Handler
+        btnResend.addEventListener('click', async () => {
+            if (btnResend.disabled) return;
+
+            btnResend.disabled = true;
+            resendText.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Sending...';
+
+            try {
+                const csrfToken = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
+                const resp = await fetch("{% url 'send_email_otp' %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await resp.json();
+                if (data.success) {
+                    alertContainer.innerHTML = `
+                        <div class="bms-alert-box bms-alert-success">
+                            <i class="fas fa-check-circle me-1"></i> ${data.message}
+                        </div>
+                    `;
+                    cooldown = data.cooldown_remaining || 60;
+                    startCooldownTicker();
+                } else {
+                    alertContainer.innerHTML = `
+                        <div class="bms-alert-box bms-alert-danger">
+                            <i class="fas fa-exclamation-circle me-1"></i> ${data.error || 'Failed to resend code.'}
+                        </div>
+                    `;
+                    if (data.cooldown_remaining) {
+                        cooldown = data.cooldown_remaining;
+                        startCooldownTicker();
+                    } else {
+                        btnResend.disabled = false;
+                        resendText.innerHTML = '<i class="fas fa-redo-alt me-1"></i> Resend Verification Code';
+                    }
+                }
+            } catch (err) {
+                alertContainer.innerHTML = `
+                    <div class="bms-alert-box bms-alert-danger">
+                        <i class="fas fa-exclamation-circle me-1"></i> Network error. Please try again.
+                    </div>
+                `;
+                btnResend.disabled = false;
+                resendText.innerHTML = '<i class="fas fa-redo-alt me-1"></i> Resend Verification Code';
+            }
+        });
+
+        // Form Submit
+        otpForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitVerificationCode();
+        });
+
+        // Inline Email Correction Drawer Handler
+        const btnToggleEditEmail = document.getElementById('btnToggleEditEmail');
+        const editEmailDrawer = document.getElementById('editEmailDrawer');
+        const btnSaveNewEmail = document.getElementById('btnSaveNewEmail');
+        const newEmailInput = document.getElementById('newEmailInput');
+        const editEmailError = document.getElementById('editEmailError');
+        const maskedEmailDisplay = document.getElementById('maskedEmailDisplay');
+
+        if (btnToggleEditEmail && editEmailDrawer && btnSaveNewEmail && newEmailInput) {
+            btnToggleEditEmail.addEventListener('click', () => {
+                const isOpen = editEmailDrawer.style.display !== 'none';
+                editEmailDrawer.style.display = isOpen ? 'none' : 'block';
+                if (!isOpen) {
+                    newEmailInput.focus();
+                    if (editEmailError) editEmailError.style.display = 'none';
+                }
+            });
+
+            btnSaveNewEmail.addEventListener('click', async () => {
+                const newEmail = newEmailInput.value.trim();
+                if (!newEmail || !newEmail.includes('@') || !newEmail.includes('.')) {
+                    if (editEmailError) {
+                        editEmailError.textContent = 'Please enter a valid email address.';
+                        editEmailError.style.display = 'block';
+                    }
+                    return;
+                }
+
+                btnSaveNewEmail.disabled = true;
+                const originalText = btnSaveNewEmail.innerHTML;
+                btnSaveNewEmail.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+                if (editEmailError) editEmailError.style.display = 'none';
+
+                try {
+                    const csrfToken = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
+                    const resp = await fetch("{% url 'update_verification_email' %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ new_email: newEmail })
+                    });
+
+                    const data = await resp.json();
+                    if (data.success) {
+                        if (maskedEmailDisplay) maskedEmailDisplay.textContent = data.user_email || data.masked_email || newEmail;
+                        editEmailDrawer.style.display = 'none';
+                        newEmailInput.value = '';
+                        alertContainer.innerHTML = `
+                            <div class="bms-alert-box bms-alert-success">
+                                <i class="fas fa-check-circle me-1"></i> ${data.message}
+                            </div>
+                        `;
+                        cooldown = data.cooldown_remaining || 60;
+                        startCooldownTicker();
+                    } else {
+                        if (editEmailError) {
+                            editEmailError.textContent = data.error || 'Failed to update email.';
+                            editEmailError.style.display = 'block';
+                        }
+                    }
+                } catch (err) {
+                    if (editEmailError) {
+                        editEmailError.textContent = 'Network error while updating email. Please try again.';
+                        editEmailError.style.display = 'block';
+                    }
+                } finally {
+                    btnSaveNewEmail.disabled = false;
+                    btnSaveNewEmail.innerHTML = originalText;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

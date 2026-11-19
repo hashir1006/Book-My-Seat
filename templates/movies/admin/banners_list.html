@@ -1,0 +1,158 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Homepage Promotional Banners — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Homepage Banners{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Homepage Promotional Banners</h2>
+            <p class="text-muted small mb-0">Control hero carousel features, display duration timings, and priority ordering.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_banner_settings' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-sliders me-1"></i> Carousel Settings
+            </a>
+            <a href="{% url 'home' %}" class="bms-btn-primary btn-sm" target="_blank">
+                <i class="fas fa-eye me-1"></i> View Live Homepage ↗
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Promotional Carousel Movies -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <div class="p-3" style="border-bottom: 1px solid var(--bms-glass-border); d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">
+                <i class="fas fa-bullhorn text-warning me-2"></i>Active Promotional Movies In Carousel ({{ promotional_movies|length }})
+            </h5>
+            <span class="badge bms-badge-amber">Live on Public Homepage</span>
+        </div>
+
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">Image</th>
+                    <th>Movie Title</th>
+                    <th>Display Duration</th>
+                    <th>Priority (Order)</th>
+                    <th>Promotional Tagline</th>
+                    <th>Schedule Window</th>
+                    <th>Carousel State</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in promotional_movies %}
+                <tr>
+                    <td>
+                        {% if m.banner_image %}
+                        <img src="{{ m.banner_image.url }}" alt="{{ m.name }}" style="width: 70px; height: 42px; object-fit: cover; border-radius: 4px;">
+                        {% elif m.image %}
+                        <img src="{{ m.image.url }}" alt="{{ m.name }}" style="width: 70px; height: 42px; object-fit: cover; border-radius: 4px;">
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-bold mb-0">{{ m.name }}</div>
+                        <small class="text-muted">{{ m.banner_title|default:m.name }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bms-badge-neutral font-monospace font-weight-bold">
+                            <i class="far fa-clock me-1 text-warning"></i>{{ m.banner_duration_seconds }} seconds
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bms-badge-amber font-weight-bold">Rank #{{ m.banner_priority }}</span>
+                    </td>
+                    <td class="text-muted small text-truncate" style="max-width: 240px;">
+                        {{ m.banner_subtitle|default:m.synopsis|default:"No promo tagline" }}
+                    </td>
+                    <td class="text-muted small">
+                        {% if m.banner_start_time or m.banner_end_time %}
+                        {{ m.banner_start_time|date:"d M" }} - {{ m.banner_end_time|date:"d M" }}
+                        {% else %}
+                        <span class="text-dim">Always Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{% url 'admin_banners' %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="movie_id" value="{{ m.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Turn OFF from Carousel">
+                                <i class="fas fa-toggle-on text-success me-1"></i> ON
+                            </button>
+                        </form>
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'admin_movie_edit' m.id %}#step-6" class="bms-btn-outline btn-sm py-1 px-2" title="Edit Banner Settings">
+                            <i class="fas fa-pen-to-square"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted">
+                        <i class="fas fa-bullhorn fa-2x mb-2 text-secondary d-block"></i>
+                        No promotional banners enabled. Public homepage will fall back to dynamic watched-genre recommendations.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Available Movies To Add To Banner Carousel -->
+    <div class="bms-card p-0 overflow-hidden">
+        <div class="p-3" style="border-bottom: 1px solid var(--bms-glass-border);">
+            <h5 class="fw-bold mb-0">
+                <i class="fas fa-plus text-warning me-2"></i>Eligible Movies To Promote ({{ other_eligible_movies|length }})
+            </h5>
+            <small class="text-muted">Click 'Turn ON' to instantly feature any of these published titles on the homepage carousel.</small>
+        </div>
+
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">Poster</th>
+                    <th>Movie Title</th>
+                    <th>Release Date</th>
+                    <th>Genres</th>
+                    <th>Rating</th>
+                    <th class="text-end">Promote</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in other_eligible_movies %}
+                <tr>
+                    <td>
+                        {% if m.image %}
+                        <img src="{{ m.image.url }}" alt="{{ m.name }}" style="width: 36px; height: 50px; object-fit: cover; border-radius: 4px;">
+                        {% endif %}
+                    </td>
+                    <td class="fw-bold">{{ m.name }}</td>
+                    <td class="text-muted small">{{ m.release_date|default:"TBD" }}</td>
+                    <td>
+                        {% for g in m.genres.all %}<span class="badge bms-badge-neutral me-1" style="font-size: 0.65rem;">{{ g.name }}</span>{% endfor %}
+                    </td>
+                    <td><span class="text-warning small font-weight-bold"><i class="fas fa-star me-1"></i>{{ m.average_rating }}</span></td>
+                    <td class="text-end">
+                        <form method="POST" action="{% url 'admin_banners' %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="movie_id" value="{{ m.id }}">
+                            <button type="submit" class="bms-btn-primary btn-sm py-1 px-3">
+                                <i class="fas fa-toggle-off me-1"></i> Turn ON
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">All published movies are already featured!</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

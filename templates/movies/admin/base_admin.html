@@ -1,0 +1,2012 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BookMySeat Cinema Command Center{% endblock %}</title>
+
+    <!-- Pre-render theme initialization to prevent FOUC -->
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem('bms_admin_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================================================
+           COLOR PALETTES & HIGH-CONTRAST TOKENS
+           ========================================================================== */
+        :root, [data-theme="dark"] {
+            --bs-body-color: #FFFFFF !important;
+            --bs-body-bg: #080B11 !important;
+            --bs-secondary-color: #94A3B8 !important;
+            --bs-tertiary-color: #CBD5E1 !important;
+            --bs-heading-color: #FFFFFF !important;
+            --bs-emphasis-color: #FFFFFF !important;
+            --bs-border-color: rgba(255, 255, 255, 0.12) !important;
+
+            --bms-bg-base: #080B11;
+            --bms-bg-canvas: #0D111A;
+            --bms-bg-surface: rgba(18, 24, 38, 0.88);
+            --bms-glass-surface: rgba(18, 24, 38, 0.88);
+            --bms-glass-surface-elevated: rgba(26, 35, 54, 0.96);
+            --bms-glass-input: rgba(15, 22, 36, 0.90);
+            --bms-glass-border: rgba(255, 255, 255, 0.13);
+            --bms-glass-border-hover: rgba(196, 154, 82, 0.65);
+            --bms-glass-specular: rgba(255, 255, 255, 0.18);
+
+            --bms-amber: #C49A52;
+            --bms-amber-hover: #956B2E;
+            --bms-amber-glow: rgba(196, 154, 82, 0.35);
+            --bms-amber-subtle: rgba(196, 154, 82, 0.18);
+            --bms-gold: #C49A52;
+            --bms-crimson: #EF4444;
+            --bms-crimson-hover: #DC2626;
+
+            --bms-text-main: #FFFFFF;
+            --bms-text-secondary: #E2E8F0;
+            --bms-text-muted: #94A3B8;
+            --bms-text-dim: #94A3B8;
+            --bms-text-inverse: #0F172A;
+
+            --bms-sidebar-bg: rgba(23, 20, 18, 0.96);
+            --bms-topbar-bg: transparent;
+            --bms-table-row-hover: rgba(196, 154, 82, 0.08);
+            --bms-table-stripe: rgba(255, 255, 255, 0.03);
+
+            --cursor-spotlight-color: rgba(196, 154, 82, 0.09);
+            --cursor-tracking-shadow-color: rgba(0, 0, 0, 0.75);
+
+            --bms-badge-green-bg: rgba(16, 185, 129, 0.22);
+            --bms-badge-green-text: #34D399;
+            --bms-badge-green-border: rgba(16, 185, 129, 0.45);
+
+            --bms-badge-amber-bg: rgba(196, 154, 82, 0.22);
+            --bms-badge-amber-text: #C49A52;
+            --bms-badge-amber-border: rgba(196, 154, 82, 0.45);
+
+            --bms-badge-neutral-bg: rgba(148, 163, 184, 0.20);
+            --bms-badge-neutral-text: #E2E8F0;
+            --bms-badge-neutral-border: rgba(148, 163, 184, 0.35);
+
+            --bms-badge-crimson-bg: rgba(239, 68, 68, 0.22);
+            --bms-badge-crimson-text: #F87171;
+            --bms-badge-crimson-border: rgba(239, 68, 68, 0.45);
+
+            --sidebar-width: 275px;
+        }
+
+        [data-theme="light"] {
+            --bs-body-color: #172033 !important;
+            --bs-body-bg: #F5F1EC !important;
+            --bs-secondary-color: #647080 !important;
+            --bs-tertiary-color: #475569 !important;
+            --bs-heading-color: #172033 !important;
+            --bs-emphasis-color: #172033 !important;
+            --bs-border-color: rgba(215, 208, 198, 0.75) !important;
+
+            --bms-bg-base: #F5F1EC;
+            --bms-bg-canvas: #EFEAE4;
+            --bms-bg-surface: rgba(255, 255, 255, 0.65);
+            --bms-glass-surface: rgba(255, 255, 255, 0.65);
+            --bms-glass-surface-elevated: rgba(255, 255, 255, 0.92);
+            --bms-glass-input: rgba(255, 255, 255, 0.70);
+            --bms-glass-border: rgba(255, 255, 255, 0.85);
+            --bms-glass-border-hover: rgba(196, 154, 82, 0.65);
+            --bms-glass-specular: rgba(255, 255, 255, 0.95);
+
+            --bms-amber: #C49A52;
+            --bms-amber-hover: #956B2E;
+            --bms-amber-glow: rgba(196, 154, 82, 0.25);
+            --bms-amber-subtle: rgba(196, 154, 82, 0.15);
+            --bms-gold: #C49A52;
+            --bms-crimson: #DC2626;
+            --bms-crimson-hover: #B91C1C;
+
+            --bms-text-main: #172033;
+            --bms-text-secondary: #647080;
+            --bms-text-muted: #647080;
+            --bms-text-dim: #8A96A6;
+            --bms-text-inverse: #FFFFFF;
+
+            --bms-sidebar-bg: rgba(23, 20, 18, 0.96);
+            --bms-topbar-bg: transparent;
+            --bms-table-row-hover: rgba(196, 154, 82, 0.06);
+            --bms-table-stripe: rgba(0, 0, 0, 0.02);
+
+            --cursor-spotlight-color: rgba(196, 154, 82, 0.06);
+            --cursor-tracking-shadow-color: rgba(70, 55, 35, 0.08);
+
+            --bms-badge-green-bg: rgba(16, 185, 129, 0.15);
+            --bms-badge-green-text: #065F46;
+            --bms-badge-green-border: rgba(16, 185, 129, 0.35);
+
+            --bms-badge-amber-bg: rgba(196, 154, 82, 0.16);
+            --bms-badge-amber-text: #956B2E;
+            --bms-badge-amber-border: rgba(196, 154, 82, 0.40);
+
+            --bms-badge-neutral-bg: rgba(100, 116, 139, 0.12);
+            --bms-badge-neutral-text: #334155;
+            --bms-badge-neutral-border: rgba(100, 116, 139, 0.25);
+
+            --bms-badge-crimson-bg: rgba(239, 68, 68, 0.14);
+            --bms-badge-crimson-text: #B91C1C;
+            --bms-badge-crimson-border: rgba(239, 68, 68, 0.35);
+
+            --sidebar-width: 275px;
+        }
+
+        /* ==========================================================================
+           GLOBAL FOUNDATION & STRICT NO STATIC DROP SHADOWS
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        color 0.2s ease;
+        }
+
+        * {
+            box-shadow: none !important;
+        }
+
+        body {
+            background-color: var(--bms-bg-base);
+            color: var(--bms-text-main);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Ambient cinematic background glow matching the reference image */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; height: 440px;
+            background: 
+                radial-gradient(circle at 50% -15%, rgba(196, 154, 82, 0.16) 0%, transparent 60%),
+                radial-gradient(circle at 62% 10%, rgba(255, 255, 255, 0.65) 0%, transparent 48%),
+                radial-gradient(circle at 38% 5%, rgba(230, 215, 195, 0.35) 0%, transparent 52%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ==========================================================================
+           CRITICAL CONTRAST & TYPOGRAPHY
+           ========================================================================== */
+        h1, h2, h3, h4, h5, h6,
+        .h1, .h2, .h3, .h4, .h5, .h6 {
+            color: var(--bms-text-main) !important;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        p, span, label, li, small {
+            color: inherit;
+        }
+
+        /* High-contrast muted & secondary texts */
+        .text-muted,
+        [data-theme="dark"] .text-muted,
+        .bms-card .text-muted,
+        .modal .text-muted,
+        .table .text-muted,
+        .admin-sidebar .text-muted {
+            color: var(--bms-text-muted) !important;
+            opacity: 1 !important;
+        }
+
+        [data-theme="light"] .text-muted,
+        [data-theme="light"] .bms-card .text-muted,
+        [data-theme="light"] .modal .text-muted {
+            color: var(--bms-text-muted) !important;
+            opacity: 1 !important;
+        }
+
+        .text-secondary,
+        [data-theme="dark"] .text-secondary {
+            color: var(--bms-text-secondary) !important;
+            opacity: 1 !important;
+        }
+
+        [data-theme="light"] .text-secondary {
+            color: var(--bms-text-secondary) !important;
+            opacity: 1 !important;
+        }
+
+        /* Light mode text-white overrides */
+        [data-theme="light"] .text-white,
+        [data-theme="light"] .text-light,
+        [data-theme="light"] .font-weight-bold.text-white,
+        [data-theme="light"] .fw-bold.text-white {
+            color: var(--bms-text-main) !important;
+        }
+
+        .form-label {
+            color: var(--bms-text-main) !important;
+            font-weight: 700 !important;
+        }
+
+        [data-theme="light"] .form-label.text-white {
+            color: var(--bms-text-main) !important;
+        }
+
+        /* ==========================================================================
+           INTERACTIVE CURSOR TRACKING SPOTLIGHT (ONLY SHADOW / GLOW EFFECT)
+           ========================================================================== */
+        #bms-cursor-spotlight {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 520px;
+            height: 520px;
+            margin-top: -260px;
+            margin-left: -260px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--cursor-spotlight-color) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            transform: translate3d(-9999px, -9999px, 0);
+            will-change: transform;
+        }
+
+        [data-theme="light"] #bms-cursor-spotlight {
+            mix-blend-mode: multiply;
+        }
+
+        /* ==========================================================================
+           CURSOR TRACKING SHADOW FOR GLASS CARDS & PANELS
+           ========================================================================== */
+        .bms-card, .glass-card, .admin-card, .card {
+            background: var(--bms-glass-surface) !important;
+            backdrop-filter: blur(18px) saturate(180%);
+            -webkit-backdrop-filter: blur(18px) saturate(180%);
+            border: 1px solid var(--bms-glass-border) !important;
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+            transform: translateZ(0);
+            will-change: box-shadow, transform;
+            transition: border-color 0.25s ease, background 0.25s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .bms-card:hover, .glass-card:hover {
+            border-color: var(--bms-glass-border-hover) !important;
+            box-shadow: 
+                var(--card-shadow-x, 0px) 
+                var(--card-shadow-y, 8px) 
+                28px 
+                var(--cursor-tracking-shadow-color) !important;
+        }
+
+        .bms-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--bms-glass-specular), transparent);
+            pointer-events: none;
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+        }
+
+        /* ==========================================================================
+           SIDEBAR & TOPBAR
+           ========================================================================== */
+        .admin-sidebar {
+            width: var(--sidebar-width);
+            background: var(--bms-sidebar-bg) !important;
+            backdrop-filter: blur(24px) saturate(190%);
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 14px;
+            bottom: 14px;
+            left: 14px;
+            z-index: 1040;
+            overflow-y: auto;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22) !important;
+            transition: transform 0.25s ease-in-out;
+        }
+
+        .admin-brand {
+            padding: 1.35rem 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            text-decoration: none !important;
+        }
+
+        .admin-brand-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #C49A52, #956B2E);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-size: 1.15rem;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(196, 154, 82, 0.35);
+        }
+
+        .admin-brand-title {
+            color: #FFFFFF !important;
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .admin-brand-subtitle {
+            font-size: 0.68rem;
+            color: #C49A52 !important;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .admin-nav {
+            padding: 1.25rem 0.85rem;
+            flex: 1;
+        }
+
+        .nav-category {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #8E8275 !important;
+            opacity: 0.9;
+            padding: 0.85rem 0.85rem 0.35rem 0.85rem;
+            margin-top: 0.4rem;
+        }
+
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.62rem 0.95rem;
+            color: #C7BEB5 !important;
+            text-decoration: none !important;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border-radius: 12px;
+            margin-bottom: 0.25rem;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-link-custom:hover {
+            color: #FFFFFF !important;
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: translateX(3px);
+        }
+
+        .nav-link-custom.active {
+            color: #FFFFFF !important;
+            background: linear-gradient(135deg, rgba(196, 154, 82, 0.28), rgba(149, 107, 46, 0.12)) !important;
+            border: 1px solid rgba(196, 154, 82, 0.45) !important;
+            box-shadow: 0 0 16px rgba(196, 154, 82, 0.15) !important;
+            font-weight: 700;
+        }
+
+        .nav-link-custom.active span,
+        .nav-link-custom.active .text-warning,
+        .nav-link-custom.active .font-weight-bold,
+        .nav-link-custom.active .fw-bold {
+            color: #FFFFFF !important;
+        }
+
+        .nav-link-custom i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #8E8275 !important;
+        }
+
+        .nav-link-custom:hover i {
+            color: #C49A52 !important;
+        }
+
+        .nav-link-custom.active i,
+        .nav-link-custom.active i.text-warning {
+            color: #C49A52 !important;
+        }
+
+        .nav-link-custom .badge {
+            margin-left: auto;
+            font-size: 0.7rem;
+            padding: 0.25rem 0.55rem;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #B3AAA0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            font-weight: 700;
+        }
+
+        .nav-link-custom.active .badge {
+            background: rgba(196, 154, 82, 0.25) !important;
+            color: #F8E7C5 !important;
+            border-color: rgba(196, 154, 82, 0.5) !important;
+        }
+
+        .bms-hub-shortcut {
+            color: var(--bms-amber) !important;
+        }
+        .bms-hub-shortcut i {
+            color: var(--bms-amber) !important;
+        }
+        .bms-hub-shortcut:hover {
+            color: var(--bms-text-main) !important;
+            background: rgba(196, 154, 82, 0.15) !important;
+        }
+        .bms-hub-shortcut:hover i {
+            color: var(--bms-text-main) !important;
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        .admin-main {
+            margin-left: calc(var(--sidebar-width) + 28px);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: transparent;
+            min-height: 100vh;
+        }
+
+        html {
+            scroll-padding-top: 84px;
+        }
+
+        .admin-topbar {
+            height: 64px;
+            background: rgba(245, 241, 236, 0.94) !important;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(215, 208, 198, 0.85) !important;
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 2rem;
+            transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+        [data-theme="dark"] .admin-topbar {
+            background: rgba(8, 11, 17, 0.94) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .admin-content {
+            padding: 1.5rem 2rem 2.5rem 2rem;
+            flex: 1;
+            position: relative;
+            min-height: calc(100vh - 64px);
+        }
+
+        .admin-content > *:not(.bms-global-film-bg):not(.modal):not(.modal-backdrop) {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Ensure Bootstrap Modals and Backdrops always have correct stacking context */
+        .modal {
+            z-index: 10055 !important;
+        }
+        .modal-backdrop {
+            z-index: 10050 !important;
+        }
+        .modal-dialog {
+            z-index: 10056 !important;
+            pointer-events: auto !important;
+        }
+        .modal-content {
+            z-index: 10057 !important;
+            pointer-events: auto !important;
+            position: relative !important;
+        }
+
+        /* ==========================================================================
+           GLOBAL CINEMA FILM STRIP AMBIENT BACKDROP (FOR ALL SIDEBAR FEATURES)
+           ========================================================================== */
+        .bms-global-film-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 920px;
+            background-image: 
+                radial-gradient(ellipse 80% 70% at 50% 25%, rgba(8, 11, 17, 0.08) 0%, rgba(8, 11, 17, 0.58) 65%, rgba(8, 11, 17, 1) 100%),
+                url('{% static "images/cinema_film_strip_bg.jpg" %}');
+            background-position: center top;
+            background-size: cover;
+            background-repeat: no-repeat;
+            filter: blur(3.5px) brightness(0.98);
+            opacity: 0.78;
+            pointer-events: none;
+            z-index: 0;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.95) 60%, rgba(0, 0, 0, 0) 100%);
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.95) 60%, rgba(0, 0, 0, 0) 100%);
+            transition: opacity 0.3s ease;
+        }
+
+        [data-theme="light"] .bms-global-film-bg {
+            opacity: 0.22;
+            filter: blur(4px) saturate(85%);
+            background-image: 
+                radial-gradient(ellipse 80% 70% at 50% 25%, rgba(245, 241, 236, 0.08) 0%, rgba(245, 241, 236, 0.68) 65%, rgba(245, 241, 236, 1) 100%),
+                url('{% static "images/cinema_film_strip_bg.jpg" %}');
+            mix-blend-mode: multiply;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.6) 65%, rgba(0, 0, 0, 0) 100%);
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.6) 65%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        [data-theme="dark"] .bms-global-film-bg {
+            opacity: 0.78;
+            filter: blur(3.5px) brightness(0.98) contrast(1.06);
+            background-image: 
+                radial-gradient(ellipse 80% 70% at 50% 25%, rgba(8, 11, 17, 0.08) 0%, rgba(8, 11, 17, 0.58) 65%, rgba(8, 11, 17, 1) 100%),
+                url('{% static "images/cinema_film_strip_bg.jpg" %}');
+        }
+
+        /* ==========================================================================
+           GLOBAL FILE INPUT SELECTOR STYLING (FIX WHITE-ON-WHITE BUTTONS)
+           ========================================================================== */
+        input[type="file"].form-control,
+        input[type="file"].bms-input {
+            color: var(--bms-text-main) !important;
+            background-color: var(--bms-bg-input, #0f172a) !important;
+            border-color: var(--bms-border) !important;
+        }
+
+        [data-theme="light"] input[type="file"].form-control,
+        [data-theme="light"] input[type="file"].bms-input {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border-color: #CBD5E1 !important;
+        }
+
+        input[type="file"]::file-selector-button,
+        input[type="file"]::-webkit-file-upload-button {
+            background: #1e293b !important;
+            color: #f59e0b !important;
+            border: none !important;
+            border-right: 1px solid var(--bms-border, #334155) !important;
+            padding: 0.42rem 1rem !important;
+            margin: -0.375rem 0.85rem -0.375rem -0.75rem !important;
+            border-radius: 6px 0 0 6px !important;
+            font-weight: 600 !important;
+            font-size: 0.82rem !important;
+            cursor: pointer !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+            transition: all 0.2s ease !important;
+        }
+
+        input[type="file"]::file-selector-button:hover,
+        input[type="file"]::-webkit-file-upload-button:hover {
+            background: #f59e0b !important;
+            color: #0f172a !important;
+        }
+
+        [data-theme="light"] input[type="file"]::file-selector-button,
+        [data-theme="light"] input[type="file"]::-webkit-file-upload-button {
+            background: #f1f5f9 !important;
+            color: #92400e !important;
+            border-right: 1px solid #cbd5e1 !important;
+        }
+
+        [data-theme="light"] input[type="file"]::file-selector-button:hover,
+        [data-theme="light"] input[type="file"]::-webkit-file-upload-button:hover {
+            background: #d97706 !important;
+            color: #ffffff !important;
+        }
+
+        [data-theme="dark"] input[type="file"]::file-selector-button,
+        [data-theme="dark"] input[type="file"]::-webkit-file-upload-button {
+            background: #1e293b !important;
+            color: #f59e0b !important;
+            border-right: 1px solid rgba(245, 158, 11, 0.35) !important;
+        }
+
+        [data-theme="dark"] input[type="file"]::file-selector-button:hover,
+        [data-theme="dark"] input[type="file"]::-webkit-file-upload-button:hover {
+            background: #f59e0b !important;
+            color: #0f172a !important;
+        }
+
+        .bms-pill-btn {
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(255, 255, 255, 0.95) !important;
+            color: var(--bms-text-main) !important;
+            border-radius: 20px !important;
+            padding: 0.38rem 0.95rem !important;
+            font-size: 0.84rem !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            box-shadow: 0 2px 8px rgba(70, 55, 35, 0.04) !important;
+            transition: all 0.2s ease;
+        }
+        .bms-pill-btn:hover {
+            background: rgba(255, 255, 255, 0.9) !important;
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber-hover) !important;
+            transform: translateY(-1px);
+        }
+        [data-theme="dark"] .bms-pill-btn {
+            background: rgba(26, 35, 54, 0.85) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+            color: #FFFFFF !important;
+        }
+        .bms-icon-pill-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(255, 255, 255, 0.95) !important;
+            color: var(--bms-text-main) !important;
+            border-radius: 50% !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(70, 55, 35, 0.04) !important;
+            transition: all 0.2s ease;
+        }
+        [data-theme="dark"] .bms-icon-pill-btn {
+            background: rgba(26, 35, 54, 0.85) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+            color: #FFFFFF !important;
+        }
+        .bms-user-pill {
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(255, 255, 255, 0.95) !important;
+            border-radius: 24px !important;
+            padding: 0.22rem 0.75rem 0.22rem 0.25rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(70, 55, 35, 0.04) !important;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        [data-theme="dark"] .bms-user-pill {
+            background: rgba(26, 35, 54, 0.85) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+        }
+        .bms-user-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #E0A838, #B8863B);
+            color: #FFFFFF;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ================= THEME TOGGLE BUTTON ================= */
+        .theme-toggle-btn {
+            background: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-main) !important;
+            border-radius: 24px;
+            padding: 0.45rem 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            transform: translateY(-1px);
+        }
+
+        .theme-toggle-btn i {
+            font-size: 1rem;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .theme-toggle-btn:hover i {
+            transform: rotate(20deg) scale(1.15);
+        }
+
+        /* ================= BUTTONS ================= */
+        .bms-btn-primary {
+            background: linear-gradient(135deg, var(--bms-amber), var(--bms-amber-hover)) !important;
+            color: #000000 !important;
+            font-weight: 700 !important;
+            border: none !important;
+            border-radius: 8px;
+            padding: 0.55rem 1.25rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none !important;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .bms-btn-primary:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+            color: #000000 !important;
+        }
+
+        .bms-btn-outline {
+            background: var(--bms-glass-surface) !important;
+            color: var(--bms-text-main) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 0.5rem 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none !important;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .bms-btn-outline:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            transform: translateY(-2px);
+        }
+
+        .bms-btn-danger {
+            background: rgba(239, 68, 68, 0.15) !important;
+            color: var(--bms-crimson) !important;
+            border: 1px solid rgba(239, 68, 68, 0.35) !important;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 0.45rem 1rem;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .bms-btn-danger:hover {
+            background: var(--bms-crimson) !important;
+            color: #FFFFFF !important;
+            border-color: var(--bms-crimson) !important;
+        }
+
+        /* ================= FORM CONTROLS ================= */
+        .bms-input, .form-control, .form-select {
+            background-color: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-main) !important;
+            border-radius: 10px !important;
+            padding: 0.65rem 1rem !important;
+            font-size: 0.92rem !important;
+            transition: border-color 0.2s ease !important;
+        }
+
+        .bms-input:focus, .form-control:focus, .form-select:focus {
+            border-color: var(--bms-amber) !important;
+            outline: none !important;
+        }
+
+        .bms-input::placeholder, .form-control::placeholder {
+            color: var(--bms-text-muted) !important;
+            opacity: 1 !important;
+        }
+
+        .input-group-text {
+            background-color: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-secondary) !important;
+        }
+
+        /* ================= SCREEN STUDIO & PRESET CONTROLS ================= */
+        .bms-spec-studio-panel {
+            background: rgba(196, 154, 82, 0.04);
+            border: 1px solid rgba(196, 154, 82, 0.22);
+            border-radius: 12px;
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        [data-theme="dark"] .bms-spec-studio-panel {
+            background: rgba(15, 22, 36, 0.75);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        [data-theme="light"] .bms-spec-studio-panel {
+            background: #FCFAF7;
+            border-color: rgba(196, 154, 82, 0.28);
+        }
+
+        .bms-input-addon {
+            background-color: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-amber) !important;
+        }
+
+        [data-theme="light"] .bms-input-addon {
+            background-color: #FFFFFF !important;
+            border-color: rgba(215, 208, 198, 0.85) !important;
+            color: var(--bms-amber) !important;
+        }
+
+        /* Preset Pills (Quick Names, Capacities, Time Presets) */
+        .bms-preset-pill,
+        .quick-name-btn,
+        .quick-cap-btn {
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            padding: 0.22rem 0.65rem !important;
+            border-radius: 6px !important;
+            transition: all 0.18s ease !important;
+            background: var(--bms-glass-input) !important;
+            color: var(--bms-text-main) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            line-height: 1.25 !important;
+            text-decoration: none !important;
+        }
+
+        [data-theme="light"] .bms-preset-pill,
+        [data-theme="light"] .quick-name-btn,
+        [data-theme="light"] .quick-cap-btn {
+            background: #FFFFFF !important;
+            color: var(--bms-text-main) !important;
+            border-color: rgba(215, 208, 198, 0.85) !important;
+        }
+
+        [data-theme="light"] .bms-preset-pill:hover,
+        [data-theme="light"] .quick-name-btn:hover,
+        [data-theme="light"] .quick-cap-btn:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            background: rgba(196, 154, 82, 0.08) !important;
+        }
+
+        [data-theme="dark"] .bms-preset-pill,
+        [data-theme="dark"] .quick-name-btn,
+        [data-theme="dark"] .quick-cap-btn {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #FFFFFF !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+        }
+
+        [data-theme="dark"] .bms-preset-pill:hover,
+        [data-theme="dark"] .quick-name-btn:hover,
+        [data-theme="dark"] .quick-cap-btn:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            background: rgba(196, 154, 82, 0.15) !important;
+        }
+
+        /* Format Preset Buttons (Popular Cinema Formats) */
+        .bms-format-preset-btn,
+        .format-preset-btn {
+            font-size: 0.74rem !important;
+            font-weight: 600 !important;
+            padding: 0.28rem 0.65rem !important;
+            border-radius: 8px !important;
+            transition: all 0.2s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 0.35rem !important;
+            line-height: 1.25 !important;
+            text-decoration: none !important;
+        }
+
+        [data-theme="light"] .bms-format-preset-btn,
+        [data-theme="light"] .format-preset-btn {
+            background: #FFFFFF !important;
+            color: var(--bms-text-main) !important;
+            border: 1px solid rgba(215, 208, 198, 0.9) !important;
+        }
+
+        [data-theme="light"] .bms-format-preset-btn:hover,
+        [data-theme="light"] .format-preset-btn:hover,
+        [data-theme="light"] .bms-format-preset-btn.active,
+        [data-theme="light"] .format-preset-btn.active {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            background: rgba(196, 154, 82, 0.1) !important;
+        }
+
+        [data-theme="dark"] .bms-format-preset-btn,
+        [data-theme="dark"] .format-preset-btn {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+
+        [data-theme="dark"] .bms-format-preset-btn:hover,
+        [data-theme="dark"] .format-preset-btn:hover,
+        [data-theme="dark"] .bms-format-preset-btn.active,
+        [data-theme="dark"] .format-preset-btn.active {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+            background: rgba(196, 154, 82, 0.18) !important;
+        }
+
+        /* Spec Component Chips */
+        .bms-spec-chip,
+        .spec-chip,
+        .spec-chip-inline {
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            padding: 0.22rem 0.55rem !important;
+            border-radius: 6px !important;
+            cursor: pointer !important;
+            transition: all 0.18s ease !important;
+            line-height: 1.2 !important;
+            display: inline-block !important;
+            text-decoration: none !important;
+        }
+
+        [data-theme="light"] .bms-spec-chip,
+        [data-theme="light"] .spec-chip,
+        [data-theme="light"] .spec-chip-inline {
+            background: #FFFFFF !important;
+            color: var(--bms-text-main) !important;
+            border: 1px solid rgba(215, 208, 198, 0.85) !important;
+        }
+
+        [data-theme="light"] .bms-spec-chip:hover,
+        [data-theme="light"] .spec-chip:hover,
+        [data-theme="light"] .spec-chip-inline:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+        }
+
+        [data-theme="light"] .bms-spec-chip.active,
+        [data-theme="light"] .spec-chip.active,
+        [data-theme="light"] .spec-chip-inline.active {
+            background: var(--bms-badge-amber-bg) !important;
+            color: var(--bms-badge-amber-text) !important;
+            border-color: var(--bms-amber) !important;
+            font-weight: 700 !important;
+        }
+
+        [data-theme="dark"] .bms-spec-chip,
+        [data-theme="dark"] .spec-chip,
+        [data-theme="dark"] .spec-chip-inline {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: var(--bms-text-secondary) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+
+        [data-theme="dark"] .bms-spec-chip:hover,
+        [data-theme="dark"] .spec-chip:hover,
+        [data-theme="dark"] .spec-chip-inline:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+        }
+
+        [data-theme="dark"] .bms-spec-chip.active,
+        [data-theme="dark"] .spec-chip.active,
+        [data-theme="dark"] .spec-chip-inline.active {
+            background: var(--bms-badge-amber-bg) !important;
+            color: var(--bms-badge-amber-text) !important;
+            border-color: var(--bms-amber) !important;
+            font-weight: 700 !important;
+        }
+
+        /* Screen row card */
+        .bms-screen-row-card {
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+        [data-theme="light"] .bms-screen-row-card {
+            background: #FFFFFF !important;
+            border: 1px solid rgba(215, 208, 198, 0.85) !important;
+        }
+
+        [data-theme="dark"] .bms-screen-row-card {
+            background: rgba(15, 23, 42, 0.45) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        }
+
+        /* ================= BADGES ================= */
+        .bms-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .bms-badge-amber {
+            background: var(--bms-badge-amber-bg) !important;
+            color: var(--bms-badge-amber-text) !important;
+            border: 1px solid var(--bms-badge-amber-border) !important;
+            font-weight: 700;
+            border-radius: 6px;
+            padding: 0.35rem 0.65rem;
+        }
+
+        .bms-badge-green {
+            background: var(--bms-badge-green-bg) !important;
+            color: var(--bms-badge-green-text) !important;
+            border: 1px solid var(--bms-badge-green-border) !important;
+            font-weight: 700;
+            border-radius: 6px;
+            padding: 0.35rem 0.65rem;
+        }
+
+        .bms-badge-crimson {
+            background: var(--bms-badge-crimson-bg) !important;
+            color: var(--bms-badge-crimson-text) !important;
+            border: 1px solid var(--bms-badge-crimson-border) !important;
+            font-weight: 700;
+            border-radius: 6px;
+            padding: 0.35rem 0.65rem;
+        }
+
+        .bms-badge-neutral {
+            background: var(--bms-badge-neutral-bg) !important;
+            color: var(--bms-badge-neutral-text) !important;
+            border: 1px solid var(--bms-badge-neutral-border) !important;
+            font-weight: 700;
+            border-radius: 6px;
+            padding: 0.35rem 0.65rem;
+        }
+
+        /* ================= TABLES ================= */
+        .bms-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            color: var(--bms-text-main);
+            background: transparent !important;
+        }
+
+        .bms-table th {
+            background: var(--bms-glass-input) !important;
+            color: var(--bms-amber) !important;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--bms-glass-border) !important;
+        }
+
+        .bms-table td {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-secondary) !important;
+            font-size: 0.92rem;
+            vertical-align: middle;
+            background: transparent !important;
+        }
+
+        .bms-table tr:hover td {
+            background: var(--bms-table-row-hover) !important;
+        }
+
+        /* ================= STEPPER & WIZARD STYLING ================= */
+        .wizard-progress-bar {
+            height: 6px;
+            background: var(--bms-glass-border) !important;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .wizard-step-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bms-glass-input) !important;
+            border: 2px solid var(--bms-glass-border) !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--bms-text-muted) !important;
+            transition: all 0.2s ease;
+        }
+
+        .wizard-step-btn {
+            background: transparent;
+            border: none;
+            color: var(--bms-text-muted) !important;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .wizard-step-btn:hover {
+            color: var(--bms-text-main) !important;
+            background: var(--bms-table-stripe);
+        }
+
+        .wizard-step-btn.active {
+            color: var(--bms-amber) !important;
+        }
+
+        .wizard-step-btn.active .wizard-step-circle {
+            background: var(--bms-amber) !important;
+            border-color: var(--bms-amber) !important;
+            color: #000000 !important;
+        }
+
+        .wizard-step-btn.completed {
+            color: #10B981 !important;
+        }
+
+        .wizard-step-btn.completed .wizard-step-circle {
+            background: rgba(16, 185, 129, 0.2) !important;
+            border-color: #10B981 !important;
+            color: #10B981 !important;
+        }
+
+        /* Chips & Switches */
+        .bms-chip-label {
+            background: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-main) !important;
+        }
+
+        .bms-chip-label:hover {
+            border-color: var(--bms-amber) !important;
+            background: var(--bms-table-row-hover) !important;
+        }
+
+        .bms-switch-wrapper {
+            background: var(--bms-glass-input) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-main) !important;
+        }
+
+        /* Overrides for bg-dark / bg-black boxes inside reviews/previews */
+        .bg-dark, .bg-black {
+            background: var(--bms-glass-input) !important;
+            border-color: var(--bms-glass-border) !important;
+        }
+
+        /* ==========================================================================
+           ELEVATED FLOATING MENUS: DROPDOWNS & POPOVERS
+           Must be completely opaque / high-density frosted glass with clear border & elevation
+           ========================================================================== */
+        .dropdown-menu,
+        .bms-dropdown-menu {
+            border: 1px solid var(--bms-glass-border) !important;
+            border-radius: 14px !important;
+            padding: 0.5rem !important;
+            min-width: 220px !important;
+            z-index: 1080 !important;
+            box-shadow: 0 16px 38px var(--cursor-tracking-shadow-color), 0 0 0 1px var(--bms-glass-border) !important;
+        }
+
+        [data-theme="dark"] .dropdown-menu,
+        [data-theme="dark"] .bms-dropdown-menu {
+            background: #111726 !important; /* Fully opaque obsidian in dark mode */
+            border-color: rgba(255, 255, 255, 0.16) !important;
+        }
+
+        [data-theme="light"] .dropdown-menu,
+        [data-theme="light"] .bms-dropdown-menu {
+            background: #FFFFFF !important; /* Fully opaque crisp white in light mode */
+            border-color: rgba(15, 23, 42, 0.16) !important;
+        }
+
+        .dropdown-header {
+            color: var(--bms-amber) !important;
+            font-size: 0.72rem !important;
+            font-weight: 800 !important;
+            letter-spacing: 1.2px !important;
+            text-transform: uppercase !important;
+            padding: 0.5rem 0.85rem 0.35rem 0.85rem !important;
+        }
+
+        .dropdown-item {
+            color: var(--bms-text-main) !important;
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+            padding: 0.6rem 0.85rem !important;
+            border-radius: 8px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.65rem !important;
+            transition: all 0.18s ease !important;
+        }
+
+        .dropdown-item i {
+            width: 18px;
+            font-size: 0.95rem;
+            color: var(--bms-text-muted) !important;
+            transition: color 0.18s ease, transform 0.18s ease;
+        }
+
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background: var(--bms-table-row-hover) !important;
+            color: var(--bms-amber) !important;
+            transform: translateX(3px);
+        }
+
+        .dropdown-item:hover i,
+        .dropdown-item:focus i {
+            color: var(--bms-amber) !important;
+            transform: scale(1.15);
+        }
+
+        .dropdown-divider {
+            border-top: 1px solid var(--bms-glass-border) !important;
+            margin: 0.4rem 0 !important;
+            opacity: 1 !important;
+        }
+
+        .dropdown-item.text-danger {
+            color: #EF4444 !important;
+            font-weight: 700 !important;
+        }
+
+        .dropdown-item.text-danger i {
+            color: #EF4444 !important;
+        }
+
+        .dropdown-item.text-danger:hover {
+            background: rgba(239, 68, 68, 0.12) !important;
+            color: #DC2626 !important;
+        }
+
+        .dropdown-item.text-danger:hover i {
+            color: #DC2626 !important;
+        }
+
+        /* ==========================================================================
+           HOMEPAGE CAROUSEL BILLBOARD PREVIEW CANVAS
+           Simulates public theatrical billboard; always uses ultra-crisp cinema contrast
+           ========================================================================== */
+        .bms-cinema-preview-box {
+            background: #060910 !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 16px !important;
+            padding: 0.75rem !important;
+        }
+
+        .bms-cinema-preview-canvas {
+            background: linear-gradient(135deg, #0B0E17 0%, #151D30 100%) !important;
+            border-radius: 14px !important;
+            overflow: hidden !important;
+            padding: 2.25rem 2rem !important;
+            position: relative !important;
+            min-height: 220px !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            color: #FFFFFF !important;
+        }
+
+        .bms-cinema-preview-canvas #previewBannerTitle,
+        .bms-cinema-preview-canvas h3,
+        .bms-cinema-preview-canvas .text-white {
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8) !important;
+            letter-spacing: -0.02em !important;
+        }
+
+        .bms-cinema-preview-canvas #previewBannerSubtitle,
+        .bms-cinema-preview-canvas p,
+        .bms-cinema-preview-canvas .text-muted {
+            color: #E2E8F0 !important;
+            opacity: 1 !important;
+            font-weight: 500 !important;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        .bms-cinema-preview-canvas .bms-badge-amber,
+        .bms-cinema-preview-canvas .badge.bms-badge-amber {
+            background: rgba(245, 158, 11, 0.25) !important;
+            color: #FBBF24 !important;
+            border: 1px solid rgba(245, 158, 11, 0.55) !important;
+            font-weight: 800 !important;
+        }
+
+        .bms-cinema-preview-canvas .bms-badge-neutral,
+        .bms-cinema-preview-canvas .badge.bms-badge-neutral {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+            font-weight: 700 !important;
+        }
+
+        /* Responsive Mobile Styles & Refined Sidebar Scrollbar */
+        .admin-sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .admin-sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .admin-sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+        }
+        .admin-sidebar::-webkit-scrollbar-thumb:hover {
+            background: var(--bms-amber);
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 1035;
+            transition: opacity 0.25s ease;
+        }
+        .sidebar-backdrop.show {
+            display: block;
+        }
+
+        @media (max-width: 991px) {
+            .admin-sidebar {
+                transform: translateX(-100%);
+            }
+            .admin-sidebar.show {
+                transform: translateX(0);
+                box-shadow: 12px 0 32px rgba(0, 0, 0, 0.65) !important;
+            }
+            .admin-main {
+                margin-left: 0;
+            }
+            .admin-content {
+                padding: 1.25rem;
+            }
+        }
+
+        /* ==========================================================================
+           GLOBAL TOKEN OVERRIDES — eliminate hardcoded Bootstrap dark-mode classes
+           Applies to every admin page that extends this base template
+           ========================================================================== */
+
+        /* text-white → resolves to primary text token */
+        .text-white,
+        .fw-bold.text-white,
+        .font-weight-bold.text-white,
+        h1.text-white, h2.text-white, h3.text-white,
+        h4.text-white, h5.text-white, h6.text-white {
+            color: var(--bms-text-main) !important;
+        }
+
+        /* text-warning / text-warning inside tables — amber token */
+        .text-warning, .text-warning i {
+            color: var(--bms-amber) !important;
+        }
+
+        /* bg-dark backgrounds → glass surface */
+        .bg-dark {
+            background: var(--bms-glass-input) !important;
+        }
+
+        /* Bootstrap border-secondary → glass border token */
+        .border-secondary {
+            border-color: var(--bms-glass-border) !important;
+        }
+
+        /* input-group icon prefix */
+        .input-group-text {
+            background: var(--bms-glass-input) !important;
+            border-color: var(--bms-glass-border) !important;
+            color: var(--bms-text-muted) !important;
+        }
+
+        /* Bootstrap btn-warning → primary CTA */
+        .btn-warning,
+        .btn-warning:hover,
+        .btn-warning:focus {
+            background: linear-gradient(135deg, var(--bms-amber), var(--bms-amber-hover)) !important;
+            border-color: transparent !important;
+            color: #000000 !important;
+            font-weight: 700 !important;
+        }
+
+        /* Bootstrap btn-outline-secondary → outline token */
+        .btn-outline-secondary,
+        .btn-outline-secondary:hover {
+            background: var(--bms-glass-surface) !important;
+            border: 1px solid var(--bms-glass-border) !important;
+            color: var(--bms-text-secondary) !important;
+            font-weight: 600 !important;
+        }
+        .btn-outline-secondary:hover {
+            border-color: var(--bms-amber) !important;
+            color: var(--bms-amber) !important;
+        }
+        /* Active state for tab-style btn groups */
+        .btn-outline-secondary.active,
+        .btn-group .btn-outline-secondary.active {
+            background: linear-gradient(135deg, var(--bms-amber), var(--bms-amber-hover)) !important;
+            border-color: transparent !important;
+            color: #000000 !important;
+            font-weight: 700 !important;
+        }
+
+        /* form-check-label text-white */
+        .form-check-label.text-white {
+            color: var(--bms-text-main) !important;
+        }
+
+        /* img-thumbnail dark variant */
+        .img-thumbnail {
+            background: var(--bms-glass-input) !important;
+            border-color: var(--bms-glass-border) !important;
+        }
+
+        /* Page hero header — shared pattern across all list pages */
+        .bms-page-hero {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+        .bms-page-hero-title {
+            color: var(--bms-text-main) !important;
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 0.25rem 0;
+            line-height: 1.1;
+        }
+        .bms-page-hero-subtitle {
+            color: var(--bms-text-muted) !important;
+            font-size: 0.88rem;
+            margin: 0;
+        }
+        .bms-page-hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--bms-amber-subtle);
+            color: var(--bms-amber);
+            border: 1px solid var(--bms-glass-border-hover);
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Tab pills — consistent styled navigation tabs */
+        .bms-tab-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--bms-glass-input);
+            border: 1px solid var(--bms-glass-border);
+            color: var(--bms-text-secondary) !important;
+            border-radius: 8px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none !important;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .bms-tab-pill:hover {
+            border-color: var(--bms-amber);
+            color: var(--bms-amber) !important;
+        }
+        .bms-tab-pill.active {
+            background: linear-gradient(135deg, var(--bms-amber), var(--bms-amber-hover));
+            border-color: transparent;
+            color: #000000 !important;
+            font-weight: 700;
+        }
+
+        /* Stat accent bar on KPI cards */
+        .bms-kpi-card {
+            border-left: 3px solid var(--bms-amber) !important;
+        }
+        .bms-kpi-card.green  { border-left-color: #22C55E !important; }
+        .bms-kpi-card.red    { border-left-color: var(--bms-crimson) !important; }
+        .bms-kpi-card.blue   { border-left-color: #3B82F6 !important; }
+        .bms-kpi-card.amber  { border-left-color: var(--bms-amber) !important; }
+
+        /* Section divider rule */
+        .bms-rule {
+            border: none;
+            border-top: 1px solid var(--bms-glass-border);
+            margin: 1.25rem 0;
+        }
+
+        /* Empty state cell */
+        .bms-empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--bms-text-muted) !important;
+        }
+        .bms-empty-state i {
+            font-size: 2.5rem;
+            color: var(--bms-glass-border);
+            margin-bottom: 0.75rem;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Ambient Cursor-Tracking Spotlight -->
+    <div id="bms-cursor-spotlight"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar" id="adminSidebar">
+        <!-- Brand Header -->
+        <a href="{% url 'admin_dashboard' %}" class="admin-brand">
+            <div class="admin-brand-icon">
+                <i class="fas fa-film"></i>
+            </div>
+            <div>
+                <h1 class="admin-brand-title">BookMySeat</h1>
+                <div class="admin-brand-subtitle">Cinema Command</div>
+            </div>
+        </a>
+
+        <!-- Navigation Menu -->
+        <nav class="admin-nav">
+            <!-- 1. OVERVIEW -->
+            <div class="nav-category">Overview</div>
+            <a href="{% url 'admin_dashboard' %}" class="nav-link-custom {% if active_nav == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <!-- 2. CONTENT MANAGEMENT -->
+            <div class="nav-category">Content Management</div>
+            {% if request.user.is_superuser or perms.movies.view_movie %}
+            <a href="{% url 'admin_movie_list' %}" class="nav-link-custom {% if active_nav == 'movies_all' %}active{% endif %}">
+                <i class="fas fa-clapperboard"></i>
+                <span>All Movies</span>
+                <span class="badge bms-badge-neutral">{{ total_movies_count }}</span>
+            </a>
+            <a href="{% url 'admin_movie_add' %}" class="nav-link-custom {% if active_nav == 'movies_add' %}active{% endif %}">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                <span class="font-weight-bold">Add Movie (Wizard)</span>
+                <span class="badge bms-badge-amber">5-Step</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_genre %}
+            <a href="{% url 'admin_genres' %}" class="nav-link-custom {% if active_nav == 'movies_genres' %}active{% endif %}">
+                <i class="fas fa-tags"></i>
+                <span>Genres</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_language %}
+            <a href="{% url 'admin_languages' %}" class="nav-link-custom {% if active_nav == 'movies_languages' %}active{% endif %}">
+                <i class="fas fa-language"></i>
+                <span>Languages</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_castmember %}
+            <a href="{% url 'admin_cast' %}" class="nav-link-custom {% if active_nav == 'movies_cast' %}active{% endif %}">
+                <i class="fas fa-user-astronaut"></i>
+                <span>Cast & Crew</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_movieposter %}
+            <a href="{% url 'admin_posters' %}" class="nav-link-custom {% if active_nav == 'movies_posters' %}active{% endif %}">
+                <i class="fas fa-images"></i>
+                <span>Poster Gallery</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_theater %}
+            <a href="{% url 'admin_cinemas' %}" class="nav-link-custom {% if active_nav == 'cinemas_theaters' %}active{% endif %}">
+                <i class="fas fa-building"></i>
+                <span>Theatres</span>
+                <span class="badge bms-badge-neutral">{{ active_theaters_count }}</span>
+            </a>
+            <a href="{% url 'admin_theatre_locations' %}" class="nav-link-custom {% if active_nav == 'cinemas_locations' %}active{% endif %}">
+                <i class="fas fa-map-location-dot"></i>
+                <span>Theatre Locations</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_screen %}
+            <a href="{% url 'admin_screens' %}" class="nav-link-custom {% if active_nav == 'cinemas_screens' %}active{% endif %}">
+                <i class="fas fa-tv"></i>
+                <span>Screens</span>
+            </a>
+            {% endif %}
+
+            <!-- 3. BOOKING OPERATIONS -->
+            <div class="nav-category">Booking Operations</div>
+            {% if request.user.is_superuser or perms.movies.view_booking %}
+            <a href="{% url 'admin_bookings' %}" class="nav-link-custom {% if active_nav == 'bookings' %}active{% endif %}">
+                <i class="fas fa-ticket"></i>
+                <span>Bookings</span>
+                <span class="badge bms-badge-neutral ms-auto" style="font-size:0.62rem; opacity:0.85;">Phase 4</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_paymenttransaction %}
+            <a href="{% url 'admin_payments' %}" class="nav-link-custom {% if active_nav == 'payments' %}active{% endif %}">
+                <i class="fas fa-credit-card"></i>
+                <span>Payments & Refunds</span>
+                <span class="badge bms-badge-neutral ms-auto" style="font-size:0.62rem; opacity:0.85;">Phase 4</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_review %}
+            <a href="{% url 'admin_reviews' %}" class="nav-link-custom {% if active_nav == 'community_reviews' %}active{% endif %}">
+                <i class="fas fa-star-half-stroke"></i>
+                <span>Reviews & Ratings</span>
+                <span class="badge bms-badge-neutral">{{ total_reviews_count }}</span>
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.movies.view_reviewreport %}
+            <a href="{% url 'admin_review_reports' %}" class="nav-link-custom {% if active_nav == 'community_reports' %}active{% endif %}">
+                <i class="fas fa-shield-halved"></i>
+                <span>Review Reports</span>
+                {% if pending_reports_count > 0 %}
+                <span class="badge bms-badge-crimson">{{ pending_reports_count }}</span>
+                {% endif %}
+            </a>
+            {% endif %}
+            {% if request.user.is_superuser or perms.auth.view_user %}
+            <a href="{% url 'admin_customers' %}" class="nav-link-custom {% if active_nav == 'customers' %}active{% endif %}">
+                <i class="fas fa-user-group"></i>
+                <span>Customers</span>
+                <span class="badge bms-badge-neutral ms-auto" style="font-size:0.62rem; opacity:0.85;">Phase 5</span>
+            </a>
+            {% endif %}
+
+
+            <!-- 4. MARKETING & HOMEPAGE -->
+            <div class="nav-category">Marketing & Homepage</div>
+            {% if request.user.is_superuser or perms.movies.view_carouselconfig %}
+            <a href="{% url 'admin_banners' %}" class="nav-link-custom {% if active_nav == 'homepage_banners' %}active{% endif %}">
+                <i class="fas fa-bullhorn"></i>
+                <span>Homepage Banners</span>
+                <span class="badge bms-badge-neutral">{{ active_banners_count }}</span>
+            </a>
+            <a href="{% url 'admin_banner_settings' %}" class="nav-link-custom {% if active_nav == 'homepage_settings' %}active{% endif %}">
+                <i class="fas fa-sliders"></i>
+                <span>Banner Settings</span>
+            </a>
+            {% endif %}
+
+            <!-- 5. ADMINISTRATION & SYSTEM -->
+            <div class="nav-category">Administration & System</div>
+            {% if request.user.is_superuser %}
+            <a href="{% url 'admin_users' %}" class="nav-link-custom {% if active_nav == 'admin_users' %}active{% endif %}">
+                <i class="fas fa-users-gear"></i>
+                <span>Users & Permissions</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'admin_profile' %}" class="nav-link-custom {% if active_nav == 'admin_profile' %}active{% endif %}">
+                <i class="fas fa-id-badge"></i>
+                <span>Admin Profile</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Immediate Sidebar Scroll Position Restoration (Locks position without visual flicker) -->
+    <script>
+        (function() {
+            var sb = document.getElementById('adminSidebar');
+            if (sb) {
+                var saved = sessionStorage.getItem('bms_sidebar_scroll');
+                if (saved !== null) {
+                    sb.scrollTop = parseInt(saved, 10);
+                } else {
+                    var active = sb.querySelector('.nav-link-custom.active');
+                    if (active) {
+                        active.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+            }
+        })();
+    </script>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+    <!-- MAIN WRAPPER -->
+    <div class="admin-main">
+        <!-- TOP NAVBAR -->
+        <header class="admin-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-sm bms-pill-btn d-lg-none" id="sidebarToggle" aria-label="Toggle Navigation">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="d-none d-md-flex align-items-center text-secondary small">
+                    <i class="fa-solid fa-house-chimney me-2" style="color: var(--bms-amber); font-size: 0.88rem;"></i>
+                    <span style="color: var(--bms-text-secondary); font-weight: 500;">Admin</span>
+                    <span class="mx-2" style="color: var(--bms-text-muted); opacity: 0.6;">/</span>
+                    <span class="fw-bold" style="color: var(--bms-text-main);">{% block breadcrumb %}Dashboard{% endblock %}</span>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <!-- Light / Dark Theme Toggle Button -->
+                <button class="theme-toggle-btn" id="bmsThemeToggleBtn" title="Switch Theme (Light / Dark)">
+                    <i class="fa-solid fa-sun" id="themeIcon"></i>
+                    <span id="themeLabel">Light</span>
+                    <i class="fas fa-chevron-down ms-1" style="font-size:0.65rem; opacity:0.6;"></i>
+                </button>
+
+                <a href="{% url 'home' %}" class="bms-pill-btn" target="_blank" title="View Public Website">
+                    <i class="fas fa-arrow-up-right-from-square"></i>
+                    <span class="d-none d-sm-inline">Public Site</span>
+                </a>
+
+                <!-- User Dropdown Pill -->
+                <div class="dropdown">
+                    <button class="bms-user-pill border-0" data-bs-toggle="dropdown" aria-expanded="false" id="adminUserDropdownTrigger">
+                        <div class="bms-user-avatar">
+                            {{ user.username|make_list|first|upper }}
+                        </div>
+                        <span class="d-none d-md-inline small fw-bold" style="color: var(--bms-text-main);">{{ user.username }}</span>
+                        <i class="fas fa-chevron-down small" style="color: var(--bms-text-muted); font-size: 0.65rem;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end bms-dropdown-menu" aria-labelledby="adminUserDropdownTrigger">
+                        <li><span class="dropdown-header">Staff Access</span></li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'admin_profile' %}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>Profile & Security</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="/admin/">
+                                <i class="fas fa-database"></i>
+                                <span>Django Classic Admin</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="{% url 'logout' %}">
+                                <i class="fas fa-arrow-right-from-bracket"></i>
+                                <span>Logout</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- TOASTS & MESSAGES -->
+        {% if messages %}
+        <div class="px-4 pt-3">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} alert-dismissible fade show border-0" role="alert" style="border-radius: 12px; background: var(--bms-glass-surface); border: 1px solid var(--bms-glass-border) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    {% if message.tags == 'success' %}
+                        <i class="fas fa-circle-check text-success fa-lg"></i>
+                    {% elif message.tags == 'error' %}
+                        <i class="fas fa-triangle-exclamation text-danger fa-lg"></i>
+                    {% elif message.tags == 'warning' %}
+                        <i class="fas fa-circle-exclamation text-warning fa-lg"></i>
+                    {% else %}
+                        <i class="fas fa-circle-info text-info fa-lg"></i>
+                    {% endif %}
+                    <span style="color: var(--bms-text-main);">{{ message }}</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- CONTENT BODY -->
+        <main class="admin-content position-relative">
+            <!-- Global Cinema Film Strip Ambient Backdrop with Subtle Shade & Blur -->
+            <div class="bms-global-film-bg" aria-hidden="true"></div>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block modals %}{% endblock %}
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function() {
+            // Theme Controller synced with localStorage
+            var themeBtn = document.getElementById('bmsThemeToggleBtn');
+            var themeIcon = document.getElementById('themeIcon');
+            var themeLabel = document.getElementById('themeLabel');
+
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('bms_admin_theme', theme);
+                if (theme === 'light') {
+                    if (themeIcon) { themeIcon.className = 'fa-solid fa-sun'; themeIcon.style.color = '#C49A52'; }
+                    if (themeLabel) { themeLabel.textContent = 'Light'; }
+                } else {
+                    if (themeIcon) { themeIcon.className = 'fa-solid fa-moon'; themeIcon.style.color = '#C49A52'; }
+                    if (themeLabel) { themeLabel.textContent = 'Dark'; }
+                }
+            }
+
+            var currentTheme = localStorage.getItem('bms_admin_theme') || 'light';
+            applyTheme(currentTheme);
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function() {
+                    var newTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                    applyTheme(newTheme);
+                });
+            }
+
+            // Cursor Tracking Spotlight & Shadows Engine
+            var spotlight = document.getElementById('bms-cursor-spotlight');
+            var mouseX = -9999, mouseY = -9999;
+            var currentX = -9999, currentY = -9999;
+
+            document.addEventListener('mousemove', function(e) {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                if (spotlight) spotlight.style.opacity = '1';
+            });
+
+            document.addEventListener('mouseleave', function() {
+                if (spotlight) spotlight.style.opacity = '0';
+            });
+
+            function renderSpotlight() {
+                if (spotlight && mouseX > -500) {
+                    currentX += (mouseX - currentX) * 0.18;
+                    currentY += (mouseY - currentY) * 0.18;
+                    spotlight.style.transform = 'translate3d(' + Math.round(currentX) + 'px, ' + Math.round(currentY) + 'px, 0)';
+                }
+                requestAnimationFrame(renderSpotlight);
+            }
+            requestAnimationFrame(renderSpotlight);
+
+            function initCursorTrackingShadows() {
+                var cards = document.querySelectorAll('.bms-card, .card, .glass-card');
+                cards.forEach(function(card) {
+                    card.addEventListener('mousemove', function(e) {
+                        var rect = card.getBoundingClientRect();
+                        var cardCenterX = rect.left + rect.width / 2;
+                        var cardCenterY = rect.top + rect.height / 2;
+
+                        var dx = (e.clientX - cardCenterX) / (rect.width / 2);
+                        var dy = (e.clientY - cardCenterY) / (rect.height / 2);
+
+                        var shadowX = Math.round(-dx * 18);
+                        var shadowY = Math.round(-dy * 18);
+
+                        card.style.setProperty('--card-shadow-x', shadowX + 'px');
+                        card.style.setProperty('--card-shadow-y', shadowY + 'px');
+                    });
+
+                    card.addEventListener('mouseleave', function() {
+                        card.style.setProperty('--card-shadow-x', '0px');
+                        card.style.setProperty('--card-shadow-y', '0px');
+                    });
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initCursorTrackingShadows);
+            } else {
+                initCursorTrackingShadows();
+            }
+
+            // Mobile sidebar toggle & backdrop controller
+            var sidebarToggle = document.getElementById('sidebarToggle');
+            var adminSidebar = document.getElementById('adminSidebar');
+            var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+            function toggleSidebar() {
+                if (!adminSidebar) return;
+                var isOpen = adminSidebar.classList.toggle('show');
+                if (sidebarBackdrop) {
+                    sidebarBackdrop.classList.toggle('show', isOpen);
+                }
+            }
+
+            function closeSidebar() {
+                if (adminSidebar) adminSidebar.classList.remove('show');
+                if (sidebarBackdrop) sidebarBackdrop.classList.remove('show');
+            }
+
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    toggleSidebar();
+                });
+            }
+
+            if (sidebarBackdrop) {
+                sidebarBackdrop.addEventListener('click', function() {
+                    closeSidebar();
+                });
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && adminSidebar && adminSidebar.classList.contains('show')) {
+                    closeSidebar();
+                }
+            });
+
+            // Persistent Sidebar Scroll Lock Controller (Maintains position where clicked)
+            if (adminSidebar) {
+                adminSidebar.addEventListener('scroll', function() {
+                    sessionStorage.setItem('bms_sidebar_scroll', adminSidebar.scrollTop);
+                }, { passive: true });
+
+                adminSidebar.querySelectorAll('a').forEach(function(link) {
+                    link.addEventListener('click', function() {
+                        sessionStorage.setItem('bms_sidebar_scroll', adminSidebar.scrollTop);
+                    });
+                });
+
+                window.addEventListener('beforeunload', function() {
+                    sessionStorage.setItem('bms_sidebar_scroll', adminSidebar.scrollTop);
+                });
+
+                var reconcileScroll = function() {
+                    var saved = sessionStorage.getItem('bms_sidebar_scroll');
+                    if (saved !== null) {
+                        adminSidebar.scrollTop = parseInt(saved, 10);
+                    } else {
+                        var active = adminSidebar.querySelector('.nav-link-custom.active');
+                        if (active) {
+                            active.scrollIntoView({ block: 'nearest' });
+                        }
+                    }
+                };
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', reconcileScroll);
+                } else {
+                    reconcileScroll();
+                }
+                window.addEventListener('load', reconcileScroll);
+            }
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

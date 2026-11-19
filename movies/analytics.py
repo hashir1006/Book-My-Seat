@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.db.models import Count, Sum, Avg, Q, F
+from django.db.models import Count, Sum, Avg, Q, F, Subquery, OuterRef, DecimalField
 from django.db.models.functions import TruncDate, TruncWeek, TruncMonth, TruncYear, ExtractHour
 from django.http import HttpResponse, StreamingHttpResponse
 from django.utils import timezone
@@ -236,35 +236,49 @@ def get_revenue_and_booking_trends(start_datetime, end_datetime):
 def get_theater_occupancy_stats(start_datetime, end_datetime):
     """
     Calculates per-theater occupancy and confirmed tickets sold.
+    Optimized single-query implementation eliminating N+1 queries.
     """
+    revenue_subquery = Subquery(
+        PaymentTransaction.objects.filter(
+            status=PaymentTransaction.STATUS_PAID,
+            reservation__theater=OuterRef('pk')
+        )
+        .values('reservation__theater')
+        .annotate(total=Sum('amount'))
+        .values('total')[:1],
+        output_field=DecimalField(max_digits=10, decimal_places=2)
+    )
+
     theaters = (
         Theater.objects.filter(time__range=(start_datetime, end_datetime))
         .select_related('movie')
+        .annotate(
+            total_seats=Count('show_seats', distinct=True),
+            booked_seats=Count(
+                'show_seats',
+                filter=Q(show_seats__status=ShowSeat.STATUS_BOOKED),
+                distinct=True
+            ),
+            annotated_revenue=revenue_subquery
+        )
         .order_by('-time')
     )
 
     theater_stats = []
     for th in theaters:
-        total_seats = th.show_seats.count()
-        booked_seats = th.show_seats.filter(status=ShowSeat.STATUS_BOOKED).count()
+        total_seats = th.total_seats or 0
+        booked_seats = th.booked_seats or 0
         occupancy_pct = (
             round((booked_seats / total_seats * 100.0), 1)
             if total_seats > 0 else 0.0
         )
-
-        # Revenue collected specifically for this theater show
-        show_revenue = (
-            PaymentTransaction.objects.filter(
-                status=PaymentTransaction.STATUS_PAID,
-                reservation__theater=th
-            ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-        )
+        show_revenue = th.annotated_revenue or Decimal('0.00')
 
         theater_stats.append({
             'id': th.id,
             'theater_id': th.id,
             'name': th.name,
-            'movie_title': th.movie.name,
+            'movie_title': th.movie.name if th.movie else 'General Screening',
             'city': th.city,
             'show_time': th.time,
             'total_seats': total_seats,
@@ -349,92 +363,97 @@ def get_peak_booking_hours(start_datetime, end_datetime):
     return formatted_hours, max_count
 
 
+class Echo:
+    """An object that implements just the write method of the file-like interface for CSV streaming."""
+    def write(self, value):
+        return value
+
+
 def generate_analytics_csv_response(start_datetime, end_datetime, start_date, end_date):
     """
-    Streams or writes a clean, formula-injection-safe CSV export of analytics.
+    Streams a clean, formula-injection-safe CSV export of analytics
+    using StreamingHttpResponse and an Echo generator to maintain O(1) memory usage.
     """
-    metrics = get_admin_dashboard_metrics(start_datetime, end_datetime)
-    theater_stats = get_theater_occupancy_stats(start_datetime, end_datetime)
-    movie_stats = get_most_booked_movies(start_datetime, end_datetime, limit=20)
-    peak_hours, _ = get_peak_booking_hours(start_datetime, end_datetime)
+    def csv_rows_generator():
+        pseudo_buffer = Echo()
+        writer = csv.writer(pseudo_buffer)
 
-    response = HttpResponse(content_type='text/csv; charset=utf-8')
+        # 1. Title & Filter metadata
+        yield writer.writerow([escape_csv_formula("BOOKMYSEAT ADMIN ANALYTICS REPORT")])
+        yield writer.writerow([escape_csv_formula(f"Date Range: {start_date} to {end_date}")])
+        yield writer.writerow([escape_csv_formula(f"Generated At: {timezone.now().strftime('%Y-%m-%d %H:%M:%S %Z')}")])
+        yield writer.writerow([])
+
+        # 2. Executive KPI Summary
+        metrics = get_admin_dashboard_metrics(start_datetime, end_datetime)
+        yield writer.writerow([escape_csv_formula("EXECUTIVE FINANCIAL & BOOKING SUMMARY")])
+        yield writer.writerow([escape_csv_formula("Metric"), escape_csv_formula("Value (INR / Count)")])
+        yield writer.writerow([escape_csv_formula("Gross Booking Value"), escape_csv_formula(f"INR {metrics['gross_revenue']}")])
+        yield writer.writerow([escape_csv_formula("Successful Collections"), escape_csv_formula(f"INR {metrics['successful_collections']}")])
+        yield writer.writerow([escape_csv_formula("Completed Refunds"), escape_csv_formula(f"INR {metrics['completed_refunds']}")])
+        yield writer.writerow([escape_csv_formula("Net Collected Revenue"), escape_csv_formula(f"INR {metrics['net_revenue']}")])
+        yield writer.writerow([escape_csv_formula("Confirmed Tickets Sold"), escape_csv_formula(metrics['confirmed_tickets'])])
+        yield writer.writerow([escape_csv_formula("Confirmed Booking Orders"), escape_csv_formula(metrics['confirmed_orders_count'])])
+        yield writer.writerow([escape_csv_formula("Cancelled Bookings"), escape_csv_formula(metrics['cancelled_bookings'])])
+        yield writer.writerow([escape_csv_formula("New User Signups"), escape_csv_formula(metrics['new_users_count'])])
+        yield writer.writerow([escape_csv_formula("Total Shows Scheduled"), escape_csv_formula(metrics['total_shows_count'])])
+        yield writer.writerow([escape_csv_formula("Overall Occupancy Rate"), escape_csv_formula(f"{metrics['overall_occupancy_pct']}%")])
+        yield writer.writerow([])
+
+        # 3. Theater Occupancy Table (Streamed lazily row by row)
+        yield writer.writerow([escape_csv_formula("THEATER OCCUPANCY & PERFORMANCE")])
+        yield writer.writerow([
+            escape_csv_formula("Theater ID"),
+            escape_csv_formula("Theater Name"),
+            escape_csv_formula("Movie"),
+            escape_csv_formula("City"),
+            escape_csv_formula("Show Time"),
+            escape_csv_formula("Capacity"),
+            escape_csv_formula("Tickets Sold"),
+            escape_csv_formula("Occupancy %"),
+            escape_csv_formula("Revenue (INR)"),
+        ])
+        for th in get_theater_occupancy_stats(start_datetime, end_datetime):
+            yield writer.writerow([
+                escape_csv_formula(th['theater_id']),
+                escape_csv_formula(th['name']),
+                escape_csv_formula(th['movie_title']),
+                escape_csv_formula(th['city']),
+                escape_csv_formula(th['show_time'].strftime('%Y-%m-%d %H:%M')),
+                escape_csv_formula(th['total_seats']),
+                escape_csv_formula(th['booked_seats']),
+                escape_csv_formula(f"{th['occupancy_pct']}%"),
+                escape_csv_formula(f"{th['revenue']}"),
+            ])
+        yield writer.writerow([])
+
+        # 4. Top Movies Ranking
+        yield writer.writerow([escape_csv_formula("TOP PERFORMING MOVIES")])
+        yield writer.writerow([
+            escape_csv_formula("Movie ID"),
+            escape_csv_formula("Movie Title"),
+            escape_csv_formula("Rating"),
+            escape_csv_formula("Tickets Sold"),
+            escape_csv_formula("Revenue (INR)")
+        ])
+        for m in get_most_booked_movies(start_datetime, end_datetime, limit=20):
+            yield writer.writerow([
+                escape_csv_formula(m['movie_id']),
+                escape_csv_formula(m['name']),
+                escape_csv_formula(m['rating']),
+                escape_csv_formula(m['tickets_sold']),
+                escape_csv_formula(f"{m['revenue']}"),
+            ])
+        yield writer.writerow([])
+
+        # 5. Peak Hours Distribution
+        peak_hours, _ = get_peak_booking_hours(start_datetime, end_datetime)
+        yield writer.writerow([escape_csv_formula("PEAK BOOKING HOURS (24-HOUR LOCAL TIME)")])
+        yield writer.writerow([escape_csv_formula("Hour Window"), escape_csv_formula("Tickets Booked")])
+        for h in peak_hours:
+            yield writer.writerow([escape_csv_formula(h['label']), escape_csv_formula(h['count'])])
+
     filename = f"bookmyseat_analytics_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.csv"
+    response = StreamingHttpResponse(csv_rows_generator(), content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
-
-    writer = csv.writer(response)
-
-    # 1. Title & Filter metadata
-    writer.writerow([escape_csv_formula("BOOKMYSEAT ADMIN ANALYTICS REPORT")])
-    writer.writerow([escape_csv_formula(f"Date Range: {start_date} to {end_date}")])
-    writer.writerow([escape_csv_formula(f"Generated At: {timezone.now().strftime('%Y-%m-%d %H:%M:%S %Z')}")])
-    writer.writerow([])
-
-    # 2. Executive KPI Summary
-    writer.writerow([escape_csv_formula("EXECUTIVE FINANCIAL & BOOKING SUMMARY")])
-    writer.writerow([escape_csv_formula("Metric"), escape_csv_formula("Value (INR / Count)")])
-    writer.writerow([escape_csv_formula("Gross Booking Value"), escape_csv_formula(f"INR {metrics['gross_revenue']}")])
-    writer.writerow([escape_csv_formula("Successful Collections"), escape_csv_formula(f"INR {metrics['successful_collections']}")])
-    writer.writerow([escape_csv_formula("Completed Refunds"), escape_csv_formula(f"INR {metrics['completed_refunds']}")])
-    writer.writerow([escape_csv_formula("Net Collected Revenue"), escape_csv_formula(f"INR {metrics['net_revenue']}")])
-    writer.writerow([escape_csv_formula("Confirmed Tickets Sold"), escape_csv_formula(metrics['confirmed_tickets'])])
-    writer.writerow([escape_csv_formula("Confirmed Booking Orders"), escape_csv_formula(metrics['confirmed_orders_count'])])
-    writer.writerow([escape_csv_formula("Cancelled Bookings"), escape_csv_formula(metrics['cancelled_bookings'])])
-    writer.writerow([escape_csv_formula("New User Signups"), escape_csv_formula(metrics['new_users_count'])])
-    writer.writerow([escape_csv_formula("Total Shows Scheduled"), escape_csv_formula(metrics['total_shows_count'])])
-    writer.writerow([escape_csv_formula("Overall Occupancy Rate"), escape_csv_formula(f"{metrics['overall_occupancy_pct']}%")])
-    writer.writerow([])
-
-    # 3. Theater Occupancy Table
-    writer.writerow([escape_csv_formula("THEATER OCCUPANCY & PERFORMANCE")])
-    writer.writerow([
-        escape_csv_formula("Theater ID"),
-        escape_csv_formula("Theater Name"),
-        escape_csv_formula("Movie"),
-        escape_csv_formula("City"),
-        escape_csv_formula("Show Time"),
-        escape_csv_formula("Capacity"),
-        escape_csv_formula("Tickets Sold"),
-        escape_csv_formula("Occupancy %"),
-        escape_csv_formula("Revenue (INR)"),
-    ])
-    for th in theater_stats:
-        writer.writerow([
-            escape_csv_formula(th['theater_id']),
-            escape_csv_formula(th['name']),
-            escape_csv_formula(th['movie_title']),
-            escape_csv_formula(th['city']),
-            escape_csv_formula(th['show_time'].strftime('%Y-%m-%d %H:%M')),
-            escape_csv_formula(th['total_seats']),
-            escape_csv_formula(th['booked_seats']),
-            escape_csv_formula(f"{th['occupancy_pct']}%"),
-            escape_csv_formula(f"{th['revenue']}"),
-        ])
-    writer.writerow([])
-
-    # 4. Top Movies Ranking
-    writer.writerow([escape_csv_formula("TOP PERFORMING MOVIES")])
-    writer.writerow([
-        escape_csv_formula("Movie ID"),
-        escape_csv_formula("Movie Title"),
-        escape_csv_formula("Rating"),
-        escape_csv_formula("Tickets Sold"),
-        escape_csv_formula("Revenue (INR)")
-    ])
-    for m in movie_stats:
-        writer.writerow([
-            escape_csv_formula(m['movie_id']),
-            escape_csv_formula(m['name']),
-            escape_csv_formula(m['rating']),
-            escape_csv_formula(m['tickets_sold']),
-            escape_csv_formula(f"{m['revenue']}"),
-        ])
-    writer.writerow([])
-
-    # 5. Peak Hours Distribution
-    writer.writerow([escape_csv_formula("PEAK BOOKING HOURS (24-HOUR LOCAL TIME)")])
-    writer.writerow([escape_csv_formula("Hour Window"), escape_csv_formula("Tickets Booked")])
-    for h in peak_hours:
-        writer.writerow([escape_csv_formula(h['label']), escape_csv_formula(h['count'])])
-
     return response

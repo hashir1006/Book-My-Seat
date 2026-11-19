@@ -3,20 +3,20 @@
 {% block title %}Explore Movies & Showtimes — BookMySeat{% endblock %}
 
 {% block content %}
-<div class="py-4">
+<div class="movie-discovery-wrapper py-4">
     <!-- Header Banner -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom">
         <div>
-            <h2 class="font-weight-bold text-dark mb-1">
+            <h2 class="font-weight-bold text-white mb-1">
                 <i class="fas fa-compass text-danger mr-2"></i>Explore Movies & Theaters
             </h2>
             <p class="text-muted mb-0">Search titles, filter by city or theater, compare showtimes, and book your tickets.</p>
         </div>
-        <div class="mt-2 mt-md-0 d-flex align-items-center">
-            <span class="badge badge-pill badge-danger px-3 py-2 mr-2" id="liveScreeningsBadge">
+        <div class="mt-3 mt-md-0 d-flex align-items-center">
+            <span class="badge badge-pill badge-danger-glow px-3 py-2 mr-2" id="liveScreeningsBadge">
                 <i class="fas fa-ticket-alt mr-1"></i> Live Screenings
             </span>
-            <span class="badge badge-pill badge-secondary px-3 py-2" id="resultsCountBadge">
+            <span class="badge badge-pill badge-glass px-3 py-2" id="resultsCountBadge">
                 <i class="fas fa-film mr-1"></i> {{ total_matching_count }} Movie{{ total_matching_count|pluralize }} Found
             </span>
         </div>
@@ -26,7 +26,7 @@
     {% if not has_active_filters and recommendations %}
     <div class="mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="font-weight-bold mb-0 text-dark">
+            <h4 class="font-weight-bold mb-0 text-white">
                 <i class="fas fa-magic text-warning mr-2"></i>Recommended For You
             </h4>
             <small class="text-muted">Based on your booking history and trending favorites</small>
@@ -34,12 +34,12 @@
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-3">
             {% for rec in recommendations %}
             <div class="col mb-3">
-                <div class="card h-100 shadow-sm border-0 rounded-lg overflow-hidden position-relative rec-card">
-                    <div style="height: 180px; overflow: hidden; background: #222;" class="position-relative">
+                <div class="card h-100 border-0 overflow-hidden position-relative rec-card">
+                    <div style="height: 180px; overflow: hidden; background: #0E121E;" class="position-relative">
                         {% if rec.image %}
                         <img src="{{ rec.image.url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ rec.name }}">
                         {% else %}
-                        <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white">
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
                             <i class="fas fa-film fa-2x"></i>
                         </div>
                         {% endif %}
@@ -49,11 +49,18 @@
                             </span>
                         </div>
                     </div>
-                    <div class="card-body p-2 d-flex flex-column">
-                        <strong class="text-truncate text-dark mb-1" title="{{ rec.name }}">{{ rec.name }}</strong>
+                    <div class="card-body p-3 d-flex flex-column">
+                        {% if rec.recommendation_reason %}
+                        <div class="mb-2">
+                            <span class="badge badge-pill text-truncate text-left font-weight-normal py-1 px-2" style="background: rgba(255, 36, 79, 0.15); color: #FF6584; border: 1px solid rgba(255, 36, 79, 0.3); font-size: 0.72rem; max-width: 100%; display: inline-block;">
+                                <i class="fas fa-sparkles mr-1 text-warning"></i>{{ rec.recommendation_reason }}
+                            </span>
+                        </div>
+                        {% endif %}
+                        <strong class="text-truncate text-white mb-1" title="{{ rec.name }}">{{ rec.name }}</strong>
                         <small class="text-muted mb-2 text-truncate">{{ rec.genres.all|join:", "|default:"Theatrical Release" }}</small>
-                        <div class="mt-auto d-flex justify-content-between align-items-center pt-1 border-top">
-                            <a href="{% url 'movie_detail' rec.id %}" class="btn btn-xs btn-outline-dark text-xs py-1 px-2">Details</a>
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                            <a href="{% url 'movie_detail' rec.id %}" class="btn btn-xs btn-outline-glass text-xs py-1 px-2">Details</a>
                             <a href="{% url 'theater_list' rec.id %}" class="btn btn-xs btn-danger font-weight-bold text-xs py-1 px-2">Book</a>
                         </div>
                     </div>
@@ -65,15 +72,15 @@
     {% endif %}
 
     <!-- Advanced Multi-Facet Filter & Search Panel -->
-    <div class="card shadow-sm border-0 mb-4 bg-light rounded-lg">
+    <div class="card border-0 mb-4 filter-console-card">
         <div class="card-body p-3 p-md-4">
-            <form method="GET" action="{% url 'movie_list' %}" id="discoveryFilterForm">
+            <form method="GET" action="" id="discoveryFilterForm">
                 <!-- Row 1: Search, Sort & Submit -->
                 <div class="row align-items-center mb-3">
                     <div class="col-lg-6 col-md-7 mb-2 mb-md-0">
                         <div class="input-group">
                             <div class="input-group-prepend">
-                                <span class="input-group-text bg-white border-right-0"><i class="fas fa-search text-muted"></i></span>
+                                <span class="input-group-text bg-input border-right-0"><i class="fas fa-search text-muted"></i></span>
                             </div>
                             <input
                                 class="form-control border-left-0"
@@ -86,7 +93,7 @@
                             />
                             {% if search_query %}
                             <div class="input-group-append">
-                                <a href="{% url 'movie_list' %}?{% for k, v in request.GET.items %}{% if k != 'search' and k != 'page' %}{{ k }}={{ v }}&{% endif %}{% endfor %}" class="input-group-text bg-white border-left-0 text-muted" title="Clear Search">
+                                <a href="?{% for k, v in request.GET.items %}{% if k != 'search' and k != 'page' %}{{ k }}={{ v }}&{% endif %}{% endfor %}" class="input-group-text bg-input border-left-0 text-muted" title="Clear Search">
                                     <i class="fas fa-times-circle"></i>
                                 </a>
                             </div>
@@ -96,7 +103,7 @@
                     <div class="col-lg-4 col-md-3 col-sm-8 mb-2 mb-md-0">
                         <div class="input-group">
                             <div class="input-group-prepend">
-                                <span class="input-group-text bg-white small"><i class="fas fa-sort-amount-down text-muted mr-1"></i> Sort:</span>
+                                <span class="input-group-text bg-input small"><i class="fas fa-sort-amount-down text-muted mr-1"></i> Sort:</span>
                             </div>
                             <select name="sort" id="sortSelect" class="form-control" onchange="this.form.submit()">
                                 <option value="popularity" {% if selected_sort == 'popularity' %}selected{% endif %}>Popularity (Most Booked)</option>
@@ -108,7 +115,7 @@
                         </div>
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-4 d-flex">
-                        <button class="btn btn-danger btn-block font-weight-bold" type="submit" id="applyFiltersBtn">
+                        <button class="btn btn-danger btn-block font-weight-bold shadow-sm" type="submit" id="applyFiltersBtn">
                             <i class="fas fa-filter mr-1"></i> Filter
                         </button>
                     </div>
@@ -172,12 +179,12 @@
                     </div>
                 </div>
 
-                <!-- Row 3: Rating, Showtime Toggle, and Reset Action -->
+                <!-- Row 3: Rating, Show Timing, Showtime Toggle, and Reset Action -->
                 <div class="row align-items-center mt-2">
-                    <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                    <div class="col-lg-3 col-md-3 col-sm-6 mb-2 mb-lg-0">
                         <div class="d-flex align-items-center">
-                            <span class="small text-muted font-weight-bold mr-2 text-nowrap">Min Rating:</span>
-                            <select name="rating_min" class="form-control form-control-sm" onchange="this.form.submit()">
+                            <span class="small text-muted font-weight-bold mr-2 text-nowrap"><i class="fas fa-star text-warning mr-1"></i>Rating:</span>
+                            <select name="rating_min" id="ratingMinSelect" class="form-control form-control-sm" onchange="this.form.submit()">
                                 <option value="">Any Rating</option>
                                 <option value="4.5" {% if selected_rating_min == '4.5' %}selected{% endif %}>★ 4.5 & Above</option>
                                 <option value="4.0" {% if selected_rating_min == '4.0' %}selected{% endif %}>★ 4.0 & Above</option>
@@ -185,17 +192,29 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-4 col-sm-6 mb-2 mb-md-0">
+                    <div class="col-lg-3 col-md-3 col-sm-6 mb-2 mb-lg-0">
+                        <div class="d-flex align-items-center">
+                            <span class="small text-muted font-weight-bold mr-2 text-nowrap"><i class="far fa-clock text-danger mr-1"></i>Timing:</span>
+                            <select name="show_timing" id="showTimingSelect" class="form-control form-control-sm" onchange="this.form.submit()">
+                                <option value="">All Timings</option>
+                                <option value="morning" {% if selected_show_timing == 'morning' %}selected{% endif %}>Morning (6 AM - 12 PM)</option>
+                                <option value="afternoon" {% if selected_show_timing == 'afternoon' %}selected{% endif %}>Afternoon (12 PM - 4 PM)</option>
+                                <option value="evening" {% if selected_show_timing == 'evening' %}selected{% endif %}>Evening (4 PM - 8 PM)</option>
+                                <option value="night" {% if selected_show_timing == 'night' %}selected{% endif %}>Night (8 PM onwards)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-3 col-sm-6 mb-2 mb-lg-0">
                         <div class="custom-control custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="availableShowsCheck" name="available_shows" value="1" {% if available_shows %}checked{% endif %} onchange="this.form.submit()">
-                            <label class="custom-control-label small font-weight-bold text-dark" for="availableShowsCheck">
-                                <i class="fas fa-clock text-danger mr-1"></i> Only Available Showtimes
+                            <label class="custom-control-label small font-weight-bold text-white" for="availableShowsCheck">
+                                <i class="fas fa-ticket-alt text-danger mr-1"></i> Available Seats Only
                             </label>
                         </div>
                     </div>
-                    <div class="col-md-5 text-md-right">
-                        {% if search_query or selected_genre or selected_lang or selected_city or selected_theater or selected_period or selected_rating_min or available_shows %}
-                        <a href="{% url 'movie_list' %}" class="btn btn-sm btn-outline-secondary font-weight-bold" id="resetAllFiltersBtn">
+                    <div class="col-lg-3 col-md-3 col-sm-6 text-lg-right">
+                        {% if has_active_filters %}
+                        <a href="{% url 'movie_list' %}" class="btn btn-sm btn-outline-glass font-weight-bold" id="resetAllFiltersBtn">
                             <i class="fas fa-undo mr-1"></i> Reset All Filters
                         </a>
                         {% endif %}
@@ -207,9 +226,9 @@
 
     <!-- Result Count Header -->
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="font-weight-bold mb-0 text-dark">
+        <h5 class="font-weight-bold mb-0 text-white">
             Movies Showing
-            <span class="text-muted font-weight-normal small">({{ total_matching_count }} match{{ total_matching_count|pluralize:"es" }})</span>
+            <span class="text-muted font-weight-normal small" id="matchesHeadingCount">({{ total_matching_count }} match{{ total_matching_count|pluralize:"es" }})</span>
         </h5>
         {% if page_obj.paginator.num_pages > 1 %}
         <small class="text-muted">
@@ -222,10 +241,10 @@
     <div class="row" id="movieList">
         {% for movie in movies %}
         <div class="col-12 col-sm-6 col-md-4 col-lg-3 mb-4">
-            <div class="card h-100 shadow-sm border-0 movie-card position-relative overflow-hidden">
+            <div class="card h-100 border-0 movie-card position-relative overflow-hidden">
                 <!-- Age Certification Badge -->
                 <div class="position-absolute" style="top: 10px; left: 10px; z-index: 2;">
-                    <span class="badge badge-dark px-2 py-1 shadow-sm opacity-90">{{ movie.age_certification }}</span>
+                    <span class="badge badge-dark px-2 py-1 shadow-sm opacity-90 font-weight-bold">{{ movie.age_certification }}</span>
                 </div>
                 <!-- Rating Overlay Badge -->
                 <div class="position-absolute" style="top: 10px; right: 10px; z-index: 2;">
@@ -245,7 +264,7 @@
                     </div>
                     {% endif %}
                     {% if movie.trailer_url %}
-                    <a href="{% url 'movie_detail' movie.id %}#trailerSection" class="trailer-play-btn" title="Watch Trailer">
+                    <a href="{% url 'movie_detail' movie.id %}?play_trailer=1#trailerSection" class="trailer-play-btn" title="Watch Trailer">
                         <i class="fas fa-play"></i>
                     </a>
                     {% endif %}
@@ -254,14 +273,14 @@
                 <!-- Card Body -->
                 <div class="card-body d-flex flex-column p-3">
                     <h5 class="card-title font-weight-bold mb-1 text-truncate" title="{{ movie.name }}">
-                        <a href="{% url 'movie_detail' movie.id %}" class="text-dark text-decoration-none">
+                        <a href="{% url 'movie_detail' movie.id %}" class="text-white text-decoration-none hover-red">
                             {{ movie.name }}
                         </a>
                     </h5>
 
                     <!-- Genres & Duration -->
                     <div class="small text-muted mb-2">
-                        <span><i class="far fa-clock mr-1"></i>{{ movie.duration_minutes }}m</span>
+                        <span><i class="far fa-clock mr-1 text-danger"></i>{{ movie.duration_minutes }}m</span>
                         {% if movie.genres.all %}
                         <span class="mx-1">•</span>
                         <span>{{ movie.genres.all|join:", " }}</span>
@@ -291,7 +310,7 @@
 
                     <!-- Action Buttons -->
                     <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
-                        <a href="{% url 'movie_detail' movie.id %}" class="btn btn-sm btn-outline-dark">
+                        <a href="{% url 'movie_detail' movie.id %}" class="btn btn-sm btn-outline-glass">
                             Details
                         </a>
                         <a href="{% url 'theater_list' movie.id %}" class="btn btn-sm btn-danger font-weight-bold">
@@ -306,9 +325,9 @@
             <div class="mb-3 text-muted">
                 <i class="fas fa-search fa-3x opacity-50"></i>
             </div>
-            <h4 class="font-weight-bold">No movies matching your criteria</h4>
+            <h4 class="font-weight-bold text-white">No movies matching your criteria</h4>
             <p class="text-muted">Try clearing search keywords or switching filters to see other active theatrical releases.</p>
-            <a href="{% url 'movie_list' %}" class="btn btn-outline-danger mt-2 font-weight-bold" id="viewAllMoviesBtn">
+            <a href="{% url 'home' %}" class="btn btn-outline-danger mt-2 font-weight-bold" id="viewAllMoviesBtn">
                 <i class="fas fa-undo mr-1"></i> View All Movies
             </a>
         </div>
@@ -338,7 +357,7 @@
                 </li>
                 {% elif p_num > page_obj.number|add:"-3" and p_num < page_obj.number|add:"3" %}
                 <li class="page-item">
-                    <a class="page-link text-dark" href="?page={{ p_num }}{% if querystring_without_page %}&{{ querystring_without_page }}{% endif %}">{{ p_num }}</a>
+                    <a class="page-link text-white" href="?page={{ p_num }}{% if querystring_without_page %}&{{ querystring_without_page }}{% endif %}">{{ p_num }}</a>
                 </li>
                 {% endif %}
             {% endfor %}
@@ -360,55 +379,260 @@
 </div>
 
 <style>
+    /* ==========================================================================
+       MOVIE EXPLORE / DISCOVERY STYLES
+       ========================================================================== */
+    .filter-console-card {
+        background: #141A29;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .bg-input {
+        background-color: rgba(18, 24, 38, 0.85) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        color: #CBD5E1 !important;
+    }
+
+    .badge-danger-glow {
+        background-color: #FF244F;
+        color: #FFFFFF;
+        box-shadow: 0 0 12px rgba(255, 36, 79, 0.45);
+    }
+
+    .badge-glass {
+        background-color: rgba(255, 255, 255, 0.06);
+        color: #CBD5E1;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
     .movie-card {
-        border-radius: 10px;
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        background: #141A29;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
+
     .movie-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+        transform: translateY(-5px);
+        border-color: rgba(255, 36, 79, 0.45);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
     }
+
+    .hover-red:hover {
+        color: #FF244F !important;
+    }
+
     .poster-container {
         height: 340px;
         overflow: hidden;
         position: relative;
+        background: #0B0E17;
     }
+
     .poster-img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 0.4s ease;
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     }
+
     .movie-card:hover .poster-img {
-        transform: scale(1.04);
+        transform: scale(1.05);
     }
+
     .trailer-play-btn {
         position: absolute;
         bottom: 12px;
         right: 12px;
-        width: 42px;
-        height: 42px;
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
-        background: rgba(220, 53, 69, 0.9);
-        color: #fff;
+        background: rgba(255, 36, 79, 0.9);
+        color: #FFFFFF;
         display: flex;
         align-items: center;
         justify-content: center;
         text-decoration: none;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        box-shadow: 0 4px 14px rgba(255, 36, 79, 0.5);
         transition: transform 0.2s ease, background 0.2s ease;
         z-index: 3;
     }
+
     .trailer-play-btn:hover {
-        transform: scale(1.12);
-        background: #dc3545;
-        color: #fff;
+        transform: scale(1.14);
+        background: #FF244F;
+        color: #FFFFFF;
     }
+
     .rec-card {
-        transition: transform 0.2s ease;
+        background: #141A29;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        transition: transform 0.2s ease, border-color 0.2s ease;
     }
+
     .rec-card:hover {
-        transform: translateY(-2px);
+        transform: translateY(-3px);
+        border-color: rgba(255, 36, 79, 0.35);
+    }
+
+    .pagination .page-link {
+        background-color: #141A29;
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #CBD5E1;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #FF244F !important;
+        border-color: #FF244F !important;
+        color: #FFFFFF;
+        box-shadow: 0 0 10px rgba(255, 36, 79, 0.5);
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background-color: rgba(20, 26, 41, 0.5);
+        border-color: rgba(255, 255, 255, 0.05);
+        color: #64748B;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS (ALL TIERS: 4K/TV, PC, TABLET, IPHONE, ANDROID)
+       ========================================================================== */
+    /* 1. Large Displays & 4K TVs (>= 1920px, >= 2560px) */
+    @media (min-width: 1920px) {
+        .movie-discovery-wrapper {
+            max-width: 1650px;
+            margin: 0 auto;
+        }
+        .poster-container {
+            height: 380px;
+        }
+    }
+
+    @media (min-width: 2560px) {
+        .movie-discovery-wrapper {
+            max-width: 2100px;
+            margin: 0 auto;
+        }
+        .poster-container {
+            height: 440px;
+        }
+    }
+
+    /* 2. Tablets (768px to 992px) */
+    @media (max-width: 992px) {
+        .poster-container {
+            height: 300px;
+        }
+    }
+
+    /* 3. Mobile Phones (<= 768px: Android & iPhone) */
+    @media (max-width: 768px) {
+        .movie-discovery-wrapper {
+            padding-top: 0.5rem;
+        }
+        .filter-console-card .card-body {
+            padding: 1rem !important;
+        }
+        .poster-container {
+            height: 250px;
+        }
+        .trailer-play-btn {
+            width: 36px;
+            height: 36px;
+            font-size: 0.85rem;
+            bottom: 8px;
+            right: 8px;
+        }
+        .movie-card .card-body {
+            padding: 0.85rem 0.65rem !important;
+        }
+        .movie-card .card-body strong {
+            font-size: 0.9rem;
+        }
+    }
+
+    /* 4. Extra Small Phones (<= 480px: iPhone SE, Galaxy A) */
+    @media (max-width: 480px) {
+        .poster-container {
+            height: 210px;
+        }
+        .pagination .page-link {
+            padding: 0.4rem 0.65rem;
+            font-size: 0.8rem;
+        }
     }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const filterForm = document.getElementById('discoveryFilterForm');
+    const resultsCountBadge = document.getElementById('resultsCountBadge');
+    const matchesHeadingCount = document.getElementById('matchesHeadingCount');
+    let debounceTimer = null;
+
+    function updateDiscoveryLiveCount() {
+        if (!filterForm) return;
+        const formData = new FormData(filterForm);
+        const params = new URLSearchParams(formData);
+        params.set('format', 'json');
+
+        fetch(window.location.pathname + '?' + params.toString(), {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(function (res) {
+            if (!res.ok) throw new Error('Network response error');
+            return res.json();
+        })
+        .then(function (data) {
+            if (data && data.success) {
+                const count = data.total_matching_count;
+                const label = count + ' Movie' + (count === 1 ? '' : 's') + ' Found';
+                if (resultsCountBadge) {
+                    resultsCountBadge.innerHTML = '<i class="fas fa-film mr-1"></i> ' + label;
+                }
+                if (matchesHeadingCount) {
+                    matchesHeadingCount.textContent = '(' + count + ' match' + (count === 1 ? '' : 'es') + ')';
+                }
+            }
+        })
+        .catch(function (err) {
+            console.debug('Dynamic count fetch error:', err);
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(updateDiscoveryLiveCount, 220);
+        });
+    }
+
+    if (filterForm) {
+        filterForm.addEventListener('change', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(updateDiscoveryLiveCount, 100);
+        });
+    }
+});
+</script>
 {% endblock %}

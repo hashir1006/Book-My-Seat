@@ -6,31 +6,51 @@
 <div class="row justify-content-center py-4">
     <div class="col-lg-8">
         <!-- Success Banner -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4 text-center p-4 bg-success text-white">
-            <div class="mb-3">
-                <i class="fas fa-check-circle fa-4x text-white"></i>
+        <div class="card border-0 mb-3 text-center p-4 success-status-banner">
+            <div class="success-icon-ring mx-auto mb-3">
+                <i class="fas fa-check-circle fa-4x text-success"></i>
             </div>
-            <h2 class="font-weight-bold mb-1">Booking Confirmed!</h2>
-            <p class="lead mb-0">Your tickets are locked and payment has been verified.</p>
+            <h2 class="font-weight-bold mb-1 text-white">Booking Confirmed!</h2>
+            <p class="text-muted lead mb-0">Your seats are locked and payment has been verified.</p>
+        </div>
+
+        <!-- Automatic Redirection Notification to My Bookings -->
+        <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between p-3 mb-4 rounded" style="background: rgba(40, 167, 69, 0.15); border: 1px solid rgba(40, 167, 69, 0.4); color: #75b798;">
+            <div class="d-flex align-items-center mb-2 mb-sm-0">
+                <i class="fas fa-ticket-alt fa-2x mr-3 text-success"></i>
+                <div>
+                    <strong class="d-block text-white" style="font-size: 1.05rem;">Tickets Confirmed!</strong>
+                    <span>Redirecting to <strong>My Bookings</strong> in <span id="redirectCountdown" class="badge badge-success px-2 py-1 mx-1 font-weight-bold" style="font-size: 0.95rem;">3</span> seconds...</span>
+                </div>
+            </div>
+            <a href="{% url 'my_bookings' %}?ticket={{ booking_reference|default:bookings.first.id }}&open=1" class="btn btn-sm btn-success font-weight-bold text-nowrap" style="box-shadow: 0 4px 12px rgba(40,167,69,0.3);">
+                Go to My Bookings Now <i class="fas fa-arrow-right ml-1"></i>
+            </a>
         </div>
 
         <!-- Ticket Card -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4 overflow-hidden" id="printableTicket">
-            <div class="card-header bg-dark text-white p-4 d-flex flex-wrap justify-content-between align-items-center">
+        <div class="card border-0 mb-4 overflow-hidden digital-pass-card" id="printableTicket">
+            <div class="card-header p-4 d-flex flex-wrap justify-content-between align-items-center digital-pass-header">
                 <div>
                     <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">OFFICIAL E-TICKET</span>
-                    <h3 class="font-weight-bold mb-1">{{ movie.name }}</h3>
-                    <p class="text-light mb-0 small opacity-90">
-                        {{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"l, F d, Y — h:i A" }}
+                    <h3 class="font-weight-bold mb-1 text-white">{{ movie.name }}</h3>
+                    <p class="text-muted mb-0 small">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>{{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"l, F d, Y — h:i A" }}
                     </p>
                 </div>
                 <div class="text-right mt-3 mt-md-0">
-                    <small class="text-uppercase text-light d-block" style="letter-spacing: 1px;">Booking Reference</small>
+                    <small class="text-uppercase text-muted d-block" style="letter-spacing: 1px;">Booking Reference</small>
                     <h3 class="font-weight-bold text-warning mb-0">{{ booking_reference }}</h3>
                 </div>
             </div>
 
-            <div class="card-body p-4">
+            <!-- Perforation Line -->
+            <div class="ticket-perforation">
+                <span class="notch notch-left"></span>
+                <span class="notch notch-right"></span>
+            </div>
+
+            <div class="card-body p-4 digital-pass-body">
                 <div class="row mb-4">
                     <div class="col-sm-6 mb-3 mb-sm-0">
                         <small class="text-muted d-block text-uppercase font-weight-bold">Confirmed Seats</small>
@@ -46,7 +66,7 @@
                     </div>
                 </div>
 
-                <hr>
+                <hr class="border-secondary opacity-30">
 
                 <div class="row small text-muted">
                     <div class="col-md-6 mb-2">
@@ -56,7 +76,7 @@
                         <strong>Gateway Payment ID:</strong> <code>{{ payment.gateway_payment_id|default:"VERIFIED_SANDBOX" }}</code>
                     </div>
                     <div class="col-md-6">
-                        <strong>Payment Status:</strong> <span class="badge badge-success">PAID</span>
+                        <strong>Payment Status:</strong> <span class="badge badge-success font-weight-bold">PAID</span>
                     </div>
                     <div class="col-md-6 text-md-right">
                         <strong>Verified Timestamp:</strong> {{ payment.verified_at|date:"M d, Y h:i A" }}
@@ -65,26 +85,34 @@
             </div>
 
             <!-- Ticket Footer / Actions -->
-            <div class="card-footer bg-light p-4 d-flex flex-wrap justify-content-between align-items-center">
+            <div class="card-footer p-4 d-flex flex-wrap justify-content-between align-items-center digital-pass-footer">
                 <div>
-                    <a href="{% url 'profile' %}" class="btn btn-outline-dark mr-2 mb-2 mb-sm-0">
+                    <a href="{% url 'my_bookings' %}?ticket={{ booking_reference|default:bookings.first.id }}&open=1" class="btn btn-outline-glass mr-2 mb-2 mb-sm-0" id="btnViewInMyBookings">
                         <i class="fas fa-ticket-alt mr-1"></i> View in My Bookings
                     </a>
-                    <a href="{% url 'movie_list' %}" class="btn btn-outline-secondary mb-2 mb-sm-0">
+                    {% if bookings.first and bookings.first.status == 'CONFIRMED' %}
+                    <form method="POST" action="{% url 'cancel_booking' bookings.first.id %}" onsubmit="return confirm('Cancel this booking and initiate full refund?');" style="display: inline-block; margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger mr-2 mb-2 mb-sm-0 font-weight-bold">
+                            <i class="fas fa-undo mr-1"></i> Cancel Booking & Refund
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{% url 'movie_list' %}" class="btn btn-outline-glass mb-2 mb-sm-0">
                         <i class="fas fa-film mr-1"></i> Browse More Movies
                     </a>
                 </div>
                 <div>
                     {% if booking_reference %}
-                    <a href="{% url 'download_ticket_by_ref' booking_reference %}" class="btn btn-danger font-weight-bold mr-2 mb-2 mb-sm-0">
+                    <a href="{% url 'download_ticket_by_ref' booking_reference %}" class="btn btn-danger font-weight-bold mr-2 mb-2 mb-sm-0 shadow-sm">
                         <i class="fas fa-file-pdf mr-1"></i> Download PDF Ticket
                     </a>
                     {% elif bookings.first %}
-                    <a href="{% url 'download_ticket' bookings.first.id %}" class="btn btn-danger font-weight-bold mr-2 mb-2 mb-sm-0">
+                    <a href="{% url 'download_ticket' bookings.first.id %}" class="btn btn-danger font-weight-bold mr-2 mb-2 mb-sm-0 shadow-sm">
                         <i class="fas fa-file-pdf mr-1"></i> Download PDF Ticket
                     </a>
                     {% endif %}
-                    <button type="button" class="btn btn-outline-primary mb-2 mb-sm-0" onclick="window.print();">
+                    <button type="button" class="btn btn-outline-glass mb-2 mb-sm-0" onclick="window.print();">
                         <i class="fas fa-print mr-1"></i> Print Ticket
                     </button>
                 </div>
@@ -92,4 +120,100 @@
         </div>
     </div>
 </div>
+
+<style>
+    /* ==========================================================================
+       PAYMENT SUCCESS E-TICKET THEME STYLES
+       ========================================================================== */
+    .success-status-banner {
+        background: #141A29 !important;
+        border: 1px solid rgba(16, 185, 129, 0.3) !important;
+        border-radius: 16px !important;
+    }
+
+    .success-icon-ring {
+        width: 80px;
+        height: 80px;
+        background: rgba(16, 185, 129, 0.12);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 24px rgba(16, 185, 129, 0.3);
+    }
+
+    .digital-pass-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .digital-pass-header {
+        background: #0E121E !important;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.12) !important;
+    }
+
+    .ticket-perforation {
+        position: relative;
+        height: 0;
+        border-bottom: 2px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .notch {
+        position: absolute;
+        top: -12px;
+        width: 24px;
+        height: 24px;
+        background-color: var(--bms-bg-base);
+        border-radius: 50%;
+    }
+
+    .notch-left {
+        left: -12px;
+    }
+
+    .notch-right {
+        right: -12px;
+    }
+
+    .digital-pass-body {
+        background: #141A29;
+    }
+
+    .digital-pass-footer {
+        background: #0E121E !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let secondsLeft = 3;
+    const countdownEl = document.getElementById('redirectCountdown');
+    const targetUrl = "{% url 'my_bookings' %}?ticket={{ booking_reference|default:bookings.first.id }}&open=1";
+    const timer = setInterval(function() {
+        secondsLeft--;
+        if (countdownEl) countdownEl.innerText = secondsLeft;
+        if (secondsLeft <= 0) {
+            clearInterval(timer);
+            window.location.href = targetUrl;
+        }
+    }, 1000);
+});
+</script>
 {% endblock %}

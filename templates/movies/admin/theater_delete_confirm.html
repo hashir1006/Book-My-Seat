@@ -1,0 +1,69 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Delete Theater Venue — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_cinemas' %}" class="text-secondary text-decoration-none">Theatres</a> / Delete Confirmation{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="bms-card p-4 border border-danger">
+                <div class="text-center mb-4">
+                    <div class="bms-icon-box bg-danger bg-opacity-10 text-danger rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="fas fa-triangle-exclamation fa-2x"></i>
+                    </div>
+                    <h3 class="fw-bold">Confirm Venue Deletion</h3>
+                    <p class="text-muted">You are attempting to delete the theater venue: <strong class="text-white">{{ theater.name }}</strong></p>
+                </div>
+
+                <!-- Dependency Audit Box -->
+                <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-clipboard-check me-2 text-warning"></i>Dependency & Transaction Audit</h6>
+                    <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                        <span class="text-muted">Associated Customer Bookings:</span>
+                        <span class="font-weight-bold {% if bookings_count > 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ bookings_count }}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                        <span class="text-muted">Scheduled Shows:</span>
+                        <span class="fw-bold">{{ shows_count }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2">
+                        <span class="text-muted">Registered Screens:</span>
+                        <span class="fw-bold">{{ theater.screens.count }}</span>
+                    </div>
+                </div>
+
+                {% if bookings_count > 0 %}
+                <div class="alert alert-danger py-2 px-3 small mb-4">
+                    <i class="fas fa-lock me-1"></i>
+                    <strong>Action Prohibited:</strong> This theater has active or historical customer bookings. Permanent deletion is blocked to prevent data corruption. Please deactivate the venue instead.
+                </div>
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline">Back to Theatres</a>
+                    <form method="POST" action="{% url 'admin_theater_toggle_status' theater.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="bms-btn-primary">Deactivate Venue</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="text-secondary small mb-4">
+                    This venue has zero customer bookings. Deleting this venue will permanently delete all its associated screens and seat definitions.
+                </p>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="fas fa-trash-can me-1"></i> Permanently Delete
+                        </button>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

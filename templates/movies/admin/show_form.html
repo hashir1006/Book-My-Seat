@@ -1,0 +1,101 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}{{ title }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_shows' %}" class="text-secondary text-decoration-none">Show Schedules</a> / {{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">{{ title }}</h2>
+            <p class="text-muted small mb-0">Select film, auditorium screen, showtime, and base ticket pricing with automated conflict prevention.</p>
+        </div>
+        <a href="{% url 'admin_shows' %}" class="bms-btn-outline btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> Back to Schedules
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="bms-card p-4">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <!-- Movie Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Movie Title <span class="text-danger">*</span></label>
+                        {% if schedule %}
+                        <input type="text" class="form-control bms-input" value="{{ schedule.movie.name }} ({{ schedule.movie.duration_minutes }} min)" disabled>
+                        <input type="hidden" name="movie_id" value="{{ schedule.movie.id }}">
+                        {% else %}
+                        <select name="movie_id" id="movieSelect" required class="form-select bms-input">
+                            <option value="">Select an active published film...</option>
+                            {% for m in movies %}
+                            <option value="{{ m.id }}" data-duration="{{ m.duration_minutes|default:120 }}">
+                                {{ m.name }} ({{ m.duration_minutes }} min • {{ m.age_certification }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-muted small">Archived and unpublished draft movies are automatically excluded from scheduling.</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Screen Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Auditorium Screen <span class="text-danger">*</span></label>
+                        <select name="screen_id" id="screenSelect" required class="form-select bms-input">
+                            <option value="">Select an auditorium screen...</option>
+                            {% for s in screens %}
+                            <option value="{{ s.id }}" {% if schedule and schedule.screen.id == s.id %}selected{% endif %}>
+                                {{ s.theater.name }} — {{ s.name }} ({{ s.screen_type|default:"Standard" }}, {{ s.seating_capacity }} seats)
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-muted small">Inactive theaters and screens cannot be scheduled.</div>
+                    </div>
+
+                    <!-- Show Date & Time -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label">Show Date & Start Time <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="start_time" id="startTimeInput" required
+                                   value="{% if schedule %}{{ schedule.start_time|date:'Y-m-d\TH:i' }}{% endif %}"
+                                   class="form-control bms-input font-monospace">
+                            <div class="form-text text-muted small" id="endTimeHint">
+                                Turnover buffer: 15 minutes between screenings will be enforced automatically.
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label">Base Ticket Price (₹) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-warning">₹</span>
+                                <input type="number" name="price" value="{{ schedule.price|default:250.00 }}" min="50" max="5000" step="10" required class="form-control bms-input">
+                            </div>
+                            <div class="form-text text-muted small">Applied across classic tiers.</div>
+                        </div>
+                    </div>
+
+                    <!-- Conflict Notice Box -->
+                    <div class="bg-dark p-3 rounded border border-secondary mb-4">
+                        <h6 class="fw-bold small mb-1"><i class="fas fa-shield-alt text-warning me-2"></i>Scheduling Validation Rules:</h6>
+                        <ul class="text-muted small mb-0 ps-3">
+                            <li>Server-side overlap validation ensures zero double-booking on the chosen auditorium screen.</li>
+                            <li>A mandatory 15-minute cleaning and audience turnover buffer is included in the conflict algorithm.</li>
+                            <li>Creates/synchronizes the live public showtime record so tickets can be booked immediately.</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'admin_shows' %}" class="bms-btn-outline">Cancel</a>
+                        <button type="submit" class="bms-btn-primary px-4">
+                            <i class="fas fa-calendar-check me-1"></i> Save & Publish Schedule
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -85,17 +85,19 @@
 ### Database Record Verification:
 | Model | Count Before | Count After Migration | Status |
 |---|---|---|---|
-| `User` | 3 | 3 | Preserved |
-| `Movie` | 14 | 14 | Preserved (Slugs populated) |
-| `Genre` | 11 | 11 | Preserved |
+| `User` | 4 | 4 | Preserved |
+| `Movie` | 21 | 21 | Preserved |
+| `Genre` | 15 | 15 | Preserved |
 | `Language` | 6 | 6 | Preserved |
-| `CastMember` | 56 | 56 | Preserved |
-| `Theater` | 39 | 39 | Preserved |
-| `Seat` | 2,886 | 2,886 | Preserved |
-| `ShowSeat` | 2,886 | 2,886 | Preserved |
-| `SeatReservation` | 5 | 5 | Preserved |
-| `PaymentTransaction` | 5 | 5 | Preserved |
-| `Booking` | 5 | 5 | Preserved |
+| `CastMember` | 105 | 105 | Preserved |
+| `Theater` | 1,428 | 1,428 | Preserved |
+| `Seat` | 90,942 | 90,942 | Preserved |
+| `ShowSeat` | 90,942 | 90,942 | Preserved |
+| `SeatReservation` | 13 | 13 | Preserved |
+| `PaymentTransaction` | 13 | 13 | Preserved |
+| `Booking` | 11 | 11 | Preserved |
+| `Review` | 0 | 0 | Preserved |
+| `ReviewReport` | 0 | 0 | Preserved |
 
 ---
 
@@ -103,22 +105,21 @@
 
 ### 4.1 Task 1 Focused Test Suite:
 Command: `python manage.py test movies.tests.MovieManagementTests`
-- **Tests Ran:** 23
-- **Pass Count:** 23
+- **Tests Ran:** 25
+- **Pass Count:** 25
 - **Failures / Errors:** 0
-- **Duration:** 87.54s
 
 ### 4.2 Full System Regression Test Suite:
-Command: `python manage.py test`
-- **Total Tests Ran:** 103
-- **Pass Count:** 103
+Command: `python manage.py test admin_panel users movies`
+- **Total Tests Ran:** 136
+- **Pass Count:** 136
 - **Failures / Errors:** 0
-- **Status:** OK (Zero regressions across Tasks 1, 2, 3, 4, 5, 6, and Users)
+- **Status:** OK (Zero regressions across Tasks 1, 2, 3, 4, 5, 6, Master Admin Panel, and Users)
 
 ### 4.3 Users Authentication Test Suite:
-Command: `python manage.py test users.tests`
-- **Total Tests Ran:** 18
-- **Pass Count:** 18
+Command: `python manage.py test users`
+- **Total Tests Ran:** 25
+- **Pass Count:** 25
 - **Failures / Errors:** 0
 - **Status:** OK
 

@@ -1,0 +1,171 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Auditorium Occupancy — {{ schedule.movie.name }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_shows' %}" class="text-secondary text-decoration-none">Show Schedules</a> / Occupancy & Availability{% endblock %}
+
+{% block extra_head %}
+<style>
+.occupancy-screen {
+    height: 14px;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.45) 0%, rgba(245, 158, 11, 0.05) 100%);
+    border-top: 3px solid #f59e0b;
+    border-radius: 50% 50% 0 0 / 10px 10px 0 0;
+}
+.occ-seat-item {
+    width: 32px;
+    height: 32px;
+    font-size: 10px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    user-select: none;
+}
+.occ-seat-available {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #10b981;
+}
+.occ-seat-booked {
+    background: rgba(239, 68, 68, 0.25);
+    border: 1px solid rgba(239, 68, 68, 0.7);
+    color: #ef4444;
+}
+.occ-seat-reserved {
+    background: rgba(245, 158, 11, 0.25);
+    border: 1px solid rgba(245, 158, 11, 0.7);
+    color: #f59e0b;
+}
+.occ-seat-blocked {
+    background: rgba(100, 116, 139, 0.2);
+    border: 1px dashed rgba(148, 163, 184, 0.5);
+    color: #94a3b8;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="fw-bold mb-0">Show Occupancy & Seating</h2>
+                <span class="badge bms-badge-amber">Live Auditorium Status</span>
+            </div>
+            <p class="text-muted small mb-0 mt-1">
+                <strong class="text-white">{{ schedule.movie.name }}</strong> at <strong class="text-white">{{ schedule.screen.theater.name }}</strong> ({{ schedule.screen.name }})
+                • {{ schedule.start_time|date:"D, d M Y — H:i" }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_shows' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Back to Schedules
+            </a>
+            <a href="{% url 'admin_seat_studio' theater.id %}" class="bms-btn-primary btn-sm">
+                <i class="fas fa-chair me-1"></i> Seat Layout Studio
+            </a>
+        </div>
+    </div>
+
+    <!-- Metrics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Total Capacity</span>
+                <h4 class="fw-bold mb-0">{{ total_capacity }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-success">Available</span>
+                <h4 class="text-success font-weight-bold mb-0">{{ available_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-warning">Reserved Hold</span>
+                <h4 class="fw-bold" style="color: var(--bms-amber);" mb-0">{{ reserved_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-danger">Booked Tickets</span>
+                <h4 class="text-danger font-weight-bold mb-0">{{ booked_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Occupancy</span>
+                <h4 class="fw-bold mb-0">{{ occupancy_pct }}%</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-info">Gross Revenue</span>
+                <h4 class="text-info font-weight-bold mb-0">₹{{ total_revenue|floatformat:0 }}</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Seating Chart -->
+    <div class="bms-card p-4 text-center">
+        <div class="w-50 mx-auto mb-4">
+            <div class="occupancy-screen mb-2"></div>
+            <small class="text-uppercase tracking-wider text-muted font-weight-bold" style="font-size: 10px; letter-spacing: 2px;">
+                <i class="fas fa-eye me-1 text-warning"></i> AUDITORIUM SCREEN
+            </small>
+        </div>
+
+        <div class="d-flex flex-column gap-2 py-3 overflow-auto">
+            {% for row_label, seat_list in rows %}
+            <div class="d-flex align-items-center justify-content-center gap-2">
+                <span class="badge bg-dark border border-secondary text-white font-monospace px-2 py-1" style="width: 28px;">
+                    {{ row_label }}
+                </span>
+                <div class="d-flex flex-wrap gap-1 justify-content-center">
+                    {% for seat in seat_list %}
+                    <div class="occ-seat-item {% if seat.status == 'BOOKED' %}occ-seat-booked{% elif seat.status == 'RESERVED' %}occ-seat-reserved{% elif seat.status == 'BLOCKED' %}occ-seat-blocked{% else %}occ-seat-available{% endif %}"
+                         title="{{ seat.seat_number }} (₹{{ seat.price }}) [{{ seat.status }}]">
+                        {% if seat.status == 'BOOKED' %}
+                        <i class="fas fa-lock" style="font-size: 8px;"></i>
+                        {% elif seat.status == 'RESERVED' %}
+                        <i class="fas fa-clock" style="font-size: 8px;"></i>
+                        {% elif seat.status == 'BLOCKED' %}
+                        <i class="fas fa-ban" style="font-size: 8px;"></i>
+                        {% else %}
+                        {{ seat.seat_number|slice:"1:" }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-muted py-4">No seating grid mapped for this showtime.</div>
+            {% endfor %}
+        </div>
+
+        <!-- Legend -->
+        <div class="d-flex flex-wrap justify-content-center gap-4 pt-4 mt-4 border-top border-secondary small text-muted">
+            <div class="d-flex align-items-center gap-1">
+                <span class="occ-seat-item occ-seat-available" style="width: 16px; height: 16px;"></span>
+                <span>Available ({{ available_count }})</span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span class="occ-seat-item occ-seat-reserved" style="width: 16px; height: 16px;"><i class="fas fa-clock"></i></span>
+                <span>Active Hold ({{ reserved_count }})</span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span class="occ-seat-item occ-seat-booked" style="width: 16px; height: 16px;"><i class="fas fa-lock"></i></span>
+                <span>Booked ({{ booked_count }})</span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span class="occ-seat-item occ-seat-blocked" style="width: 16px; height: 16px;"><i class="fas fa-ban"></i></span>
+                <span>Admin Blocked ({{ blocked_count }})</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

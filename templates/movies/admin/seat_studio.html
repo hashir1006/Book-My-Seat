@@ -1,0 +1,627 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Visual Seat Layout Studio — {{ theater.name }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_cinemas' %}" class="text-secondary text-decoration-none">Theatres</a> / Seat Studio{% endblock %}
+
+{% block extra_head %}
+<style>
+.seat-studio-screen {
+    height: 18px;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.45) 0%, rgba(245, 158, 11, 0.05) 100%);
+    border-top: 3px solid #f59e0b;
+    border-radius: 50% 50% 0 0 / 12px 12px 0 0;
+    box-shadow: 0 -8px 25px rgba(245, 158, 11, 0.25);
+}
+.seat-grid-container {
+    background: #0b0f19;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 24px;
+    overflow-x: auto;
+}
+.seat-item {
+    width: 38px;
+    height: 38px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+    user-select: none;
+    position: relative;
+}
+.seat-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+.seat-available {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #10b981;
+}
+.seat-available:hover {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: #10b981;
+}
+.seat-booked {
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    color: #ef4444;
+    cursor: not-allowed;
+}
+.seat-reserved {
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(245, 158, 11, 0.6);
+    color: #f59e0b;
+    cursor: not-allowed;
+}
+.seat-blocked {
+    background: rgba(100, 116, 139, 0.2);
+    border: 1px dashed rgba(148, 163, 184, 0.5);
+    color: #94a3b8;
+}
+.seat-selected {
+    outline: 2px solid #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+}
+.seat-category-pill-vip { border-left: 3px solid #8b5cf6 !important; }
+.seat-category-pill-recliner { border-left: 3px solid #f59e0b !important; }
+.seat-category-pill-premium { border-left: 3px solid #3b82f6 !important; }
+.seat-category-pill-regular { border-left: 3px solid #10b981 !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="fw-bold mb-0">Visual Seat Layout Studio</h2>
+                <span class="badge bms-badge-amber">Auditorium Editor</span>
+            </div>
+            <p class="text-muted small mb-0 mt-1">
+                <i class="fas fa-building me-1 text-warning"></i>{{ theater.name }} ({{ theater.city }}) — Real-time seat allocation, tier pricing, and block configuration.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Back to Theatres
+            </a>
+            <button type="button" class="bms-btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRowModal">
+                <i class="fas fa-plus me-1"></i> Add New Row
+            </button>
+        </div>
+    </div>
+
+    <!-- Metrics Bar -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Total Capacity</span>
+                <h4 class="fw-bold mb-0" id="statCapacity">{{ total_capacity }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-success">Available</span>
+                <h4 class="text-success font-weight-bold mb-0" id="statAvailable">{{ available_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-warning">Reserved Hold</span>
+                <h4 class="fw-bold" style="color: var(--bms-amber);" mb-0" id="statReserved">{{ reserved_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-danger">Booked Tickets</span>
+                <h4 class="text-danger font-weight-bold mb-0" id="statBooked">{{ booked_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1 text-secondary">Admin Blocked</span>
+                <h4 class="text-secondary font-weight-bold mb-0" id="statBlocked">{{ blocked_count }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="bms-card p-3 text-center">
+                <span class="text-muted small d-block mb-1">Occupancy</span>
+                <h4 class="fw-bold mb-0" id="statOccupancy">{{ occupancy_pct }}%</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="row g-4">
+        <!-- Interactive Seat Grid -->
+        <div class="col-lg-8">
+            <div class="seat-grid-container mb-4 text-center">
+                <!-- Screen Visualization -->
+                <div class="w-75 mx-auto mb-4">
+                    <div class="seat-studio-screen mb-2"></div>
+                    <small class="text-uppercase tracking-wider text-muted font-weight-bold" style="font-size: 10px; letter-spacing: 2px;">
+                        <i class="fas fa-eye me-1 text-warning"></i> SCREEN THIS WAY
+                    </small>
+                </div>
+
+                <!-- Seat Rows -->
+                <div class="d-flex flex-column gap-3 py-3" id="rowsContainer">
+                    {% for row_label, seat_list in rows %}
+                    <div class="d-flex align-items-center justify-content-center gap-2" id="row-{{ row_label }}">
+                        <!-- Row Header -->
+                        <span class="badge bg-dark border border-secondary text-white font-monospace px-2 py-2" style="width: 32px;">
+                            {{ row_label }}
+                        </span>
+
+                        <!-- Seats in Row -->
+                        <div class="d-flex flex-wrap gap-2 justify-content-center">
+                            {% for seat in seat_list %}
+                            <div class="seat-item seat-category-pill-{{ seat.seat_category|lower }} {% if seat.status == 'BOOKED' %}seat-booked{% elif seat.status == 'RESERVED' %}seat-reserved{% elif seat.status == 'BLOCKED' %}seat-blocked{% else %}seat-available{% endif %}"
+                                 id="seat-box-{{ seat.id }}"
+                                 data-id="{{ seat.id }}"
+                                 data-number="{{ seat.seat_number }}"
+                                 data-row="{{ seat.row_label }}"
+                                 data-category="{{ seat.seat_category }}"
+                                 data-price="{{ seat.price }}"
+                                 data-status="{{ seat.status }}"
+                                 data-reason="{{ seat.blocked_reason }}"
+                                 data-can-modify="{{ seat.can_modify|yesno:'true,false' }}"
+                                 onclick="selectSeat(this)"
+                                 title="{{ seat.seat_number }} — {{ seat.seat_category }} (₹{{ seat.price }}) [{{ seat.status }}]">
+                                {% if seat.status == 'BOOKED' %}
+                                <i class="fas fa-lock" style="font-size: 9px;"></i>
+                                {% elif seat.status == 'RESERVED' %}
+                                <i class="fas fa-clock" style="font-size: 9px;"></i>
+                                {% elif seat.status == 'BLOCKED' %}
+                                <i class="fas fa-ban" style="font-size: 9px;"></i>
+                                {% else %}
+                                {{ seat.seat_number|slice:"1:" }}
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Row Actions Button -->
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 text-muted" onclick="openRowSettings('{{ row_label }}')" title="Row {{ row_label }} Settings">
+                            <i class="fas fa-gear"></i>
+                        </button>
+                    </div>
+                    {% empty %}
+                    <div class="py-5 text-muted">
+                        <i class="fas fa-couch fa-3x mb-3 text-secondary d-block"></i>
+                        No seat layout registered for this theater yet. Click "Add New Row" to start designing.
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Legend -->
+                <div class="d-flex flex-wrap justify-content-center gap-4 pt-4 mt-4 border-top border-secondary small text-muted">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="seat-item seat-available" style="width: 18px; height: 18px; font-size: 8px;"></span>
+                        <span>Available</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="seat-item seat-reserved" style="width: 18px; height: 18px; font-size: 8px;"><i class="fas fa-clock"></i></span>
+                        <span>Reserved (Hold)</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="seat-item seat-booked" style="width: 18px; height: 18px; font-size: 8px;"><i class="fas fa-lock"></i></span>
+                        <span>Booked (Locked)</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="seat-item seat-blocked" style="width: 18px; height: 18px; font-size: 8px;"><i class="fas fa-ban"></i></span>
+                        <span>Admin Blocked</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inspector & Quick Actions Panel -->
+        <div class="col-lg-4">
+            <div class="bms-card p-4 sticky-top" style="top: 20px;">
+                <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between">
+                    <span><i class="fas fa-sliders me-2 text-warning"></i>Seat Inspector</span>
+                    <span class="badge bms-badge-neutral small" id="inspectorBadge">Select a seat</span>
+                </h5>
+
+                <div id="inspectorEmptyState" class="text-center py-4 text-muted">
+                    <i class="fas fa-hand-pointer fa-2x mb-2 d-block text-secondary"></i>
+                    Click any seat on the auditorium map to configure category, pricing, or administrative blocking.
+                </div>
+
+                <div id="inspectorContent" class="d-none">
+                    <div class="p-3 bg-dark rounded border border-secondary mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Seat Identifier:</span>
+                            <strong class="text-white font-monospace fs-5" id="inspSeatNumber">A1</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Current Status:</span>
+                            <span id="inspStatusBadge" class="badge">AVAILABLE</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Current Price:</span>
+                            <span class="fw-bold" style="color: var(--bms-amber);"">₹<span id="inspCurrentPrice">250.00</span></span>
+                        </div>
+                        <div id="inspReasonContainer" class="mt-2 pt-2 border-top border-secondary d-none">
+                            <span class="text-muted small d-block">Block Reason:</span>
+                            <span class="text-secondary small fst-italic" id="inspBlockReason">Maintenance</span>
+                        </div>
+                    </div>
+
+                    <!-- Protected notice -->
+                    <div id="inspProtectedNotice" class="alert alert-warning py-2 px-3 small d-none">
+                        <i class="fas fa-shield-halved me-1"></i>
+                        <strong>Protected Seat:</strong> This seat is currently booked or held by an active customer transaction. Core properties cannot be modified.
+                    </div>
+
+                    <!-- Modifiable controls -->
+                    <div id="inspEditableControls">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-1">Tier / Category</label>
+                            <select id="inspCategorySelect" class="form-select form-select-sm bms-input">
+                                <option value="REGULAR">Regular (Classic)</option>
+                                <option value="PREMIUM">Premium (Prime)</option>
+                                <option value="RECLINER">Recliner (Royal Balcony)</option>
+                                <option value="VIP">VIP Lounge</option>
+                                <option value="ACCESSIBLE">Accessible</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-1">Custom Ticket Price (₹)</label>
+                            <input type="number" id="inspPriceInput" min="50" max="5000" step="10" class="form-control form-control-sm bms-input">
+                        </div>
+
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="button" class="bms-btn-primary btn-sm" onclick="saveSeatEdits()">
+                                <i class="fas fa-check me-1"></i> Apply Category & Price
+                            </button>
+                        </div>
+
+                        <hr class="border-secondary my-3">
+
+                        <!-- Block/Unblock -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-1">Block / Unblock Seat</label>
+                            <input type="text" id="inspBlockReasonInput" class="form-control form-control-sm bms-input mb-2" placeholder="Reason (e.g. Broken Armrest, VIP Hold)">
+                            <div class="d-flex gap-2">
+                                <button type="button" id="btnBlockSeat" class="btn btn-outline-warning btn-sm w-50" onclick="toggleBlockSeat('block')">
+                                    <i class="fas fa-ban me-1"></i> Block
+                                </button>
+                                <button type="button" id="btnUnblockSeat" class="btn btn-outline-success btn-sm w-50" onclick="toggleBlockSeat('unblock')">
+                                    <i class="fas fa-circle-check me-1"></i> Unblock
+                                </button>
+                            </div>
+                        </div>
+
+                        <hr class="border-secondary my-3">
+
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="deleteSelectedSeat()">
+                            <i class="fas fa-trash-can me-1"></i> Delete Seat
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal: Add New Row -->
+<div class="modal fade" id="addRowModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark border border-secondary text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-weight-bold"><i class="fas fa-plus me-2 text-warning"></i>Add New Auditorium Row</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Row Label (A-Z) <span class="text-danger">*</span></label>
+                    <input type="text" id="newRowLabel" maxlength="2" class="form-control bms-input text-uppercase font-monospace" placeholder="e.g. H">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Number of Seats in Row</label>
+                    <input type="number" id="newRowSeats" value="10" min="1" max="40" class="form-control bms-input">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Seat Category</label>
+                    <select id="newRowCategory" class="form-select bms-input">
+                        <option value="REGULAR" selected>Regular (Classic)</option>
+                        <option value="PREMIUM">Premium (Prime)</option>
+                        <option value="RECLINER">Recliner (Royal Balcony)</option>
+                        <option value="VIP">VIP Lounge</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Default Ticket Price (₹)</label>
+                    <input type="number" id="newRowPrice" value="250" min="50" max="5000" class="form-control bms-input">
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="bms-btn-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="bms-btn-primary btn-sm" onclick="addNewRow()">Create Row</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Row Settings -->
+<div class="modal fade" id="rowSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark border border-secondary text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-weight-bold">
+                    <i class="fas fa-gear me-2 text-warning"></i>Row <span id="modalRowLabel">A</span> Settings
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Bulk Update Category for Row</label>
+                    <select id="rowModalCategory" class="form-select bms-input">
+                        <option value="REGULAR">Regular (Classic)</option>
+                        <option value="PREMIUM">Premium (Prime)</option>
+                        <option value="RECLINER">Recliner (Royal Balcony)</option>
+                        <option value="VIP">VIP Lounge</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted">Bulk Update Ticket Price (₹)</label>
+                    <input type="number" id="rowModalPrice" value="250" min="50" max="5000" class="form-control bms-input">
+                </div>
+                <div class="d-grid mb-3">
+                    <button type="button" class="bms-btn-primary btn-sm" onclick="applyBulkRowSettings()">
+                        <i class="fas fa-check me-1"></i> Apply to All Unbooked Seats in Row
+                    </button>
+                </div>
+                <hr class="border-secondary my-3">
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="bms-btn-outline btn-sm w-50" onclick="addSeatToRow()">
+                        <i class="fas fa-plus me-1"></i> Append Seat
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm w-50" onclick="deleteEntireRow()">
+                        <i class="fas fa-trash-can me-1"></i> Delete Row
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let activeSelectedSeat = null;
+let activeRowLabel = null;
+const THEATER_ID = {{ theater.id }};
+
+function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+}
+
+function selectSeat(el) {
+    document.querySelectorAll('.seat-item').forEach(s => s.classList.remove('seat-selected'));
+    el.classList.add('seat-selected');
+    activeSelectedSeat = {
+        id: el.dataset.id,
+        number: el.dataset.number,
+        row: el.dataset.row,
+        category: el.dataset.category,
+        price: el.dataset.price,
+        status: el.dataset.status,
+        reason: el.dataset.reason,
+        canModify: el.dataset.canModify === 'true'
+    };
+
+    document.getElementById('inspectorEmptyState').classList.add('d-none');
+    document.getElementById('inspectorContent').classList.remove('d-none');
+    document.getElementById('inspectorBadge').textContent = activeSelectedSeat.number;
+
+    document.getElementById('inspSeatNumber').textContent = activeSelectedSeat.number;
+    document.getElementById('inspCurrentPrice').textContent = parseFloat(activeSelectedSeat.price).toFixed(2);
+    document.getElementById('inspPriceInput').value = activeSelectedSeat.price;
+    document.getElementById('inspCategorySelect').value = activeSelectedSeat.category;
+
+    const statusBadge = document.getElementById('inspStatusBadge');
+    statusBadge.textContent = activeSelectedSeat.status;
+    statusBadge.className = 'badge';
+    if (activeSelectedSeat.status === 'BOOKED') statusBadge.classList.add('bg-danger');
+    else if (activeSelectedSeat.status === 'RESERVED') statusBadge.classList.add('bg-warning', 'text-dark');
+    else if (activeSelectedSeat.status === 'BLOCKED') statusBadge.classList.add('bg-secondary');
+    else statusBadge.classList.add('bg-success');
+
+    const reasonContainer = document.getElementById('inspReasonContainer');
+    if (activeSelectedSeat.status === 'BLOCKED' && activeSelectedSeat.reason) {
+        reasonContainer.classList.remove('d-none');
+        document.getElementById('inspBlockReason').textContent = activeSelectedSeat.reason;
+        document.getElementById('inspBlockReasonInput').value = activeSelectedSeat.reason;
+    } else {
+        reasonContainer.classList.add('d-none');
+        document.getElementById('inspBlockReasonInput').value = '';
+    }
+
+    const protectedNotice = document.getElementById('inspProtectedNotice');
+    const editableControls = document.getElementById('inspEditableControls');
+    if (!activeSelectedSeat.canModify) {
+        protectedNotice.classList.remove('d-none');
+        editableControls.classList.add('d-none');
+    } else {
+        protectedNotice.classList.add('d-none');
+        editableControls.classList.remove('d-none');
+        document.getElementById('btnBlockSeat').style.display = activeSelectedSeat.status === 'BLOCKED' ? 'none' : 'inline-block';
+        document.getElementById('btnUnblockSeat').style.display = activeSelectedSeat.status === 'BLOCKED' ? 'inline-block' : 'none';
+    }
+}
+
+async function saveSeatEdits() {
+    if (!activeSelectedSeat || !activeSelectedSeat.canModify) return;
+    const newCategory = document.getElementById('inspCategorySelect').value;
+    const newPrice = document.getElementById('inspPriceInput').value;
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'update_seat',
+            seat_id: activeSelectedSeat.id,
+            seat_category: newCategory,
+            price: newPrice
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to update seat.');
+    }
+}
+
+async function toggleBlockSeat(action) {
+    if (!activeSelectedSeat || !activeSelectedSeat.canModify) return;
+    const reason = document.getElementById('inspBlockReasonInput').value;
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/toggle-block/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            seat_id: activeSelectedSeat.id,
+            action: action,
+            reason: reason
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to update seat block status.');
+    }
+}
+
+async function deleteSelectedSeat() {
+    if (!activeSelectedSeat || !activeSelectedSeat.canModify) return;
+    if (!confirm(`Are you sure you want to delete seat ${activeSelectedSeat.number}?`)) return;
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'remove_seat',
+            seat_id: activeSelectedSeat.id
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to delete seat.');
+    }
+}
+
+function openRowSettings(rowLabel) {
+    activeRowLabel = rowLabel;
+    document.getElementById('modalRowLabel').textContent = rowLabel;
+    new bootstrap.Modal(document.getElementById('rowSettingsModal')).show();
+}
+
+async function applyBulkRowSettings() {
+    if (!activeRowLabel) return;
+    const cat = document.getElementById('rowModalCategory').value;
+    const price = document.getElementById('rowModalPrice').value;
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'bulk_update_row',
+            row_label: activeRowLabel,
+            seat_category: cat,
+            price: price
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to update row.');
+    }
+}
+
+async function addSeatToRow() {
+    if (!activeRowLabel) return;
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'add_seat',
+            row_label: activeRowLabel
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to add seat.');
+    }
+}
+
+async function deleteEntireRow() {
+    if (!activeRowLabel) return;
+    if (!confirm(`Are you sure you want to delete all unbooked seats in Row ${activeRowLabel}?`)) return;
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'remove_row',
+            row_label: activeRowLabel
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to delete row.');
+    }
+}
+
+async function addNewRow() {
+    const rowLabel = document.getElementById('newRowLabel').value.trim();
+    const seatCount = document.getElementById('newRowSeats').value;
+    const category = document.getElementById('newRowCategory').value;
+    const price = document.getElementById('newRowPrice').value;
+
+    if (!rowLabel) {
+        alert('Please enter a row label (e.g. H).');
+        return;
+    }
+
+    const resp = await fetch(`/admin-panel/theaters/${THEATER_ID}/seat-studio/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+            action: 'add_row',
+            row_label: rowLabel,
+            seat_count: seatCount,
+            seat_category: category,
+            price: price
+        })
+    });
+    const data = await resp.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        alert(data.error || 'Failed to add row.');
+    }
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,56 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Movie Poster Gallery — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Poster Gallery{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Movie Poster Gallery</h2>
+            <p class="text-muted small mb-0">High-resolution promotional key art, theatrical banners, and media stills.</p>
+        </div>
+    </div>
+
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3 mb-4">
+        {% for p in posters %}
+        <div class="col">
+            <div class="bms-card p-2 h-100 text-center">
+                <a href="{{ p.image.url }}" target="_blank" class="d-block mb-2">
+                    <img src="{{ p.image.url }}" alt="{{ p.movie.name }}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px;">
+                </a>
+                <div class="fw-bold small text-truncate">{{ p.movie.name }}</div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top border-secondary border-opacity-25">
+                    <small class="text-muted" style="font-size: 0.7rem;">{{ p.created_at|date:"d M Y" }}</small>
+                    <form method="POST" action="{% url 'admin_poster_delete' p.id %}" onsubmit="return confirm('Delete this gallery poster?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-link text-danger p-0 border-0" title="Delete poster" style="font-size: 0.8rem;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 text-muted">
+            No gallery posters uploaded yet. Posters can be added in Step 4 of the Movie Wizard.
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center">
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            <button class="btn btn-warning active">{{ page_obj.number }}</button>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

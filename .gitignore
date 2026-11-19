@@ -4,3 +4,6 @@ media/
 media/movies/
 .env
 db.sqlite3
+.agents/
+.codex/
+.hallmark/

@@ -1,0 +1,602 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}{{ title }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_cinemas' %}" class="text-secondary text-decoration-none">Theatres</a> / {{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="bms-page-hero-title">{{ title }}</h2>
+            <p class="text-muted small mb-0">Configure cinema identity, location, contact details, and initial auditorium screens.</p>
+        </div>
+        <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> Back to Theatres
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="bms-card p-4">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Theater / Multiplex Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" value="{{ theater.name|default:'' }}" required class="form-control bms-input" placeholder="e.g. PVR ICON: Phoenix Palladium, Lower Parel">
+                            <div class="form-text text-muted small">Brand name, mall, and specific cinema branch.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" name="city" value="{{ theater.city|default:'Mumbai' }}" required class="form-control bms-input" placeholder="e.g. Mumbai, Pune, Bengaluru">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Locality / Area</label>
+                            <input type="text" name="area" value="{{ theater.area|default:'' }}" class="form-control bms-input" placeholder="e.g. Lower Parel, Bandra, Malad">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">State</label>
+                            <input type="text" name="state" value="{{ theater.state|default:'Maharashtra' }}" class="form-control bms-input" placeholder="e.g. Maharashtra, Karnataka">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Contact Phone</label>
+                            <input type="text" name="contact_phone" value="{{ theater.contact_phone|default:'' }}" class="form-control bms-input" placeholder="e.g. +91 22 4000 1234">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Full Address & Landmark</label>
+                            <textarea name="address" rows="3" class="form-control bms-input" placeholder="e.g. 4th Floor, High Street Phoenix, Senapati Bapat Marg, Lower Parel...">{{ theater.address|default:'' }}</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Theater Venue Image</label>
+                            {% if theater.image %}
+                            <div class="mb-2">
+                                <img src="{{ theater.image.url }}" alt="{{ theater.name }}" class="img-thumbnail" style="max-height: 120px; border-color: #334155; background: #0f172a;">
+                            </div>
+                            {% endif %}
+                            <input type="file" name="image" accept="image/*" class="form-control bms-input">
+                            <div class="form-text text-muted small">Recommended resolution: 1200x600 px (PNG, JPG, or WEBP).</div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if theater.is_active or not theater %}checked{% endif %}>
+                                <label class="form-check-label text-white" for="is_active">
+                                    Active for public discovery and scheduling
+                                </label>
+                                <div class="form-text text-muted small">Inactive theaters cannot be selected for new shows and will not show on public city listings.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                            <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline">Cancel</a>
+                            <button type="submit" class="bms-btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> Save Theater Venue
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            {% if theater %}
+            <!-- ============================================================== -->
+            <!-- INTEGRATED AUDITORIUM SCREENS & SEATING LAYOUT STUDIO          -->
+            <!-- ============================================================== -->
+            <div class="bms-card p-4 mt-4" id="theaterScreensStudioSection">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom border-secondary border-opacity-25 gap-3">
+                    <div>
+                        <h4 class="fw-bold mb-1 text-white d-flex align-items-center gap-2">
+                            <i class="fas fa-display text-warning"></i>
+                            <span>Auditorium Screens & Seating Layouts</span>
+                            <span class="badge bms-badge-amber" id="screensCountBadge">{{ screens|length }} Screen{{ screens|length|pluralize }}</span>
+                        </h4>
+                        <p class="text-muted small mb-0">
+                            Configure all screens, projection specs, audio systems, and seating layouts inside <strong>{{ theater.name }}</strong>.
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{% url 'admin_seat_studio' theater.id %}" class="bms-btn-outline btn-sm py-2 px-3">
+                            <i class="fas fa-chair text-warning me-1"></i> Seat Layout Studio
+                        </a>
+                        <button type="button" class="bms-btn-primary btn-sm py-2 px-3" id="btnFocusNewScreen">
+                            <i class="fas fa-plus me-1"></i> Add Screen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Existing Screens List -->
+                <div class="mb-4">
+                    <label class="form-label font-weight-bold text-white small mb-2">
+                        <i class="fas fa-list-check text-warning me-1"></i> Configured Screens in this Theatre
+                    </label>
+                    <div class="d-flex flex-column gap-2" id="theaterScreensListContainer">
+                        {% for s in screens %}
+                        <div class="p-3 rounded border border-secondary border-opacity-35 d-flex flex-wrap justify-content-between align-items-center gap-2 screen-row-card bms-screen-row-card" id="screen-row-{{ s.id }}">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bms-icon-box bg-dark border border-secondary rounded p-2 text-warning">
+                                    <i class="fas fa-tv"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold screen-row-name">{{ s.name }}</span>
+                                        <span class="badge bms-badge-amber screen-row-type">{{ s.screen_type }}</span>
+                                        {% if s.is_active %}
+                                        <span class="badge bms-badge-green screen-row-status" style="font-size: 0.68rem;">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary screen-row-status" style="font-size: 0.68rem;">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                        Target Capacity: <strong class="screen-row-cap">{{ s.seating_capacity }} seats</strong> •
+                                        Interactive Seats: <strong class="text-warning">{{ seat_count }} registered</strong>
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <a href="{% url 'admin_seat_studio' theater.id %}" class="btn btn-sm btn-outline-warning py-1 px-2" style="font-size: 0.75rem;" title="Configure Seats">
+                                    <i class="fas fa-chair me-1"></i> Seats
+                                </a>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-1 px-2 btn-edit-screen-inline" style="font-size: 0.75rem;"
+                                    data-id="{{ s.id }}"
+                                    data-name="{{ s.name }}"
+                                    data-type="{{ s.screen_type }}"
+                                    data-capacity="{{ s.seating_capacity }}"
+                                    data-active="{{ s.is_active|yesno:'true,false' }}">
+                                    <i class="fas fa-pen-to-square me-1"></i> Edit
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 btn-delete-screen-inline" style="font-size: 0.75rem;" data-id="{{ s.id }}" data-name="{{ s.name }}">
+                                    <i class="fas fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-4 text-muted border border-secondary border-opacity-25 rounded p-3" id="noScreensAlert">
+                            <i class="fas fa-tv fa-2x mb-2 text-warning opacity-75"></i>
+                            <h6 class="fw-bold mb-1">No Auditorium Screens Configured</h6>
+                            <p class="small mb-0 text-muted">Use the screen studio form below to install the first auditorium screen for {{ theater.name }}.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- SCREEN STUDIO FORM (View, Add & Edit Screen Form) -->
+                <div class="p-3 rounded border border-warning border-opacity-35 mt-4" style="background: rgba(184, 134, 59, 0.05);" id="screenFormStudioBox">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+                        <h6 class="fw-bold mb-0 text-warning d-flex align-items-center gap-2" id="screenFormHeaderTitle">
+                            <i class="fas fa-plus-circle"></i> Add Auditorium Screen to {{ theater.name }}
+                        </h6>
+                        <button type="button" class="btn btn-sm btn-link text-muted p-0 text-decoration-none d-none" id="btnCancelEditScreen">
+                            <i class="fas fa-xmark me-1"></i> Cancel Edit
+                        </button>
+                    </div>
+
+                    <form id="inlineTheaterScreenForm">
+                        <input type="hidden" name="screen_id" id="formScreenId" value="">
+                        
+                        <!-- Screen Name & Quick Names -->
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold small">Screen / Auditorium Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" id="inlineScreenName" required class="form-control form-control-sm bms-input" placeholder="e.g. Audi 1, Screen 2, IMAX Laser">
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="text-muted small me-1" style="font-size: 0.72rem;">Quick Names:</span>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 1</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 2</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 3</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">IMAX Laser</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">4DX Audi</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Screen 1</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">VIP Gold Class</button>
+                            </div>
+                        </div>
+
+                        <!-- Projection Format & Audi Specs (Rich Selection matching screenshot) -->
+                        <div class="mb-3 p-3 rounded bms-spec-studio-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label font-weight-bold text-warning mb-0 small">
+                                    <i class="fas fa-film me-1"></i> Projection Format & Audio Spec <span class="text-danger">*</span>
+                                </label>
+                                <span class="badge bms-badge-amber" id="inlineSelectedFormatBadge">
+                                    Standard 2D/3D
+                                </span>
+                            </div>
+                            
+                            <!-- Main editable input -->
+                            <div class="input-group input-group-sm mb-3">
+                                <span class="input-group-text bms-input-addon"><i class="fas fa-sliders"></i></span>
+                                <input type="text" name="screen_type" id="inlineScreenType" value="Standard 2D/3D" required class="form-control form-control-sm bms-input font-weight-bold" placeholder="e.g. IMAX 3D, Dolby Atmos 2D, 4DX with Dolby Atmos">
+                            </div>
+
+                            <!-- 1. Popular Industry Presets (1-Click Selection) -->
+                            <div class="mb-3">
+                                <div class="text-muted small fw-bold mb-1" style="font-size: 0.72rem;">
+                                    <i class="fas fa-star text-warning me-1"></i> Popular Cinema Formats (Click to Select):
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Standard 2D" style="font-size: 0.72rem;">Standard 2D</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="RealD 3D" style="font-size: 0.72rem;">RealD 3D</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Dolby Atmos 2D" style="font-size: 0.72rem;">Dolby Atmos 2D</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Dolby Atmos 3D" style="font-size: 0.72rem;">Dolby Atmos 3D</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="IMAX with Laser" style="font-size: 0.72rem;">IMAX with Laser</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="IMAX 3D Laser" style="font-size: 0.72rem;">IMAX 3D Laser</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="4DX 3D" style="font-size: 0.72rem;">4DX 3D (Motion & FX)</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="4DX with Dolby Atmos" style="font-size: 0.72rem;">4DX Dolby Atmos</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="ScreenX (270° Panoramic)" style="font-size: 0.72rem;">ScreenX (270°)</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Gold Class VIP" style="font-size: 0.72rem;">Gold Class VIP</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Laser 4K HDR" style="font-size: 0.72rem;">Laser 4K HDR</button>
+                                    <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="MX4D Motion Audi" style="font-size: 0.72rem;">MX4D Motion</button>
+                                </div>
+                            </div>
+
+                            <!-- 2. Detailed Spec Component Chips -->
+                            <div class="pt-2 border-top border-secondary border-opacity-25">
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <span class="text-muted d-block small mb-1" style="font-size: 0.68rem;">Visual Format:</span>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="2D">2D</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="3D">3D</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="4DX">4DX</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="IMAX">IMAX</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="ScreenX">ScreenX</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-muted d-block small mb-1" style="font-size: 0.68rem;">Audio System:</span>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="Dolby Atmos">Dolby Atmos</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="Dolby 7.1">Dolby 7.1</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="DTS:X">DTS:X</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-muted d-block small mb-1" style="font-size: 0.68rem;">Experience / Tier:</span>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Standard">Standard</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Laser">Laser</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="VIP Recliner">VIP Recliner</button>
+                                            <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Gold Class">Gold Class</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Target Seating Capacity -->
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold small">Target Seating Capacity <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bms-input-addon"><i class="fas fa-chair"></i></span>
+                                <input type="number" name="seating_capacity" id="inlineCapacityInput" value="80" min="10" max="1000" class="form-control form-control-sm bms-input" required>
+                                <span class="input-group-text bms-input-addon">Seats</span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="text-muted small me-1" style="font-size: 0.72rem;">Presets:</span>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="60" style="font-size: 0.72rem;">60</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="80" style="font-size: 0.72rem;">80</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="120" style="font-size: 0.72rem;">120</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="180" style="font-size: 0.72rem;">180</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="250" style="font-size: 0.72rem;">250</button>
+                                <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="350" style="font-size: 0.72rem;">350</button>
+                            </div>
+                        </div>
+
+                        <!-- Active Toggle -->
+                        <div class="mb-3">
+                            <div class="form-check form-switch mt-1">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="inlineIsActive" checked>
+                                <label class="form-check-label small" for="inlineIsActive">
+                                    Screen is active and available for movie show scheduling
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Feedback Alert -->
+                        <div id="inlineScreenFeedbackAlert" class="alert alert-success py-2 small d-none mb-3" role="alert"></div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                            <a href="{% url 'admin_seat_studio' theater.id %}" class="btn btn-sm btn-link text-warning p-0 small text-decoration-none">
+                                <i class="fas fa-chair me-1"></i> Configure Seats in Layout Studio &rarr;
+                            </a>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-white" id="btnResetScreenForm">
+                                    Reset
+                                </button>
+                                <button type="button" class="bms-btn-primary btn-sm px-3" id="btnSaveScreenInline">
+                                    <i class="fas fa-save me-1"></i> <span id="saveScreenBtnText">Save Screen to Theater</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if theater %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const screenNameInput = document.getElementById('inlineScreenName');
+    const screenTypeInput = document.getElementById('inlineScreenType');
+    const selectedFormatBadge = document.getElementById('inlineSelectedFormatBadge');
+    const capacityInput = document.getElementById('inlineCapacityInput');
+    const isActiveInput = document.getElementById('inlineIsActive');
+    const screenIdInput = document.getElementById('formScreenId');
+    const headerTitle = document.getElementById('screenFormHeaderTitle');
+    const btnCancelEdit = document.getElementById('btnCancelEditScreen');
+    const saveBtn = document.getElementById('btnSaveScreenInline');
+    const saveBtnText = document.getElementById('saveScreenBtnText');
+    const resetBtn = document.getElementById('btnResetScreenForm');
+    const feedbackAlert = document.getElementById('inlineScreenFeedbackAlert');
+    const screensContainer = document.getElementById('theaterScreensListContainer');
+    const screensCountBadge = document.getElementById('screensCountBadge');
+    const noScreensAlert = document.getElementById('noScreensAlert');
+
+    function showFeedback(msg, type = 'success') {
+        if (!feedbackAlert) return;
+        feedbackAlert.className = `alert alert-${type} py-2 small mb-3`;
+        feedbackAlert.textContent = msg;
+        feedbackAlert.classList.remove('d-none');
+        setTimeout(() => {
+            if (feedbackAlert) feedbackAlert.classList.add('d-none');
+        }, 5000);
+    }
+
+    function resetScreenForm() {
+        if (screenIdInput) screenIdInput.value = '';
+        if (screenNameInput) screenNameInput.value = '';
+        if (screenTypeInput) screenTypeInput.value = 'Standard 2D/3D';
+        if (selectedFormatBadge) selectedFormatBadge.textContent = 'Standard 2D/3D';
+        if (capacityInput) capacityInput.value = '80';
+        if (isActiveInput) isActiveInput.checked = true;
+        if (headerTitle) headerTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Add Auditorium Screen to ' + '{{ theater.name|escapejs }}';
+        if (btnCancelEdit) btnCancelEdit.classList.add('d-none');
+        if (saveBtnText) saveBtnText.textContent = 'Save Screen to Theater';
+    }
+
+    if (resetBtn) resetBtn.addEventListener('click', resetScreenForm);
+    if (btnCancelEdit) btnCancelEdit.addEventListener('click', resetScreenForm);
+
+    const btnFocusNew = document.getElementById('btnFocusNewScreen');
+    if (btnFocusNew) {
+        btnFocusNew.addEventListener('click', function() {
+            resetScreenForm();
+            if (screenNameInput) {
+                screenNameInput.focus();
+                screenNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    }
+
+    // Quick Name Buttons
+    document.querySelectorAll('#screenFormStudioBox .quick-name-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (screenNameInput) screenNameInput.value = this.textContent.trim();
+        });
+    });
+
+    // Format Preset Buttons
+    document.querySelectorAll('#screenFormStudioBox .format-preset-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-val');
+            if (screenTypeInput) screenTypeInput.value = val;
+            if (selectedFormatBadge) selectedFormatBadge.textContent = val;
+        });
+    });
+
+    // Spec Chips interactive building
+    document.querySelectorAll('#screenFormStudioBox .spec-chip').forEach(chip => {
+        chip.addEventListener('click', function() {
+            const val = this.getAttribute('data-val');
+            const current = (screenTypeInput && screenTypeInput.value.trim()) || '';
+            let updated = current;
+            if (!current || current === 'Standard 2D/3D') {
+                updated = val;
+            } else if (!current.includes(val)) {
+                updated = `${current} ${val}`;
+            }
+            if (screenTypeInput) screenTypeInput.value = updated;
+            if (selectedFormatBadge) selectedFormatBadge.textContent = updated;
+        });
+    });
+
+    // Capacity Quick Presets
+    document.querySelectorAll('#screenFormStudioBox .quick-cap-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-val');
+            if (capacityInput) capacityInput.value = val;
+        });
+    });
+
+    if (screenTypeInput) {
+        screenTypeInput.addEventListener('input', function() {
+            if (selectedFormatBadge) selectedFormatBadge.textContent = this.value || 'Standard 2D/3D';
+        });
+    }
+
+    // Inline Edit Screen delegation
+    document.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('.btn-edit-screen-inline');
+        if (editBtn) {
+            const id = editBtn.getAttribute('data-id');
+            const name = editBtn.getAttribute('data-name');
+            const type = editBtn.getAttribute('data-type');
+            const cap = editBtn.getAttribute('data-capacity');
+            const active = editBtn.getAttribute('data-active') === 'true';
+
+            if (screenIdInput) screenIdInput.value = id;
+            if (screenNameInput) screenNameInput.value = name;
+            if (screenTypeInput) screenTypeInput.value = type;
+            if (selectedFormatBadge) selectedFormatBadge.textContent = type;
+            if (capacityInput) capacityInput.value = cap;
+            if (isActiveInput) isActiveInput.checked = active;
+
+            if (headerTitle) headerTitle.innerHTML = `<i class="fas fa-pen-to-square"></i> Edit Screen: ${name}`;
+            if (btnCancelEdit) btnCancelEdit.classList.remove('d-none');
+            if (saveBtnText) saveBtnText.textContent = 'Update Screen';
+
+            const box = document.getElementById('screenFormStudioBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (screenNameInput) screenNameInput.focus();
+        }
+
+        const delBtn = e.target.closest('.btn-delete-screen-inline');
+        if (delBtn) {
+            const sId = delBtn.getAttribute('data-id');
+            const sName = delBtn.getAttribute('data-name');
+            if (confirm(`Are you sure you want to delete screen "${sName}" from this theatre?`)) {
+                const fd = new FormData();
+                fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                fetch(`{% url 'api_delete_theater_screen' theater.id 0 %}`.replace('/0/', `/${sId}/`), {
+                    method: 'POST',
+                    body: fd
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        const row = document.getElementById(`screen-row-${sId}`);
+                        if (row) row.remove();
+                        showFeedback(`Screen "${sName}" deleted successfully.`, 'info');
+                        const remaining = document.querySelectorAll('.screen-row-card').length;
+                        if (screensCountBadge) screensCountBadge.textContent = `${remaining} Screen${remaining === 1 ? '' : 's'}`;
+                    } else {
+                        showFeedback(res.error || 'Failed to delete screen.', 'danger');
+                    }
+                })
+                .catch(err => showFeedback('Server error: ' + err.message, 'danger'));
+            }
+        }
+    });
+
+    // Save Screen via AJAX
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+            const name = (screenNameInput && screenNameInput.value.trim()) || '';
+            const type = (screenTypeInput && screenTypeInput.value.trim()) || 'Standard 2D/3D';
+            const cap = (capacityInput && capacityInput.value.trim()) || '80';
+            const active = isActiveInput ? (isActiveInput.checked ? 'on' : '') : 'on';
+            const sId = (screenIdInput && screenIdInput.value.trim()) || '';
+
+            if (!name) {
+                showFeedback('Please enter a screen / auditorium name.', 'warning');
+                if (screenNameInput) screenNameInput.focus();
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+            const fd = new FormData();
+            fd.append('name', name);
+            fd.append('screen_type', type);
+            fd.append('seating_capacity', cap);
+            fd.append('is_active', active);
+            if (sId) fd.append('screen_id', sId);
+            fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            fetch('{% url "api_save_theater_screen" theater.id %}', {
+                method: 'POST',
+                body: fd
+            })
+            .then(r => r.json())
+            .then(res => {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<i class="fas fa-save me-1"></i> <span id="saveScreenBtnText">${sId ? 'Update Screen' : 'Save Screen to Theater'}</span>`;
+
+                if (res.success) {
+                    showFeedback(res.message || 'Screen saved successfully.', 'success');
+                    if (noScreensAlert) noScreensAlert.remove();
+
+                    if (sId) {
+                        // Update existing row
+                        const existingRow = document.getElementById(`screen-row-${sId}`);
+                        if (existingRow) {
+                            existingRow.querySelector('.screen-row-name').textContent = res.screen.name;
+                            existingRow.querySelector('.screen-row-type').textContent = res.screen.screen_type;
+                            existingRow.querySelector('.screen-row-cap').textContent = `${res.screen.seating_capacity} seats`;
+                            const stBadge = existingRow.querySelector('.screen-row-status');
+                            if (stBadge) {
+                                stBadge.className = `badge ${res.screen.is_active ? 'bms-badge-green' : 'bg-secondary'} screen-row-status`;
+                                stBadge.textContent = res.screen.is_active ? 'Active' : 'Inactive';
+                            }
+                            const editBtn = existingRow.querySelector('.btn-edit-screen-inline');
+                            if (editBtn) {
+                                editBtn.setAttribute('data-name', res.screen.name);
+                                editBtn.setAttribute('data-type', res.screen.screen_type);
+                                editBtn.setAttribute('data-capacity', res.screen.seating_capacity);
+                                editBtn.setAttribute('data-active', res.screen.is_active ? 'true' : 'false');
+                            }
+                        }
+                    } else {
+                        // Append new row
+                        const newRow = document.createElement('div');
+                        newRow.className = 'p-3 rounded border border-secondary border-opacity-35 d-flex flex-wrap justify-content-between align-items-center gap-2 screen-row-card';
+                        newRow.id = `screen-row-${res.screen.id}`;
+                        newRow.style.background = 'rgba(15, 23, 42, 0.45)';
+                        newRow.innerHTML = `
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bms-icon-box bg-dark border border-secondary rounded p-2 text-warning">
+                                    <i class="fas fa-tv"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold text-white screen-row-name">${res.screen.name}</span>
+                                        <span class="badge bms-badge-amber screen-row-type">${res.screen.screen_type}</span>
+                                        <span class="badge ${res.screen.is_active ? 'bms-badge-green' : 'bg-secondary'} screen-row-status" style="font-size: 0.68rem;">
+                                            ${res.screen.is_active ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                        Target Capacity: <strong class="text-white screen-row-cap">${res.screen.seating_capacity} seats</strong> •
+                                        Interactive Seats: <strong class="text-warning">${res.screen.seats_count} registered</strong>
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <a href="{% url 'admin_seat_studio' theater.id %}" class="btn btn-sm btn-outline-warning py-1 px-2" style="font-size: 0.75rem;" title="Configure Seats">
+                                    <i class="fas fa-chair me-1"></i> Seats
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 btn-edit-screen-inline" style="font-size: 0.75rem;"
+                                    data-id="${res.screen.id}"
+                                    data-name="${res.screen.name}"
+                                    data-type="${res.screen.screen_type}"
+                                    data-capacity="${res.screen.seating_capacity}"
+                                    data-active="${res.screen.is_active ? 'true' : 'false'}">
+                                    <i class="fas fa-pen-to-square me-1"></i> Edit
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 btn-delete-screen-inline" style="font-size: 0.75rem;" data-id="${res.screen.id}" data-name="${res.screen.name}">
+                                    <i class="fas fa-trash-can"></i>
+                                </button>
+                            </div>
+                        `;
+                        screensContainer.appendChild(newRow);
+                    }
+
+                    const totalCount = document.querySelectorAll('.screen-row-card').length;
+                    if (screensCountBadge) screensCountBadge.textContent = `${totalCount} Screen${totalCount === 1 ? '' : 's'}`;
+                    resetScreenForm();
+                } else {
+                    showFeedback(res.error || 'Failed to save screen.', 'danger');
+                }
+            })
+            .catch(err => {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Screen to Theater';
+                showFeedback('Server error: ' + err.message, 'danger');
+            });
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
+

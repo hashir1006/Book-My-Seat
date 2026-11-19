@@ -1,0 +1,382 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Patron Profile: @{{ customer.username }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Booking Operations / <a href="{% url 'admin_customers' %}" style="color: var(--bms-text-main); text-decoration: none;">Customers</a> / @{{ customer.username }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* Mini Ticket Card with Pop Hover Animation */
+.mini-ticket-card {
+    background: var(--bms-glass-surface, #ffffff);
+    border: 1px solid var(--bms-glass-border, rgba(0, 0, 0, 0.12));
+    border-radius: 14px;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] .mini-ticket-card {
+    background: var(--bms-glass-surface, #121826);
+    border-color: var(--bms-glass-border, rgba(255, 255, 255, 0.12));
+}
+
+.mini-ticket-card:hover {
+    transform: translateY(-6px) scale(1.025);
+    border-color: #e50914 !important;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25), 0 0 18px rgba(229, 9, 20, 0.35);
+}
+
+.mini-ticket-header {
+    background: rgba(0, 0, 0, 0.04);
+    border-bottom: 1px solid var(--bms-glass-border, rgba(0, 0, 0, 0.08));
+    padding: 10px 14px;
+}
+
+[data-theme="dark"] .mini-ticket-header {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+/* Detailed Ticket Cinema Format Modal Styling */
+.bms-detailed-pass {
+    background: var(--bms-bg-base, #111726) !important;
+    border: 1px solid var(--bms-glass-border, rgba(255, 255, 255, 0.15)) !important;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+}
+
+.bms-perforated-cutline {
+    border-top: 2px dashed var(--bms-glass-border, rgba(255, 255, 255, 0.2));
+    position: relative;
+    margin: 1.25rem 0;
+}
+
+.bms-perforated-cutline::before, .bms-perforated-cutline::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: var(--bms-bg-canvas, #080B11);
+    border-radius: 50%;
+    top: -12px;
+}
+
+.bms-perforated-cutline::before {
+    left: -26px;
+}
+
+.bms-perforated-cutline::after {
+    right: -26px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Small Top-Left Back Button -->
+    <div class="mb-3">
+        <a href="{% url 'admin_customers' %}" class="btn btn-sm bms-btn-outline px-2 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.8rem;">
+            <i class="fas fa-arrow-left"></i> Back to Customers
+        </a>
+    </div>
+
+    <!-- Customer Profile Summary Header Card -->
+    <div class="bms-card p-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-7 d-flex align-items-center">
+                <div class="bms-icon-box rounded p-3 me-3 text-info" style="font-size: 1.8rem; background: var(--bms-glass-input); border: 1px solid var(--bms-glass-border);">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold mb-0" style="color: var(--bms-text-main);">{{ full_name }}</h3>
+                        <span class="text-warning fw-semibold">(@{{ customer.username }})</span>
+                        {% if customer.is_active %}
+                        <span class="badge bms-badge-green" style="font-size: 0.7rem;"><i class="fas fa-check-circle me-1"></i>Active</span>
+                        {% else %}
+                        <span class="badge bms-badge-crimson" style="font-size: 0.7rem;"><i class="fas fa-ban me-1"></i>Blocked</span>
+                        {% endif %}
+                    </div>
+                    <div class="small mt-1" style="color: var(--bms-text-muted);">
+                        <span class="me-3"><i class="far fa-envelope text-info me-1"></i>{{ customer.email|default:"No email registered" }}</span>
+                        <span class="me-3"><i class="far fa-calendar-alt text-warning me-1"></i>Joined: {{ customer.date_joined|date:"d M Y" }}</span>
+                        <span><i class="far fa-clock me-1"></i>Last Active: {% if customer.last_login %}{{ customer.last_login|date:"d M Y, h:i A" }}{% else %}Never{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="row g-2 text-center">
+                    <div class="col-4">
+                        <div class="rounded p-2 border" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important;">
+                            <span class="small text-uppercase font-weight-bold d-block" style="font-size: 0.68rem; color: var(--bms-text-muted);">Orders</span>
+                            <span class="fs-5 fw-bold" style="color: var(--bms-text-main);">{{ total_orders_count }}</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="rounded p-2 border" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important;">
+                            <span class="small text-uppercase font-weight-bold d-block" style="font-size: 0.68rem; color: var(--bms-text-muted);">Tickets</span>
+                            <span class="fs-5 fw-bold text-warning">{{ total_tickets_count }}</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="rounded p-2 border" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important;">
+                            <span class="small text-uppercase font-weight-bold d-block" style="font-size: 0.68rem; color: var(--bms-text-muted);">Total Spend</span>
+                            <span class="fs-5 fw-bold text-success">₹{{ total_spend|floatformat:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Title -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color: var(--bms-text-main);">Booked Tickets &amp; Passes</h4>
+            <p class="small mb-0" style="color: var(--bms-text-muted);">Interactive cinema passes. Hover over any pass to pop, and click to view full gate verification details.</p>
+        </div>
+        <span class="badge border px-3 py-2" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important; color: var(--bms-text-main);">
+            <i class="fas fa-ticket-alt text-warning me-1"></i>{{ total_tickets_count }} Ticket{{ total_tickets_count|pluralize }} in {{ total_orders_count }} Order{{ total_orders_count|pluralize }}
+        </span>
+    </div>
+
+    <!-- Mini Ticket Cards Grid with Pop Hover Animation -->
+    {% if orders %}
+    <div class="row g-3 mb-5">
+        {% for order in orders %}
+        <div class="col-xl-4 col-md-6">
+            <!-- Mini Ticket Card Trigger -->
+            <div class="mini-ticket-card p-0 h-100 d-flex flex-column" data-bs-toggle="modal" data-bs-target="#ticketModal{{ forloop.counter }}">
+                <!-- Card Header -->
+                <div class="mini-ticket-header d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-1">
+                        <i class="fas fa-film text-warning me-1"></i>
+                        <span class="fw-bold text-truncate" style="max-width: 170px; color: var(--bms-text-main);">{{ order.movie_name }}</span>
+                    </div>
+                    <!-- Mini Status Badge (Active or Expired) -->
+                    <div>
+                        <span class="badge {{ order.mini_status_badge }}" style="font-size: 0.72rem;">
+                            {% if order.is_active %}
+                            <i class="fas fa-ticket-alt me-1"></i>Active
+                            {% elif order.is_expired %}
+                            <i class="fas fa-history me-1"></i>Expired
+                            {% else %}
+                            <i class="fas fa-ban me-1"></i>Cancelled
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Card Body -->
+                <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <small class="d-block" style="font-size: 0.74rem; color: var(--bms-text-muted);">
+                                    <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ order.theater_name }}
+                                </small>
+                                <span class="badge bg-dark border border-secondary text-warning font-monospace mt-1" style="font-size: 0.72rem;">
+                                    {{ order.booking_reference }}
+                                </span>
+                            </div>
+                            <div class="text-end">
+                                <span class="fs-6 fw-bold text-success">₹{{ order.amount|floatformat:2 }}</span>
+                                <small class="d-block" style="font-size: 0.7rem; color: var(--bms-text-muted);">{{ order.payment_id|truncatechars:14 }}</small>
+                            </div>
+                        </div>
+
+                        <!-- Date & Showtime Details -->
+                        <div class="rounded p-2 border mb-2" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-bold small" style="color: var(--bms-text-main);">
+                                    <i class="far fa-calendar-alt text-warning me-1"></i>
+                                    {% if order.show_time %}{{ order.show_time|date:"d M Y" }}{% else %}Upcoming Show{% endif %}
+                                </div>
+                                <div class="text-info fw-bold small">
+                                    <i class="far fa-clock me-1"></i>
+                                    {% if order.show_time %}{{ order.show_time|date:"h:i A" }}{% else %}Standard{% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Seats Reserved -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="badge bms-badge-neutral font-weight-bold" style="font-size: 0.74rem;">
+                                {{ order.seat_count }} Seat{{ order.seat_count|pluralize }}
+                            </span>
+                            <span class="text-warning fw-bold text-truncate ms-2" style="font-size: 0.8rem; max-width: 180px;" title="{{ order.seats_display }}">
+                                {{ order.seats_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Pop Interactive Affordance -->
+                    <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center text-warning small font-weight-bold" style="border-color: var(--bms-glass-border) !important;">
+                        <span>Click for Detailed Pass</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="bms-card p-5 text-center mb-4">
+        <i class="fas fa-ticket-alt fa-3x mb-3 text-secondary"></i>
+        <h5 class="fw-bold" style="color: var(--bms-text-main);">No Tickets Booked Yet</h5>
+        <p class="small mb-0" style="color: var(--bms-text-muted);">Patron @{{ customer.username }} has not placed any theatrical seat reservations yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modals placed in dedicated block outside <main> for guaranteed correct stacking context -->
+{% if orders %}
+    {% for order in orders %}
+    <div class="modal fade" id="ticketModal{{ forloop.counter }}" tabindex="-1" aria-labelledby="ticketModalLabel{{ forloop.counter }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bms-detailed-pass border">
+                <!-- Modal Header -->
+                <div class="modal-header py-2 px-3" style="border-bottom: 1px solid var(--bms-glass-border); background: var(--bms-glass-surface-elevated);">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-danger text-white fw-bold">BookMySeat PASS</span>
+                        <span class="small font-monospace" style="color: var(--bms-text-muted);">Ref: {{ order.booking_reference }}</span>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Modal Body / Cinema Format Ticket -->
+                <div class="modal-body p-4" style="background: var(--bms-bg-base); color: var(--bms-text-main);">
+                    <!-- Prominent Status Banner -->
+                    {% if order.is_active %}
+                    <div class="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 mb-3 border border-success" style="background: rgba(16, 185, 129, 0.15); color: #059669;">
+                        <div class="fw-bold">
+                            <i class="fas fa-check-circle me-2"></i>ACTIVE PASS — VALID FOR THEATER ADMISSION
+                        </div>
+                        <span class="badge bg-success">ACTIVE</span>
+                    </div>
+                    {% elif order.is_expired %}
+                    <div class="alert alert-secondary d-flex align-items-center justify-content-between py-2 px-3 mb-3 border border-secondary" style="background: rgba(100, 116, 139, 0.15); color: #64748b;">
+                        <div class="fw-bold">
+                            <i class="fas fa-history me-2"></i>EXPIRED PASS — THEATRICAL SHOW HAS CONCLUDED
+                        </div>
+                        <span class="badge bg-secondary text-light">EXPIRED</span>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-3 border border-danger" style="background: rgba(225, 29, 72, 0.15); color: #e11d48;">
+                        <div class="fw-bold">
+                            <i class="fas fa-ban me-2"></i>CANCELLED PASS — ADMISSION VOID
+                        </div>
+                        <span class="badge bg-danger">CANCELLED</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Ticket Content -->
+                    <div class="row g-4 align-items-center">
+                        <!-- Left: Movie & Show Details -->
+                        <div class="col-md-7">
+                            <h3 class="fw-bold mb-1" style="color: var(--bms-text-main);">{{ order.movie_name }}</h3>
+                            <div class="text-warning small mb-3">
+                                <i class="fas fa-film me-1"></i>{{ order.movie.get_genres_display|default:"Hindi • 2D / Dolby Atmos" }}
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <span class="small text-uppercase font-weight-bold d-block" style="color: var(--bms-text-muted); font-size: 0.68rem;">Date &amp; Showtime</span>
+                                    <div class="fw-bold" style="color: var(--bms-text-main);">
+                                        <i class="far fa-calendar-alt text-warning me-1"></i>{{ order.show_time|date:"D, d M Y" }}
+                                    </div>
+                                    <div class="fw-bold text-info">
+                                        <i class="far fa-clock me-1"></i>{{ order.show_time|date:"h:i A" }}
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <span class="small text-uppercase font-weight-bold d-block" style="color: var(--bms-text-muted); font-size: 0.68rem;">Cinema Venue</span>
+                                    <div class="fw-semibold" style="color: var(--bms-text-main);">{{ order.theater_name }}</div>
+                                    <small style="color: var(--bms-text-muted);">{{ order.theater_city }}</small>
+                                </div>
+                            </div>
+
+                            <!-- Seat Badges -->
+                            <div class="mb-3">
+                                <span class="small text-uppercase font-weight-bold d-block mb-1" style="color: var(--bms-text-muted); font-size: 0.68rem;">Allocated Seats ({{ order.seat_count }})</span>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for s in order.seats %}
+                                    <span class="badge bg-warning text-dark font-monospace fw-bold px-2 py-1 fs-6">{{ s }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Patron & Delivery Telemetry -->
+                            <div class="p-3 rounded border small" style="background: var(--bms-glass-surface); border-color: var(--bms-glass-border) !important;">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span style="color: var(--bms-text-muted);">Ticket Patron:</span>
+                                    <span class="fw-bold" style="color: var(--bms-text-main);">@{{ customer.username }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span style="color: var(--bms-text-muted);">Email Delivery:</span>
+                                    <span class="badge {{ order.delivery_badge }}">{{ order.delivery_status }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span style="color: var(--bms-text-muted);">Transaction ID:</span>
+                                    <span class="font-monospace text-info">{{ order.payment_id }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: QR Code & Verification Block -->
+                        <div class="col-md-5 text-center border-start ps-md-4" style="border-color: var(--bms-glass-border) !important;">
+                            <div class="bg-white p-3 rounded d-inline-block shadow mb-2 border">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data={{ order.ticket_token }}" alt="Gate QR Pass" width="140" height="140" class="img-fluid" onerror="this.src='/static/images/qr_placeholder.png';">
+                            </div>
+                            <div class="font-monospace small" style="color: var(--bms-text-muted); font-size: 0.72rem;">
+                                TOKEN: {{ order.ticket_token|truncatechars:20 }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge border text-warning" style="background: var(--bms-glass-input); border-color: var(--bms-glass-border) !important; font-size: 0.7rem;">
+                                    <i class="fas fa-shield-alt me-1"></i>Offline Gatekeeper Verified
+                                </span>
+                            </div>
+                            <div class="mt-3">
+                                <span class="small text-uppercase font-weight-bold d-block" style="color: var(--bms-text-muted); font-size: 0.68rem;">Total Paid</span>
+                                <span class="fs-4 fw-bold text-success">₹{{ order.amount|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perforated Tear Line -->
+                    <div class="bms-perforated-cutline"></div>
+
+                    <!-- Ticket Footer Info -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center small" style="color: var(--bms-text-muted); font-size: 0.75rem;">
+                        <div>
+                            <i class="fas fa-info-circle me-1"></i>Admit {{ order.seat_count }} person{{ order.seat_count|pluralize }}. Please carry a valid government photo ID.
+                        </div>
+                        <div class="text-end font-monospace">
+                            Booked on {{ order.booked_at|date:"d M Y, h:i A" }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="modal-footer justify-content-between" style="border-top: 1px solid var(--bms-glass-border); background: var(--bms-glass-surface-elevated);">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm bms-btn-outline" onclick="window.print();">
+                            <i class="fas fa-print me-1"></i>Print Pass
+                        </button>
+                        <a href="{% url 'download_ticket_by_ref' order.booking_reference %}" class="bms-btn-primary btn-sm px-3" target="_blank">
+                            <i class="fas fa-file-pdf me-1"></i>Download PDF Ticket
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endif %}
+{% endblock %}

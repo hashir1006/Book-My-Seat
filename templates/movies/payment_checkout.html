@@ -6,28 +6,28 @@
 <div class="row justify-content-center py-4">
     <div class="col-lg-8">
         <!-- Hold Timer Alert Banner -->
-        <div class="card border-0 shadow-sm bg-dark text-white rounded-lg mb-4 overflow-hidden">
+        <div class="card border-0 mb-4 hold-timer-card overflow-hidden">
             <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center">
                 <div>
-                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">
-                        <i class="fas fa-shield-alt mr-1"></i>Secure Gateway Checkout (Test Mode)
+                    <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 mb-2">
+                        <i class="fas fa-shield-alt mr-1"></i>Secure Gateway Checkout ({% if is_real_razorpay %}Razorpay Live/Test Gateway{% else %}Razorpay Sandbox Simulator{% endif %})
                     </span>
-                    <h4 class="font-weight-bold mb-1">{{ movie.name }}</h4>
-                    <p class="text-light mb-0 small opacity-90">
-                        {{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
+                    <h4 class="font-weight-bold mb-1 text-white">{{ movie.name }}</h4>
+                    <p class="text-muted mb-0 small">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>{{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
                     </p>
                 </div>
-                <div class="text-center mt-3 mt-md-0 bg-warning text-dark px-4 py-2 rounded-lg shadow-sm">
+                <div class="text-center mt-3 mt-md-0 hold-countdown-pill px-4 py-2 rounded-lg">
                     <small class="text-uppercase font-weight-bold d-block text-muted" style="letter-spacing: 1px;">Hold Remaining</small>
-                    <h2 class="font-weight-bold mb-0 text-danger" id="checkoutTimer">02:00</h2>
+                    <h2 class="font-weight-bold mb-0 text-warning" id="checkoutTimer">02:00</h2>
                 </div>
             </div>
         </div>
 
         <!-- Payment Details Card -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4">
-            <div class="card-header bg-white border-0 pt-4 pb-2">
-                <h5 class="font-weight-bold mb-0">
+        <div class="card border-0 mb-4 payment-summary-card">
+            <div class="card-header border-0 pt-4 pb-2">
+                <h5 class="font-weight-bold mb-0 text-white">
                     <i class="fas fa-credit-card text-danger mr-2"></i>Order Payment Summary
                 </h5>
                 <small class="text-muted">Payment Reference: <code>{{ payment.id }}</code></small>
@@ -35,7 +35,7 @@
             <div class="card-body p-4">
                 <div class="table-responsive">
                     <table class="table table-borderless">
-                        <thead class="thead-light">
+                        <thead class="dark-thead">
                             <tr>
                                 <th>Seats</th>
                                 <th>Show Time</th>
@@ -44,13 +44,13 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr class="border-bottom">
+                            <tr class="border-bottom-glass">
                                 <td class="font-weight-bold text-danger">
                                     {% for ss in show_seats %}
                                         Seat {{ ss.seat.seat_number }}{% if not forloop.last %}, {% endif %}
                                     {% endfor %}
                                 </td>
-                                <td>{{ theater.time|date:"h:i A" }}</td>
+                                <td class="text-light">{{ theater.time|date:"h:i A" }}</td>
                                 <td><code>{{ razorpay_order_id }}</code></td>
                                 <td class="text-right font-weight-bold text-success h5">₹{{ amount }}</td>
                             </tr>
@@ -58,21 +58,21 @@
                     </table>
                 </div>
 
-                <div class="alert alert-light border small mt-3 mb-0" role="alert">
+                <div class="alert small mt-3 mb-0 border-0 rounded-lg notice-box" role="alert">
                     <i class="fas fa-lock text-success mr-1"></i>
                     All transactions are 256-bit encrypted. Booking confirmation occurs only after cryptographic verification of gateway signatures.
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="card-footer bg-white border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
-                <a href="{% url 'reservation_checkout' reservation.id %}" class="btn btn-outline-secondary mb-2 mb-sm-0">
-                    <i class="fas fa-arrow-left mr-1"></i> Back to Review
+            <div class="card-footer border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <a href="{{ movie.get_absolute_url }}?theater={{ theater.id }}" class="btn btn-outline-glass mb-2 mb-sm-0">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Modify Seats
                 </a>
 
                 <div class="d-flex align-items-center">
                     <!-- Standard Razorpay Pay Button -->
-                    <button type="button" class="btn btn-danger btn-lg font-weight-bold px-4 shadow mr-2" id="payWithRazorpayBtn">
+                    <button type="button" class="btn btn-danger btn-lg font-weight-bold px-4 shadow pay-main-btn mr-2" id="payWithRazorpayBtn">
                         <i class="fas fa-bolt mr-2"></i>Pay with Razorpay (₹{{ amount }})
                     </button>
                 </div>
@@ -86,32 +86,306 @@
             <input type="hidden" name="razorpay_payment_id" id="form_payment_id" value="">
             <input type="hidden" name="razorpay_signature" id="form_signature" value="">
             <input type="hidden" name="error_description" id="form_error_desc" value="">
+            <input type="hidden" name="cancelled" id="form_cancelled" value="">
         </form>
 
+        {% if debug_mode %}
         <!-- Test Simulator Card (For Sandbox & Local Offline Evaluation) -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4 bg-light">
+        <div class="card border-0 mb-4 sandbox-simulator-card">
             <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center">
+                    <div class="mb-2 mb-md-0">
                         <span class="badge badge-info text-uppercase mr-2">Dev / Sandbox Helper</span>
                         <small class="text-muted">Simulate test payment callback without opening external popup:</small>
                     </div>
                     <div>
-                        <button type="button" class="btn btn-sm btn-outline-success mr-1" id="simulateSuccessBtn">
+                        <button type="button" class="btn btn-sm btn-outline-success mr-1 font-weight-bold" id="simulateSuccessBtn">
                             <i class="fas fa-check-circle mr-1"></i>Simulate Success
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="simulateFailureBtn">
+                        <button type="button" class="btn btn-sm btn-outline-danger font-weight-bold" id="simulateFailureBtn">
                             <i class="fas fa-times-circle mr-1"></i>Simulate Failure
                         </button>
                     </div>
                 </div>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 
-<!-- Razorpay Checkout SDK Script -->
+<!-- Razorpay Local Sandbox Modal (Fallback when live Razorpay API keys are not configured or order is mock) -->
+<div class="modal fade" id="razorpaySandboxModal" tabindex="-1" role="dialog" aria-labelledby="razorpaySandboxModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content text-white rzp-modal-surface shadow-lg border-0">
+            <!-- Modal Header with Razorpay Colors -->
+            <div class="modal-header rzp-modal-header border-0 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="rzp-icon-box mr-2">
+                        <i class="fas fa-shield-alt text-white"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title font-weight-bold mb-0 text-white" id="razorpaySandboxModalLabel">
+                            Razorpay Checkout <span class="badge badge-warning text-dark ml-1">Test Mode</span>
+                        </h6>
+                        <small class="text-white-50">BookMySeat Cinema Booking Gateway</small>
+                    </div>
+                </div>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" id="rzpModalDismissBtn">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-4">
+                <!-- Order Summary Bar -->
+                <div class="d-flex justify-content-between align-items-center p-3 rounded rzp-order-summary mb-3">
+                    <div>
+                        <small class="text-muted d-block text-uppercase">Order ID</small>
+                        <code class="text-light small">{{ razorpay_order_id }}</code>
+                    </div>
+                    <div class="text-right">
+                        <small class="text-muted d-block text-uppercase">Amount</small>
+                        <span class="h4 font-weight-bold text-success mb-0">₹{{ amount }}</span>
+                    </div>
+                </div>
+
+                <div class="p-2 mb-3 rounded bg-dark border border-secondary small text-muted">
+                    <i class="fas fa-user-circle text-primary mr-1"></i> {{ user_name }} • {{ user_email }}
+                </div>
+
+                <!-- Payment Method Tabs -->
+                <ul class="nav nav-pills nav-fill mb-3 rzp-method-pills" id="rzpTab" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active font-weight-bold" id="card-tab" data-toggle="pill" href="#tab-card" role="tab">
+                            <i class="far fa-credit-card mr-1"></i> Card
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold" id="upi-tab" data-toggle="pill" href="#tab-upi" role="tab">
+                            <i class="fas fa-mobile-alt mr-1"></i> UPI
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold" id="netbanking-tab" data-toggle="pill" href="#tab-netbanking" role="tab">
+                            <i class="fas fa-university mr-1"></i> NetBanking
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="rzpTabContent">
+                    <!-- Card Tab -->
+                    <div class="tab-pane fade show active" id="tab-card" role="tabpanel">
+                        <div class="form-group mb-2">
+                            <label class="small text-muted mb-1">Test Card Number</label>
+                            <input type="text" class="form-control form-control-sm rzp-input" value="4111 2222 3333 4444" readonly>
+                        </div>
+                        <div class="form-row mb-3">
+                            <div class="col-6">
+                                <label class="small text-muted mb-1">Expiry</label>
+                                <input type="text" class="form-control form-control-sm rzp-input" value="12/28" readonly>
+                            </div>
+                            <div class="col-6">
+                                <label class="small text-muted mb-1">CVV</label>
+                                <input type="password" class="form-control form-control-sm rzp-input" value="123" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- UPI Tab -->
+                    <div class="tab-pane fade" id="tab-upi" role="tabpanel">
+                        <div class="form-group mb-3">
+                            <label class="small text-muted mb-1">Virtual Payment Address (VPA)</label>
+                            <input type="text" class="form-control form-control-sm rzp-input" value="success@razorpay" readonly>
+                            <small class="text-success mt-1 d-block"><i class="fas fa-check-circle mr-1"></i>Auto-approved test VPA</small>
+                        </div>
+                    </div>
+
+                    <!-- NetBanking Tab -->
+                    <div class="tab-pane fade" id="tab-netbanking" role="tabpanel">
+                        <div class="d-flex justify-content-between mb-3 text-center">
+                            <div class="p-2 border rounded border-secondary flex-fill mr-1 bg-dark">
+                                <i class="fas fa-building text-primary d-block mb-1"></i>
+                                <small>HDFC Bank</small>
+                            </div>
+                            <div class="p-2 border rounded border-secondary flex-fill mr-1 bg-dark">
+                                <i class="fas fa-landmark text-danger d-block mb-1"></i>
+                                <small>ICICI Bank</small>
+                            </div>
+                            <div class="p-2 border rounded border-secondary flex-fill bg-dark">
+                                <i class="fas fa-university text-info d-block mb-1"></i>
+                                <small>SBI</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Action Buttons -->
+                <div class="mt-4">
+                    <button type="button" class="btn btn-success btn-block font-weight-bold py-2 shadow mb-2" id="rzpModalPaySuccessBtn">
+                        <i class="fas fa-lock mr-2"></i>Pay ₹{{ amount }} (Successful Test Payment)
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-block btn-sm font-weight-bold py-2 mb-2" id="rzpModalSimulateDeclineBtn">
+                        <i class="fas fa-ban mr-1"></i>Simulate Bank Decline (Failed Payment)
+                    </button>
+                    <button type="button" class="btn btn-link btn-block text-muted btn-sm" id="rzpModalCancelBtn">
+                        <i class="fas fa-times mr-1"></i>Cancel Payment & Return
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ==========================================================================
+       PAYMENT CHECKOUT THEME STYLES
+       ========================================================================== */
+    .hold-timer-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(245, 158, 11, 0.3) !important;
+        border-radius: 14px !important;
+    }
+
+    .hold-countdown-pill {
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .payment-summary-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 14px !important;
+    }
+
+    .dark-thead th {
+        background-color: #0E121E !important;
+        color: #94A3B8 !important;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none !important;
+    }
+
+    .border-bottom-glass td {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+        padding: 14px 12px;
+    }
+
+    .notice-box {
+        background: rgba(16, 185, 129, 0.08);
+        border-left: 3px solid #10B981 !important;
+        color: #CBD5E1;
+    }
+
+    .sandbox-simulator-card {
+        background: #0E121E !important;
+        border: 1px dashed rgba(255, 255, 255, 0.15) !important;
+        border-radius: 12px !important;
+    }
+
+    .pay-main-btn {
+        box-shadow: 0 6px 18px rgba(255, 36, 79, 0.45) !important;
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Razorpay Sandbox Modal Theme */
+    .rzp-modal-surface {
+        background: #0F172A !important;
+        border-radius: 16px !important;
+        overflow: hidden;
+    }
+
+    .rzp-modal-header {
+        background: linear-gradient(135deg, #0B192C 0%, #1E3E62 100%) !important;
+        padding: 16px 20px;
+    }
+
+    .rzp-icon-box {
+        width: 38px;
+        height: 38px;
+        background: #2563EB;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    .rzp-order-summary {
+        background: #1E293B;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rzp-input {
+        background: #1E293B !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        color: #F8FAFC !important;
+    }
+
+    .rzp-method-pills .nav-link {
+        background: rgba(255, 255, 255, 0.05);
+        color: #94A3B8;
+        border-radius: 8px;
+        margin: 0 4px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.85rem;
+    }
+
+    .rzp-method-pills .nav-link.active {
+        background: #2563EB !important;
+        color: #FFFFFF !important;
+        border-color: #3B82F6;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .hold-timer-card .card-body {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 1rem;
+            padding: 1.25rem 1rem !important;
+        }
+        .hold-countdown-pill {
+            width: 100%;
+        }
+        .payment-summary-card .card-footer {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 1rem;
+            padding: 1.25rem 1rem !important;
+        }
+        .payment-summary-card .card-footer > div,
+        .payment-summary-card .card-footer > a {
+            width: 100%;
+            text-align: center;
+        }
+        .pay-main-btn {
+            width: 100%;
+            margin-right: 0 !important;
+        }
+        .modal-dialog {
+            margin: 0.5rem;
+        }
+    }
+</style>
+
+{% if is_real_razorpay %}
+<!-- Razorpay Checkout SDK Script (Loaded only when genuine keys are active) -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -135,67 +409,195 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const callbackForm = document.getElementById('paymentCallbackForm');
 
-    // Razorpay standard checkout options
-    const options = {
-        "key": "{{ razorpay_key_id }}",
-        "amount": "{{ amount_in_paise }}",
-        "currency": "{{ currency }}",
-        "name": "BookMySeat Cinema",
-        "description": "Booking for {{ movie.name }}",
-        "order_id": "{{ razorpay_order_id }}",
-        "handler": function (response) {
-            document.getElementById('form_order_id').value = response.razorpay_order_id || "{{ razorpay_order_id }}";
-            document.getElementById('form_payment_id').value = response.razorpay_payment_id;
-            document.getElementById('form_signature').value = response.razorpay_signature;
-            callbackForm.submit();
-        },
-        "prefill": {
-            "name": "{{ user_name }}",
-            "email": "{{ user_email }}",
-            "contact": "9999999999"
-        },
-        "theme": {
-            "color": "#E50914"
-        },
-        "modal": {
-            "ondismiss": function() {
-                console.log("Checkout popup dismissed by user.");
+    // Ensure state fields are clean on initialization
+    document.getElementById('form_error_desc').value = "";
+    document.getElementById('form_cancelled').value = "";
+
+    const isRealRazorpay = {{ is_real_razorpay|yesno:"true,false" }};
+    let hasRedirected = false;
+
+    function checkBookingStatus() {
+        if (hasRedirected) return;
+        fetch("{% url 'initiate_payment' reservation.id %}?check=1", {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
             }
-        }
-    };
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data && data.confirmed && data.redirect_url) {
+                hasRedirected = true;
+                window.location.href = data.redirect_url;
+            }
+        })
+        .catch(function(err) {
+            console.log("Status check poll:", err);
+        });
+    }
+
+    // Auto-poll every 2.5s so if payment completes inside Razorpay iframe or webhook, page automatically navigates to My Bookings
+    const pollTimer = setInterval(checkBookingStatus, 2500);
+
+    function submitSuccess(paymentId, signature) {
+        document.getElementById('form_error_desc').value = "";
+        document.getElementById('form_cancelled').value = "";
+        document.getElementById('form_order_id').value = "{{ razorpay_order_id }}";
+        document.getElementById('form_payment_id').value = paymentId || "{{ sim_payment_id }}";
+        document.getElementById('form_signature').value = signature || "{{ sim_signature }}";
+        callbackForm.submit();
+    }
+
+    function submitFailure(reason) {
+        document.getElementById('form_payment_id').value = "";
+        document.getElementById('form_signature').value = "";
+        document.getElementById('form_cancelled').value = "";
+        document.getElementById('form_error_desc').value = reason || "Payment failed at checkout";
+        callbackForm.submit();
+    }
+
+    function submitCancellation() {
+        document.getElementById('form_payment_id').value = "";
+        document.getElementById('form_signature').value = "";
+        document.getElementById('form_error_desc').value = "";
+        document.getElementById('form_cancelled').value = "1";
+        callbackForm.submit();
+    }
 
     const payBtn = document.getElementById('payWithRazorpayBtn');
-    if (payBtn) {
-        payBtn.addEventListener('click', function(e) {
+
+    if (isRealRazorpay && typeof Razorpay !== 'undefined') {
+        // Genuine Razorpay Live/Test Gateway Options
+        const options = {
+            "key": "{{ razorpay_key_id|escapejs }}",
+            "amount": {{ amount_in_paise }},
+            "currency": "{{ currency|escapejs }}",
+            "name": "BookMySeat Cinema",
+            "description": "Booking for {{ movie.name|escapejs }}",
+            "order_id": "{{ razorpay_order_id|escapejs }}",
+            "handler": function (response) {
+                submitSuccess(response.razorpay_payment_id, response.razorpay_signature);
+            },
+            "prefill": {
+                "name": "{{ user_name|escapejs }}",
+                "email": "{{ user_email|escapejs }}"
+            },
+            "theme": {
+                "color": "#FF244F"
+            },
+            "modal": {
+                "ondismiss": function() {
+                    console.log("Checkout popup dismissed or closed. Verifying payment confirmation...");
+                    checkBookingStatus();
+                }
+            }
+        };
+
+        if (payBtn) {
+            payBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                try {
+                    const rzp = new Razorpay(options);
+                    rzp.on('payment.failed', function (response) {
+                        const desc = response && response.error && response.error.description ? response.error.description : "Payment failed at checkout";
+                        submitFailure(desc);
+                    });
+                    rzp.open();
+                } catch (err) {
+                    console.error("Razorpay error:", err);
+                    fetch("{% url 'initiate_payment' reservation.id %}?check=1", {
+                        headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
+                    })
+                    .then(function(res) { return res.json(); })
+                    .then(function(data) {
+                        if (data && data.confirmed && data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        } else {
+                            alert("Error opening Razorpay checkout: " + (err.message || err));
+                        }
+                    })
+                    .catch(function() {
+                        alert("Error opening Razorpay checkout: " + (err.message || err));
+                    });
+                }
+            });
+        }
+    } else {
+        // Sandbox / Local Fallback: Open interactive modal
+        if (payBtn) {
+            payBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (typeof $ !== 'undefined' && $('#razorpaySandboxModal').modal) {
+                    $('#razorpaySandboxModal').modal('show');
+                } else {
+                    const modalEl = document.getElementById('razorpaySandboxModal');
+                    if (modalEl) {
+                        modalEl.classList.add('show');
+                        modalEl.style.display = 'block';
+                        document.body.classList.add('modal-open');
+                    }
+                }
+            });
+        }
+    }
+
+    // Modal Action Bindings
+    const modalSuccessBtn = document.getElementById('rzpModalPaySuccessBtn');
+    if (modalSuccessBtn) {
+        modalSuccessBtn.addEventListener('click', function(e) {
             e.preventDefault();
-            if (typeof Razorpay !== 'undefined') {
-                const rzp = new Razorpay(options);
-                rzp.on('payment.failed', function (response) {
-                    document.getElementById('form_error_desc').value = response.error.description || "Payment failed at checkout";
-                    callbackForm.submit();
-                });
-                rzp.open();
+            submitSuccess("{{ sim_payment_id }}", "{{ sim_signature }}");
+        });
+    }
+
+    const modalDeclineBtn = document.getElementById('rzpModalSimulateDeclineBtn');
+    if (modalDeclineBtn) {
+        modalDeclineBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            submitFailure("Payment declined by issuing bank in test mode.");
+        });
+    }
+
+    const modalCancelBtn = document.getElementById('rzpModalCancelBtn');
+    if (modalCancelBtn) {
+        modalCancelBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            submitCancellation();
+        });
+    }
+
+    const modalDismissBtn = document.getElementById('rzpModalDismissBtn');
+    if (modalDismissBtn) {
+        modalDismissBtn.addEventListener('click', function() {
+            if (typeof $ !== 'undefined' && $('#razorpaySandboxModal').modal) {
+                $('#razorpaySandboxModal').modal('hide');
             } else {
-                // Fallback simulator if external network is blocked
-                alert("External Razorpay CDN script unreachable in local offline environment. Triggering Sandbox Simulation.");
-                document.getElementById('simulateSuccessBtn').click();
+                const modalEl = document.getElementById('razorpaySandboxModal');
+                if (modalEl) {
+                    modalEl.classList.remove('show');
+                    modalEl.style.display = 'none';
+                    document.body.classList.remove('modal-open');
+                }
             }
         });
     }
 
-    // Dev / Offline sandbox simulators
-    document.getElementById('simulateSuccessBtn').addEventListener('click', function() {
-        const dummyPayId = "pay_sim_" + Math.random().toString(36).substring(2, 12);
-        document.getElementById('form_payment_id').value = dummyPayId;
-        // In test mode without secret configured, verify_razorpay_signature validates or accepts test mock
-        document.getElementById('form_signature').value = "mock_test_signature_valid";
-        callbackForm.submit();
-    });
+    // Bottom Dev / Sandbox Helper Buttons
+    const simSuccessBtn = document.getElementById('simulateSuccessBtn');
+    if (simSuccessBtn) {
+        simSuccessBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            submitSuccess("{{ sim_payment_id }}", "{{ sim_signature }}");
+        });
+    }
 
-    document.getElementById('simulateFailureBtn').addEventListener('click', function() {
-        document.getElementById('form_error_desc').value = "Transaction cancelled by patron in test mode.";
-        callbackForm.submit();
-    });
+    const simFailureBtn = document.getElementById('simulateFailureBtn');
+    if (simFailureBtn) {
+        simFailureBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            submitFailure("Transaction cancelled by patron in test mode.");
+        });
+    }
 });
 </script>
 {% endblock %}

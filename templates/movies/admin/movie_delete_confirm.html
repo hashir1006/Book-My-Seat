@@ -1,0 +1,61 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Confirm Deletion: {{ movie.name }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Delete Confirmation{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 650px;">
+    <div class="bms-card p-4 text-center border-danger border-opacity-50">
+        <div class="rounded-circle bg-danger bg-opacity-15 text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+            <i class="fas fa-triangle-exclamation fa-2x"></i>
+        </div>
+
+        <h3 class="fw-bold mb-2">Delete Movie Confirmation</h3>
+        <p class="text-muted mb-4">
+            Are you sure you want to permanently delete <strong class="text-white">{{ movie.name }}</strong> (ID: #{{ movie.id }})?
+        </p>
+
+        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 text-start mb-4">
+            <div class="text-white small mb-1">Title: <span class="fw-bold" style="color: var(--bms-amber);"">{{ movie.name }}</span></div>
+            <div class="text-muted small mb-1">Release Date: {{ movie.release_date|default:"TBD" }}</div>
+            <div class="text-muted small mb-1">Bookings Count: <span class="{% if bookings_count > 0 %}text-danger font-weight-bold{% else %}text-muted{% endif %}">{{ bookings_count }}</span></div>
+            <div class="text-muted small mb-1">Show Schedules: <span class="{% if shows_count > 0 %}text-danger font-weight-bold{% else %}text-muted{% endif %}">{{ shows_count }}</span></div>
+            <div class="text-muted small">Reviews & Ratings: {{ reviews_count }} reviews (Avg {{ movie.average_rating }}★)</div>
+        </div>
+
+        {% if has_dependencies %}
+        <div class="alert alert-danger text-start small mb-4" role="alert">
+            <i class="fas fa-ban me-1 text-danger"></i>
+            <strong>Permanent Deletion Blocked:</strong> This title has historical dependent records (bookings, show schedules, or verified reviews). Hard deletion is blocked to preserve accounting audit trails, financial records, and ticket integrity. Please use <strong>Archive Instead</strong>.
+        </div>
+        {% else %}
+        <div class="alert alert-warning text-start small mb-4" role="alert">
+            <i class="fas fa-shield-halved me-1 text-warning"></i>
+            <strong>Audit & Safety Check:</strong> No dependent bookings, shows, or reviews were detected. You may proceed with permanent deletion if you are certain.
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'admin_movie_delete' movie.id %}">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'admin_movie_list' %}" class="bms-btn-outline">
+                    <i class="fas fa-xmark"></i> Cancel
+                </a>
+                <a href="{% url 'admin_movie_archive' movie.id %}" class="bms-btn-outline text-warning">
+                    <i class="fas fa-box-archive"></i> Archive Instead
+                </a>
+                {% if not has_dependencies %}
+                <button type="submit" class="bms-btn-danger">
+                    <i class="fas fa-trash"></i> Permanently Delete
+                </button>
+                {% else %}
+                <button type="button" class="btn btn-secondary disabled" title="Blocked due to existing dependencies" disabled>
+                    <i class="fas fa-ban"></i> Deletion Blocked
+                </button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

@@ -76,214 +76,226 @@ def generate_ticket_pdf(booking, request=None):
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
-        rightMargin=36,
-        leftMargin=36,
-        topMargin=36,
-        bottomMargin=36
+        rightMargin=54,
+        leftMargin=54,
+        topMargin=40,
+        bottomMargin=40
     )
 
     styles = getSampleStyleSheet()
 
     # Custom typography styles
-    brand_style = ParagraphStyle(
-        'TicketBrand',
-        parent=styles['Normal'],
-        fontName='Helvetica-Bold',
-        fontSize=20,
-        leading=24,
-        textColor=colors.HexColor('#DC2626')
-    )
-    tagline_style = ParagraphStyle(
-        'TicketTagline',
-        parent=styles['Normal'],
-        fontName='Helvetica',
-        fontSize=9,
-        leading=12,
-        textColor=colors.HexColor('#6B7280')
-    )
     title_style = ParagraphStyle(
         'MovieTitle',
         parent=styles['Heading1'],
         fontName='Helvetica-Bold',
-        fontSize=18,
-        leading=22,
-        textColor=colors.HexColor('#111827')
+        fontSize=17,
+        leading=21,
+        textColor=colors.HexColor('#0F172A')
     )
     meta_style = ParagraphStyle(
         'MovieMeta',
         parent=styles['Normal'],
         fontName='Helvetica',
-        fontSize=10,
-        leading=14,
-        textColor=colors.HexColor('#4B5563')
+        fontSize=9,
+        leading=13,
+        textColor=colors.HexColor('#64748B')
     )
-    label_style = ParagraphStyle(
-        'FieldLabel',
-        parent=styles['Normal'],
-        fontName='Helvetica-Bold',
-        fontSize=8,
-        leading=10,
-        textColor=colors.HexColor('#9CA3AF')
-    )
-    value_style = ParagraphStyle(
-        'FieldValue',
-        parent=styles['Normal'],
-        fontName='Helvetica-Bold',
-        fontSize=11,
-        leading=15,
-        textColor=colors.HexColor('#1F2937')
-    )
-    alert_style = ParagraphStyle(
-        'AlertBanner',
-        parent=styles['Normal'],
-        fontName='Helvetica-Bold',
-        fontSize=12,
-        leading=16,
-        textColor=colors.white,
-        alignment=1  # Center
-    )
-    footer_note_style = ParagraphStyle(
-        'FooterNote',
+    info_style = ParagraphStyle(
+        'MovieInfo',
         parent=styles['Normal'],
         fontName='Helvetica',
-        fontSize=8,
-        leading=11,
-        textColor=colors.HexColor('#9CA3AF'),
+        fontSize=9,
+        leading=14,
+        textColor=colors.HexColor('#1E293B')
+    )
+    center_style = ParagraphStyle(
+        'CenterText',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=10,
+        leading=14,
         alignment=1
     )
 
     elements = []
 
-    # 1. Header Banner: Brand & Reference
-    header_data = [
+    # 1. Header Banner above Card
+    status_tag = "<font color='#16A34A' size='10'><b>&#10003; ACTIVE</b></font> <font color='#64748B' size='9'><b>E-Ticket</b></font>"
+    if not is_valid_admission:
+        status_tag = "<font color='#DC2626' size='10'><b>&#10007; CANCELLED</b></font> <font color='#64748B' size='9'><b>Pass</b></font>"
+
+    header_table = Table([
         [
-            Paragraph("<b>BOOKMYSEAT</b>", brand_style),
-            Paragraph(f"<b>BOOKING PASS</b><br/><font color='#6B7280' size='8'>Ref: {booking.booking_reference or str(booking.id)[:8]}</font>", ParagraphStyle('HRight', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=12, leading=15, alignment=2))
+            Paragraph("<font color='#FF244F' size='12'><b>&#9632;</b></font> <font color='#0F172A' size='11'><b>Digital Admission Pass</b></font>", styles['Normal']),
+            Paragraph(status_tag, ParagraphStyle('HRight', alignment=2))
         ]
-    ]
-    header_table = Table(header_data, colWidths=[270, 270])
-    header_table.setStyle(TableStyle([
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-        ('LINEBELOW', (0, 0), (-1, -1), 1.5, colors.HexColor('#DC2626')),
-    ]))
+    ], colWidths=[250, 250])
     elements.append(header_table)
     elements.append(Spacer(1, 10))
 
-    # 2. Validity / Cancellation Status Banner
-    if not is_valid_admission:
-        status_text = "CANCELLED TICKET — NOT VALID FOR ADMISSION"
-        if is_refunded:
-            status_text += f" (REFUND PROCESSED: {booking.payment.refund_id or 'YES'})"
-        banner_table = Table([[Paragraph(status_text, alert_style)]], colWidths=[540])
-        banner_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#DC2626')),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-        ]))
-        elements.append(banner_table)
-        elements.append(Spacer(1, 10))
-    else:
-        valid_table = Table([[Paragraph("CONFIRMED E-TICKET — PRESENT AT CINEMA ENTRANCE", alert_style)]], colWidths=[540])
-        valid_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#16A34A')),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('TOPPADDING', (0, 0), (-1, -1), 5),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-        ]))
-        elements.append(valid_table)
-        elements.append(Spacer(1, 10))
-
-    # 3. Main Ticket Body: Movie Details & QR Code
+    # 2. Main Ticket Body: Movie Details & Poster
     movie = booking.movie
     theater = booking.theater
 
-    # Movie details text
-    movie_genre_str = ", ".join([g.name for g in movie.genres.all()]) if movie.genres.exists() else "Cinema Release"
-    movie_lang_str = ", ".join([l.name for l in movie.languages.all()]) if movie.languages.exists() else "Standard"
-    first_screen = theater.screens.first() if hasattr(theater, 'screens') and theater.screens.exists() else None
-    screen_display = first_screen.name if first_screen else "Screen 1 (Main Hall)"
+    # Format runtime & genres
+    mins = movie.duration_minutes or 120
+    hours = mins // 60
+    rem_mins = mins % 60
+    duration_str = f"{hours}h {rem_mins}m" if rem_mins else f"{hours}h"
+    genres_str = ", ".join([g.name for g in movie.genres.all()[:2]]) or "Cinema Feature"
 
-    # Format showtime in configured timezone
+    # Format showtime
     show_time = theater.time
     if timezone.is_naive(show_time):
         show_time = timezone.make_aware(show_time)
-    formatted_showtime = show_time.strftime("%A, %b %d, %Y at %I:%M %p")
+    formatted_date = show_time.strftime("%a, %d %b %Y")
+    formatted_time = show_time.strftime("%I:%M %p")
+    first_screen = theater.screens.first() if hasattr(theater, 'screens') and theater.screens.exists() else None
+    screen_display = first_screen.name if first_screen else "Screen 1 (Main Hall)"
 
-    # Generate QR Code image
-    qr_buffer = generate_ticket_qr_image_bytes(verification_url)
-    qr_img = RLImage(qr_buffer, width=1.5 * inch, height=1.5 * inch)
+    # Poster
+    poster_cell = None
+    if movie.image:
+        try:
+            if os.path.exists(movie.image.path):
+                poster_cell = RLImage(movie.image.path, width=1.1 * inch, height=1.6 * inch)
+        except Exception:
+            poster_cell = None
 
-    movie_col_content = [
+    movie_info_lines = [
         Paragraph(movie.name, title_style),
-        Spacer(1, 4),
-        Paragraph(f"{movie.age_certification} &bull; {movie_lang_str} &bull; {movie.duration_minutes} Mins &bull; {movie_genre_str}", meta_style),
-        Spacer(1, 12),
-        Table([
-            [Paragraph("THEATER & AUDITORIUM", label_style), Paragraph("SCREEN", label_style)],
-            [Paragraph(f"{theater.name}<br/><font color='#6B7280' size='9'>{theater.city}</font>", value_style), Paragraph(screen_display, value_style)],
-            [Paragraph("SHOW DATE & TIME", label_style), Paragraph("SEAT NUMBER(S)", label_style)],
-            [Paragraph(formatted_showtime, value_style), Paragraph(f"<font color='#DC2626'>{seat_str}</font> ({ticket_count} Ticket{'' if ticket_count == 1 else 's'})", value_style)],
-        ], colWidths=[240, 160], rowHeights=[14, 30, 14, 30]),
+        Spacer(1, 3),
+        Paragraph(f"<font color='#DC2626'><b>{movie.age_certification}</b></font> &nbsp; {genres_str} &bull; {duration_str}", meta_style),
+        Spacer(1, 8),
+        Paragraph(f"&#128197; <b>{formatted_date}</b> &nbsp;&nbsp; &#128337; <b>{formatted_time}</b>", info_style),
+        Paragraph(f"&#128205; {theater.name}, {theater.city}", info_style),
+        Paragraph(f"&#128187; <font color='#0284C7'><b>{screen_display}</b></font>", info_style),
     ]
 
-    body_table = Table([[movie_col_content, qr_img]], colWidths=[400, 140])
-    body_table.setStyle(TableStyle([
+    if poster_cell:
+        top_table = Table([[poster_cell, movie_info_lines]], colWidths=[90, 390])
+    else:
+        top_table = Table([[movie_info_lines]], colWidths=[480])
+
+    top_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-        ('ALIGN', (1, 0), (1, 0), 'CENTER'),
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
-    elements.append(body_table)
-    elements.append(Spacer(1, 12))
 
-    # 4. Payment & Verification Details Box
-    amount_paid = f"₹{booking.payment.amount}" if booking.payment else "Paid"
-    payment_status = booking.payment.status if booking.payment else "CONFIRMED"
-    gateway_ref = booking.payment.gateway_payment_id if booking.payment and booking.payment.gateway_payment_id else "VERIFIED"
-    booked_on = booking.booked_at.strftime("%b %d, %Y %I:%M %p") if booking.booked_at else timezone.now().strftime("%b %d, %Y")
+    # 3. Perforation Line with notches
+    from reportlab.graphics.shapes import Drawing, Circle, Line
+    d = Drawing(480, 16)
+    line = Line(10, 8, 470, 8)
+    line.strokeColor = colors.HexColor('#CBD5E1')
+    line.strokeWidth = 1.5
+    line.strokeDashArray = [4, 4]
+    d.add(line)
+    c_left = Circle(0, 8, 6)
+    c_left.fillColor = colors.HexColor('#FFFFFF')
+    c_left.strokeColor = colors.HexColor('#CBD5E1')
+    d.add(c_left)
+    c_right = Circle(480, 8, 6)
+    c_right.fillColor = colors.HexColor('#FFFFFF')
+    c_right.strokeColor = colors.HexColor('#CBD5E1')
+    d.add(c_right)
 
-    payment_info_data = [
+    # 4. Stats Row (Seats, Total Seats, Total Amount)
+    if booking.payment:
+        amt_num = booking.payment.amount
+        amount_str = f"{int(amt_num):,}" if amt_num == int(amt_num) else f"{amt_num:,.2f}"
+    else:
+        amount_str = "250"
+
+    stats_table = Table([
         [
-            Paragraph("PAYMENT STATUS", label_style),
-            Paragraph("TOTAL AMOUNT", label_style),
-            Paragraph("GATEWAY REF", label_style),
-            Paragraph("BOOKED ON", label_style),
-        ],
-        [
-            Paragraph(f"<font color='{'#16A34A' if payment_status == 'PAID' else '#DC2626'}'>{payment_status}</font>", value_style),
-            Paragraph(amount_paid, value_style),
-            Paragraph(str(gateway_ref)[:16], value_style),
-            Paragraph(booked_on, value_style),
+            Paragraph(f"<font color='#64748B' size='8'><b>SEATS</b></font><br/><font color='#DC2626' size='13'><b>{seat_str}</b></font>", center_style),
+            Paragraph(f"<font color='#64748B' size='8'><b>TOTAL SEATS</b></font><br/><font color='#0F172A' size='13'><b>{ticket_count}</b></font>", center_style),
+            Paragraph(f"<font color='#64748B' size='8'><b>TOTAL AMOUNT</b></font><br/><font color='#16A34A' size='13'><b>Rs. {amount_str}</b></font>", center_style),
         ]
-    ]
-    payment_table = Table(payment_info_data, colWidths=[135, 135, 135, 135])
-    payment_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F9FAFB')),
-        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#E5E7EB')),
-        ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#E5E7EB')),
+    ], colWidths=[160, 160, 160])
+    stats_table.setStyle(TableStyle([
+        ('LINEAFTER', (0, 0), (0, -1), 1, colors.HexColor('#E2E8F0')),
+        ('LINEAFTER', (1, 0), (1, -1), 1, colors.HexColor('#E2E8F0')),
         ('TOPPADDING', (0, 0), (-1, -1), 6),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-        ('LEFTPADDING', (0, 0), (-1, -1), 8),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
     ]))
-    elements.append(payment_table)
-    elements.append(Spacer(1, 16))
 
-    # 5. Terms & Security Instructions
-    terms_text = (
-        "<b>Important Instructions:</b> 1. Please arrive at the cinema 15 minutes before showtime. "
-        "2. Present the digital or printed QR code at the ticket scanner. "
-        "3. Tickets once confirmed are subject to BookMySeat cancellation terms. "
-        "4. Outside food and beverages are not allowed inside the auditorium. "
-        "5. This is an authentic digital pass issued by BookMySeat."
-    )
-    elements.append(Paragraph(terms_text, footer_note_style))
-    elements.append(Spacer(1, 8))
-    elements.append(Paragraph(f"Verification URL: {verification_url}", footer_note_style))
+    # 5. QR Code & Booking Details
+    qr_buffer = generate_ticket_qr_image_bytes(verification_url)
+    qr_img = RLImage(qr_buffer, width=1.3 * inch, height=1.3 * inch)
+
+    qr_box = Table([
+        [qr_img],
+        [Paragraph("<font color='#64748B' size='7'><b>ENTRANCE QR PASS</b></font>", center_style)]
+    ], colWidths=[110])
+    qr_box.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F8FAFC')),
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#E2E8F0')),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+    ]))
+
+    gateway_ref = booking.payment.gateway_payment_id if booking.payment and booking.payment.gateway_payment_id else "VERIFIED"
+    booked_on = booking.booked_at.strftime("%d %b %Y, %I:%M %p") if booking.booked_at else timezone.now().strftime("%d %b %Y, %I:%M %p")
+
+    booking_details = [
+        Paragraph(f"<font color='#64748B' size='8'><b># Booking ID</b></font><br/><font color='#0F172A' size='11'><b>{booking.booking_reference}</b></font>", styles['Normal']),
+        Spacer(1, 6),
+        Paragraph(f"<font color='#64748B' size='8'><b>Payment ID</b></font><br/><font color='#334155' size='9'><b>{gateway_ref}</b></font> &nbsp; <font color='#16A34A' size='8'><b>&#10003; Confirmed &amp; Paid</b></font>", styles['Normal']),
+        Spacer(1, 6),
+        Paragraph(f"<font color='#64748B' size='8'><b>Booked On</b></font><br/><font color='#334155' size='9'>{booked_on}</font>", styles['Normal']),
+    ]
+
+    bottom_table = Table([[qr_box, booking_details]], colWidths=[120, 360])
+    bottom_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    # 6. Entrance Notice Banner
+    notice_table = Table([
+        [Paragraph("<font color='#991B1B' size='8'><b>&#9432; Show this QR code at the theater entrance for seamless gate entry.</b></font>", center_style)]
+    ], colWidths=[480])
+    notice_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#FEF2F2')),
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#FECACA')),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ]))
+
+    # Wrap inside Card
+    card_content = [
+        top_table,
+        Spacer(1, 10),
+        d,
+        Spacer(1, 6),
+        stats_table,
+        Spacer(1, 10),
+        bottom_table,
+        Spacer(1, 12),
+        notice_table,
+    ]
+
+    card_table = Table([[card_content]], colWidths=[500])
+    card_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#FFFFFF')),
+        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#E2E8F0')),
+        ('TOPPADDING', (0, 0), (-1, -1), 16),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 16),
+        ('LEFTPADDING', (0, 0), (-1, -1), 16),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 16),
+    ]))
+
+    elements.append(card_table)
 
     # Build PDF document
     doc.build(elements)

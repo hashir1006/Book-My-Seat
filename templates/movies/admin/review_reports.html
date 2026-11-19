@@ -1,0 +1,84 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Review Reports Moderation — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Review Reports{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Community Moderation Queue</h2>
+            <p class="text-muted small mb-0">Review reports flagged by viewers for spoilers, abuse, or spam.</p>
+        </div>
+        <a href="{% url 'admin_reviews' %}" class="bms-btn-outline btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> All Reviews
+        </a>
+    </div>
+
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th>Report ID</th>
+                    <th>Movie</th>
+                    <th>Reported Reviewer</th>
+                    <th>Reason</th>
+                    <th>Report Details</th>
+                    <th>Reported By</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rep in reports %}
+                <tr>
+                    <td class="font-monospace small text-muted">#{{ rep.id }}</td>
+                    <td class="fw-bold">{{ rep.review.movie.name }}</td>
+                    <td>{{ rep.review.user.username }}</td>
+                    <td>
+                        {% if rep.reason == 'SPAM' %}
+                        <span class="badge bms-badge-neutral">Spam</span>
+                        {% elif rep.reason == 'SPOILER' %}
+                        <span class="badge bms-badge-amber">Spoiler</span>
+                        {% elif rep.reason == 'ABUSE' %}
+                        <span class="badge bms-badge-crimson">Abuse</span>
+                        {% else %}
+                        <span class="badge bms-badge-neutral">{{ rep.reason }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small text-truncate" style="max-width: 250px;">
+                        {{ rep.details|default:"No additional notes." }}
+                    </td>
+                    <td class="text-muted small">{{ rep.reporter.username }}</td>
+                    <td>
+                        {% if rep.is_resolved %}
+                        <span class="badge bms-badge-green"><i class="fas fa-check me-1"></i>Resolved</span>
+                        {% else %}
+                        <span class="badge bms-badge-crimson"><i class="fas fa-clock me-1"></i>Pending Review</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not rep.is_resolved %}
+                        <a href="{% url 'admin_resolve_report' rep.id %}" class="bms-btn-outline btn-sm py-1 px-2 text-success" title="Mark Resolved">
+                            <i class="fas fa-check"></i>
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'admin_toggle_review_visibility' rep.review.id %}" class="bms-btn-outline btn-sm py-1 px-2 text-warning" title="Hide Review">
+                            <i class="fas fa-eye-slash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted">
+                        <i class="fas fa-shield-heart fa-2x mb-2 text-success d-block"></i>
+                        No pending community review reports! Moderation queue is clear.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

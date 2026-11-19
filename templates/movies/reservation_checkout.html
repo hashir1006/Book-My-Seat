@@ -6,28 +6,28 @@
 <div class="row justify-content-center py-4">
     <div class="col-lg-8">
         <!-- Hold Countdown Banner -->
-        <div class="card border-0 shadow-sm bg-dark text-white rounded-lg mb-4 overflow-hidden">
+        <div class="card border-0 mb-4 hold-timer-card overflow-hidden">
             <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center">
                 <div>
-                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mb-2">
+                    <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 mb-2">
                         <i class="fas fa-lock mr-1"></i>Seats Reserved (120s Temporary Hold)
                     </span>
-                    <h4 class="font-weight-bold mb-1">{{ movie.name }}</h4>
-                    <p class="text-light mb-0 small opacity-90">
-                        {{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
+                    <h4 class="font-weight-bold mb-1 text-white">{{ movie.name }}</h4>
+                    <p class="text-muted mb-0 small">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>{{ theater.name }} ({{ theater.city }}) • {{ theater.time|date:"D, M d, Y — h:i A" }}
                     </p>
                 </div>
-                <div class="text-center mt-3 mt-md-0 bg-warning text-dark px-4 py-2 rounded-lg shadow-sm">
+                <div class="text-center mt-3 mt-md-0 hold-countdown-pill px-4 py-2 rounded-lg">
                     <small class="text-uppercase font-weight-bold d-block text-muted" style="letter-spacing: 1px;">Hold Expires In</small>
-                    <h2 class="font-weight-bold mb-0 text-danger" id="checkoutTimer">02:00</h2>
+                    <h2 class="font-weight-bold mb-0 text-warning" id="checkoutTimer">02:00</h2>
                 </div>
             </div>
         </div>
 
         <!-- Order Summary Card -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4">
-            <div class="card-header bg-white border-0 pt-4 pb-2">
-                <h5 class="font-weight-bold mb-0">
+        <div class="card border-0 mb-4 checkout-table-card">
+            <div class="card-header border-0 pt-4 pb-2">
+                <h5 class="font-weight-bold mb-0 text-white">
                     <i class="fas fa-ticket-alt text-danger mr-2"></i>Hold Summary & Itemization
                 </h5>
                 <small class="text-muted">Reservation Reference: <code>{{ reservation.id }}</code></small>
@@ -35,7 +35,7 @@
             <div class="card-body p-4">
                 <div class="table-responsive">
                     <table class="table table-borderless">
-                        <thead class="thead-light">
+                        <thead class="dark-thead">
                             <tr>
                                 <th>Seat Number</th>
                                 <th>Category</th>
@@ -45,20 +45,28 @@
                         </thead>
                         <tbody>
                             {% for ss in show_seats %}
-                            <tr class="border-bottom">
+                            <tr class="border-bottom-glass">
                                 <td class="font-weight-bold text-danger">Seat {{ ss.seat.seat_number }}</td>
-                                <td>Standard Auditorium</td>
-                                <td><span class="badge badge-warning">Held for You</span></td>
-                                <td class="text-right font-weight-bold">₹{{ ss.price }}</td>
+                                <td class="text-light">
+                                    {% if ss.tier_name == 'Royal Balcony / Recliner' %}
+                                        <span class="badge badge-warning text-dark font-weight-bold"><i class="fas fa-crown mr-1"></i>Royal Balcony</span>
+                                    {% elif ss.tier_name == 'Prime' %}
+                                        <span class="badge badge-info font-weight-bold">Prime</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary font-weight-bold">Classic</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge badge-warning text-dark font-weight-bold">Held for You</span></td>
+                                <td class="text-right font-weight-bold text-white">₹{{ ss.price }}</td>
                             </tr>
                             {% endfor %}
                             <tr>
-                                <td colspan="3" class="text-right pt-3">Convenience Fee & Taxes</td>
-                                <td class="text-right pt-3 font-weight-bold">₹0.00</td>
+                                <td colspan="3" class="text-right pt-3 text-muted">Convenience Fee & Taxes</td>
+                                <td class="text-right pt-3 font-weight-bold text-white">₹0.00</td>
                             </tr>
-                            <tr class="border-top">
+                            <tr class="border-top-glass">
                                 <td colspan="3" class="text-right">
-                                    <h5 class="font-weight-bold mb-0">Total Amount Payable:</h5>
+                                    <h5 class="font-weight-bold mb-0 text-white">Total Amount Payable:</h5>
                                 </td>
                                 <td class="text-right">
                                     <h4 class="font-weight-bold text-danger mb-0">₹{{ reservation.total_price }}</h4>
@@ -68,16 +76,16 @@
                     </table>
                 </div>
 
-                <div class="alert alert-info small mt-3 mb-0" role="alert">
-                    <i class="fas fa-info-circle mr-1"></i>
+                <div class="alert small mt-3 mb-0 border-0 rounded-lg notice-box" role="alert">
+                    <i class="fas fa-info-circle text-warning mr-1"></i>
                     Your seats are locked for 120 seconds. If not confirmed before expiration, they will automatically be released back to other patrons.
                 </div>
             </div>
 
             <!-- Action Buttons Footer -->
-            <div class="card-footer bg-white border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
+            <div class="card-footer border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
                 <div class="d-flex mb-3 mb-sm-0">
-                    <a href="{% url 'book_seats' theater.id %}?reservation_id={{ reservation.id }}" class="btn btn-outline-secondary mr-2">
+                    <a href="{{ movie.get_absolute_url }}?theater={{ theater.id }}&reservation_id={{ reservation.id }}" class="btn btn-outline-glass mr-2">
                         <i class="fas fa-edit mr-1"></i> Modify Seats
                     </a>
                     <form method="POST" action="{% url 'release_reservation' reservation.id %}">
@@ -88,9 +96,9 @@
                     </form>
                 </div>
 
-                <!-- Handoff to Task 3 Payment -->
+                <!-- Handoff to Payment -->
                 <div>
-                    <a href="{% url 'initiate_payment' reservation.id %}" class="btn btn-success btn-lg font-weight-bold px-4 shadow" id="proceedToPayBtn">
+                    <a href="{% url 'initiate_payment' reservation.id %}" class="btn btn-success btn-lg font-weight-bold px-4 shadow pay-cta-btn" id="proceedToPayBtn">
                         <i class="fas fa-credit-card mr-2"></i>Proceed to Payment (₹{{ reservation.total_price }})
                     </a>
                 </div>
@@ -98,6 +106,107 @@
         </div>
     </div>
 </div>
+
+<style>
+    /* ==========================================================================
+       RESERVATION CHECKOUT THEME STYLES
+       ========================================================================== */
+    .hold-timer-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(245, 158, 11, 0.3) !important;
+        border-radius: 14px !important;
+    }
+
+    .hold-countdown-pill {
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .checkout-table-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 14px !important;
+    }
+
+    .dark-thead th {
+        background-color: #0E121E !important;
+        color: #94A3B8 !important;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none !important;
+    }
+
+    .border-bottom-glass td {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+        padding: 14px 12px;
+    }
+
+    .border-top-glass td {
+        border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+        padding-top: 18px;
+    }
+
+    .notice-box {
+        background: rgba(245, 158, 11, 0.08);
+        border-left: 3px solid #F59E0B !important;
+        color: #CBD5E1;
+    }
+
+    .pay-cta-btn {
+        background: #10B981 !important;
+        border-color: #10B981 !important;
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4) !important;
+    }
+
+    .pay-cta-btn:hover {
+        background: #059669 !important;
+        border-color: #059669 !important;
+        transform: translateY(-2px);
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .hold-timer-card .card-body {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 1rem;
+            padding: 1.25rem 1rem !important;
+        }
+        .hold-countdown-pill {
+            width: 100%;
+        }
+        .card-footer {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 1rem;
+            padding: 1.25rem 1rem !important;
+        }
+        .card-footer > div {
+            width: 100%;
+        }
+        .pay-cta-btn {
+            width: 100%;
+            text-align: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+    }
+</style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

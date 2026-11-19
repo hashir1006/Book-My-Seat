@@ -2,11 +2,15 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from movies import views as movie_views
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('shows/', movie_views.shows_list_view, name='shows_list_direct'),
     path('users/', include('users.urls')),
     path('',include('users.urls')),
     path('movies/', include('movies.urls')),
+    path('admin-panel/', include('movies.admin_urls')),
 ]
 
 if settings.DEBUG:

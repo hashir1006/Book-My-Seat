@@ -1,188 +1,457 @@
-{% extends "users/basic.html" %} 
+{% extends "users/basic.html" %}
+
+{% block title %}Book Tickets for {{ movie.name }} — Theaters & Showtimes | BookMySeat{% endblock %}
+
 {% block content %}
-<style>
-    /* Styling */
-    body {
-  font-family: Arial, sans-serif;
-  background-color: #f8f9fa;
-  color: #333;
-  margin: 0;
-  padding: 0;
-}
+<div class="theater-showtimes-wrapper py-4">
+    <!-- Breadcrumb Bar -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb bg-transparent p-0 small">
+            <li class="breadcrumb-item"><a href="/" class="text-danger text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'movie_list' %}" class="text-danger text-decoration-none">Movies</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'movie_detail' movie.id %}" class="text-danger text-decoration-none">{{ movie.name }}</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">Showtimes</li>
+        </ol>
+    </nav>
 
-.container {
-  padding: 20px;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.movie-title {
-  font-size: 28px;
-  font-weight: bold;
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-/* Theatre Info Styling */
-.theatre-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  margin-bottom: 15px;
-  flex-wrap: wrap; /* Responsive wrapping */
-}
-
-.theatre-info strong {
-  font-size: 18px;
-  flex: 1;
-}
-
-/* Info Icons Styling */
-.info-icons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px; /* Space between icons */
-  margin-top: 10px;
-  flex: 2;
-}
-
-.info-icons i {
-  margin-right: 5px;
-  font-size: 18px;
-}
-
-.info-section {
-  flex: 1;
-  text-align: right;
-}
-
-/* Show Times Styling */
-.show-times {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  flex-wrap: wrap; /* Responsive wrapping */
-}
-
-.time-box {
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  padding: 10px 20px;
-  text-align: center;
-  background-color: #f1f1f1;
-  margin-bottom: 10px;
-  flex: 1;
-  min-width: 100px;
-  transition: transform 0.3s ease, background-color 0.3s ease;
-}
-
-.time-box:hover {
-  transform: scale(1.05);
-  background-color: #28a745;
-  color: white;
-}
-
-.time-box span {
-  display: block;
-  font-size: 12px;
-  color: black;
-}
-.time-box span:hover {
-  color: white;
-}
-
-/* Non-Cancellable Styling */
-.non-cancellable {
-  color: #ffc107;
-  font-size: 12px;
-  margin-top: 20px;
-  display: flex;
-  align-items: center;
-}
-
-.non-cancellable i {
-  margin-right: 5px;
-}
-
-/* Responsive Styling */
-@media (max-width: 768px) {
-  .theatre-info {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .info-section {
-    text-align: left;
-    margin-top: 10px;
-  }
-
-  .show-times {
-    justify-content: space-between;
-  }
-
-  .time-box {
-    flex: 1 1 100%;
-    margin-bottom: 10px;
-  }
-}
-  </style>
-  
-  <body>
-    <div class="container">
-      <!-- Movie Title -->
-      <div class="movie-title">Movie - {{ movie.name }}</div>
-  
-      <!-- Conditional Check for Theaters -->
-      {% if theaters %}
-        <!-- Theater List and Showtimes -->
-        {% for theater in theaters %}
-        <div class="theatre-info">
-          <div>
-            <strong>{{ theater.name }} Theater</strong>
-            <div class="info-icons mt-2">
-              <i class="fas fa-mobile-alt text-success"></i> M-Ticket
-              <i class="fas fa-utensils text-warning ms-3"></i> Food & Beverage
-              <i class="fas fa-parking text-primary ms-3"></i> Parking Available
-              <i class="fas fa-wheelchair text-info ms-3"></i> Wheelchair Access
-              <i class="fas fa-glasses text-danger ms-3"></i> 3D Show Available
+    <!-- Movie Spotlight Header Banner -->
+    <div class="card border-0 mb-4 overflow-hidden position-relative cinema-hero-banner">
+        <div class="hero-backdrop-glow"></div>
+        <div class="card-body p-4 p-md-5 position-relative" style="z-index: 2;">
+            <div class="row align-items-center">
+                <div class="col-md-2 col-sm-3 text-center mb-3 mb-sm-0">
+                    {% if movie.image %}
+                    <img src="{{ movie.image.url }}" alt="{{ movie.name }}" class="img-fluid rounded-lg shadow-lg movie-poster-thumb">
+                    {% else %}
+                    <div class="movie-poster-placeholder rounded-lg d-flex align-items-center justify-content-center">
+                        <i class="fas fa-film fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="col-md-7 col-sm-9">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h1 class="movie-banner-title font-weight-bold text-white mb-0 mr-3">{{ movie.name }}</h1>
+                        <span class="badge badge-danger font-weight-bold px-2 py-1">{{ movie.age_certification }}</span>
+                        {% if movie.release_date %}
+                        <span class="badge badge-outline-glass px-2 py-1">{{ movie.release_date|date:"Y" }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center text-muted small mb-3 movie-meta-pills">
+                        <span class="mr-3"><i class="far fa-clock text-danger mr-1"></i>{{ movie.duration_minutes }} Mins</span>
+                        {% if movie.languages.all %}
+                        <span class="mr-3"><i class="fas fa-language text-danger mr-1"></i>{{ movie.languages.all|join:", " }}</span>
+                        {% endif %}
+                        {% if movie.genres.all %}
+                        <span class="mr-3"><i class="fas fa-tags text-danger mr-1"></i>{{ movie.genres.all|join:", " }}</span>
+                        {% endif %}
+                        <span><i class="fas fa-map-marker-alt text-danger mr-1"></i>Mumbai & NCR</span>
+                    </div>
+                    <div class="d-inline-flex align-items-center movie-rating-tag px-3 py-1 rounded-pill">
+                        <i class="fas fa-star text-warning mr-2"></i>
+                        <span class="text-white font-weight-bold">{% if movie.average_rating > 0 %}{{ movie.average_rating }}{% else %}{{ movie.rating }}{% endif %} / 5</span>
+                        <span class="text-muted small ml-2">(Verified Audience Rating)</span>
+                    </div>
+                </div>
+                <div class="col-md-3 text-md-right mt-3 mt-md-0">
+                    <a href="{% url 'movie_detail' movie.id %}" class="btn btn-outline-glass px-3 py-2 text-decoration-none">
+                        <i class="fas fa-info-circle mr-1"></i> Film Details & Trailer
+                    </a>
+                </div>
             </div>
-          </div>
         </div>
-  
-        <div class="show-times">
-          <div class="time-box">
-            {{ theater.time }}
-            <a href="{% url 'book_seats' theater.id %}">
-              <span>Book Now</span>
-            </a>
-          </div>
-        </div>
-        {% endfor %}
-      {% else %}
-        <!-- Message when no theaters are available -->
-        <div class="no-theaters mt-4">
-          <p>Sorry, no theaters are available for this movie at the moment.</p>
-        </div>
-      {% endif %}
-  
-      <div class="non-cancellable mt-4">
-        <i class="fas fa-circle text-warning"></i> Non-cancellable
-      </div>
     </div>
-  </body>
-<!-- <h1>Theater for {{movie.name}}</h1>
-<ul>
-  {% for theater in theaters %}
-  <li>
-    <strong>{{theater.name}}</strong>{{theater.time}}
-    <a href="{% url 'book_seats' theater.id %}">View Seats</a>
-  </li>
-  {% endfor %}
-</ul> -->
+
+    <!-- Date Selection Pills & Filter Strip -->
+    <div class="date-filter-strip card border-0 mb-4 p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <!-- Dynamic Date Tabs -->
+            <div class="d-flex align-items-center date-pill-tabs flex-wrap gap-2">
+                {% for tab in date_tabs %}
+                <a href="?date={{ tab.date_val }}" class="btn date-tab-btn {% if tab.is_active %}active{% endif %} text-decoration-none">
+                    <span class="d-block day-label">{{ tab.day_label }}</span>
+                    <span class="d-block date-num">{{ tab.date_num }}</span>
+                </a>
+                {% endfor %}
+            </div>
+
+            <!-- Legends -->
+            <div class="d-flex align-items-center showtime-legends text-muted small flex-wrap gap-3">
+                <span class="d-flex align-items-center"><span class="legend-dot dot-available mr-1"></span> Available</span>
+                <span class="d-flex align-items-center"><span class="legend-dot dot-fast-filling mr-1"></span> Fast Filling</span>
+                <span class="d-flex align-items-center text-warning"><i class="fas fa-ban mr-1"></i> Non-Cancellable</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multiplex Theater Listings -->
+    {% if grouped_cinemas %}
+        <div class="theaters-stack">
+            {% for cinema in grouped_cinemas %}
+            <div class="card theater-card border-0 mb-3 overflow-hidden">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <!-- Theater Header & Facilities -->
+                        <div class="col-lg-4 col-md-5 mb-3 mb-md-0">
+                            <div class="d-flex align-items-start">
+                                <div class="theater-heart-icon mr-3 mt-1">
+                                    <i class="far fa-heart text-muted hover-red" title="Favorite Multiplex"></i>
+                                </div>
+                                <div>
+                                    <h5 class="theater-name font-weight-bold text-white mb-1">
+                                        {{ cinema.name }}
+                                    </h5>
+                                    <p class="text-muted small mb-2">
+                                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>{{ cinema.city }} &bull; Multiplex Screen
+                                    </p>
+                                    <!-- Multiplex Amenities Badges -->
+                                    <div class="theater-amenities d-flex flex-wrap gap-2">
+                                        <span class="amenity-chip" title="Mobile Entry E-Ticket Available">
+                                            <i class="fas fa-mobile-alt text-success mr-1"></i> M-Ticket
+                                        </span>
+                                        <span class="amenity-chip" title="Food & Beverage Available">
+                                            <i class="fas fa-utensils text-warning mr-1"></i> F&B
+                                        </span>
+                                        <span class="amenity-chip" title="Valet & Reserved Parking">
+                                            <i class="fas fa-parking text-primary mr-1"></i> Parking
+                                        </span>
+                                        <span class="amenity-chip" title="Wheelchair Accessible">
+                                            <i class="fas fa-wheelchair text-info mr-1"></i> Accessible
+                                        </span>
+                                        <span class="amenity-chip" title="Dolby Atmos 3D Sound">
+                                            <i class="fas fa-volume-up text-danger mr-1"></i> Dolby Atmos
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Showtimes Grid -->
+                        <div class="col-lg-8 col-md-7">
+                            <div class="showtimes-wrapper d-flex flex-wrap align-items-center gap-3">
+                                {% for show in cinema.shows %}
+                                <a href="{{ show.movie.get_absolute_url }}?theater={{ show.id }}&time={{ show.time|date:'h:i A'|urlencode }}&cinema={{ cinema.name|urlencode }}&date={{ selected_date|date:'Y-m-d' }}" class="showtime-pill-btn text-decoration-none {% if forloop.counter == 2 %}fast-filling{% endif %}">
+                                    <span class="showtime-hour">{{ show.time|date:"h:i A" }}</span>
+                                    <span class="showtime-spec">
+                                        {% if 'imax' in cinema.name|lower %}IMAX 3D &bull; LASER
+                                        {% elif 'vip' in cinema.name|lower %}VIP LOUNGE &bull; 4DX
+                                        {% else %}DOLBY ATMOS &bull; 4K{% endif %}
+                                    </span>
+                                    <span class="showtime-action">
+                                        {% if forloop.counter == 2 %}Filling Fast{% else %}Book Seats{% endif %}
+                                    </span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                            <div class="non-cancellable-note mt-2 text-muted small">
+                                <i class="fas fa-info-circle text-warning mr-1"></i> Cancellation policies apply according to cinema rules.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Empty Theaters Fallback -->
+        <div class="card border-0 text-center py-5 empty-theaters-card">
+            <div class="card-body">
+                <div class="empty-icon-circle mx-auto mb-3">
+                    <i class="fas fa-film fa-3x text-danger"></i>
+                </div>
+                <h4 class="font-weight-bold text-white mb-2">No Showtimes Found</h4>
+                <p class="text-muted max-w-500 mx-auto mb-4">
+                    There are currently no active screenings scheduled for <strong>{{ movie.name }}</strong> in your selected region. Please check upcoming schedules or explore other trending movies.
+                </p>
+                <a href="{% url 'movie_list' %}" class="btn btn-danger font-weight-bold px-4 py-2">
+                    <i class="fas fa-compass mr-1"></i> Browse All Movies
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    /* ==========================================================================
+       THEATER LIST & SHOWTIMES CINEMATIC THEME STYLES
+       ========================================================================== */
+    .cinema-hero-banner {
+        background: linear-gradient(135deg, #13192B 0%, #0E121E 100%);
+        border-radius: 16px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-backdrop-glow {
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 350px;
+        height: 350px;
+        background: radial-gradient(circle, rgba(255, 36, 79, 0.22) 0%, transparent 70%);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .movie-poster-thumb {
+        max-height: 160px;
+        width: auto;
+        border: 2px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+        transition: transform 0.3s ease;
+    }
+
+    .movie-poster-thumb:hover {
+        transform: scale(1.04);
+    }
+
+    .movie-poster-placeholder {
+        width: 110px;
+        height: 160px;
+        background: #1A2134;
+        border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .movie-banner-title {
+        font-size: 2rem;
+        letter-spacing: -0.5px;
+    }
+
+    .badge-outline-glass {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #E2E8F0;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .movie-rating-tag {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #F8FAFC;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Date Filter Strip */
+    .date-filter-strip {
+        background: #141A29;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .date-tab-btn {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        color: #94A3B8;
+        padding: 8px 18px;
+        text-align: center;
+        transition: all 0.22s ease;
+    }
+
+    .date-tab-btn .day-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .date-tab-btn .date-num {
+        font-size: 0.95rem;
+        font-weight: 800;
+    }
+
+    .date-tab-btn:hover, .date-tab-btn.active {
+        background: #FF244F !important;
+        color: #FFFFFF !important;
+        border-color: #FF244F !important;
+        box-shadow: 0 4px 14px rgba(255, 36, 79, 0.45);
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .dot-available {
+        background-color: #10B981;
+    }
+
+    .dot-fast-filling {
+        background-color: #F59E0B;
+    }
+
+    /* Theater Card */
+    .theater-card {
+        background: #141A29;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        transition: border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .theater-card:hover {
+        border-color: rgba(255, 36, 79, 0.4);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .theater-heart-icon .hover-red:hover {
+        color: #FF244F !important;
+        cursor: pointer;
+    }
+
+    .amenity-chip {
+        font-size: 0.73rem;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 3px 8px;
+        border-radius: 6px;
+        color: #CBD5E1;
+    }
+
+    /* Showtime Pill Buttons */
+    .showtime-pill-btn {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        border-radius: 10px;
+        padding: 9px 18px;
+        text-align: center;
+        min-width: 110px;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+    }
+
+    .showtime-pill-btn .showtime-hour {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #10B981;
+        letter-spacing: -0.2px;
+    }
+
+    .showtime-pill-btn .showtime-spec {
+        font-size: 0.65rem;
+        color: #94A3B8;
+        font-weight: 700;
+        margin-top: 2px;
+        letter-spacing: 0.3px;
+    }
+
+    .showtime-pill-btn .showtime-action {
+        font-size: 0.68rem;
+        color: #CBD5E1;
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+    .showtime-pill-btn:hover {
+        background: #10B981;
+        border-color: #10B981;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .showtime-pill-btn:hover .showtime-hour,
+    .showtime-pill-btn:hover .showtime-spec,
+    .showtime-pill-btn:hover .showtime-action {
+        color: #FFFFFF !important;
+        opacity: 1;
+        max-height: 20px;
+    }
+
+    .showtime-pill-btn.fast-filling {
+        border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .showtime-pill-btn.fast-filling .showtime-hour {
+        color: #F59E0B;
+    }
+
+    .showtime-pill-btn.fast-filling:hover {
+        background: #F59E0B;
+        border-color: #F59E0B;
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .empty-theaters-card {
+        background: #141A29;
+        border-radius: 16px;
+    }
+
+    .empty-icon-circle {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 36, 79, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .max-w-500 {
+        max-width: 500px;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS (ALL TIERS: 4K/TV, PC, TABLET, IPHONE, ANDROID)
+       ========================================================================== */
+    @media (min-width: 1920px) {
+        .theater-showtimes-wrapper {
+            max-width: 1650px;
+            margin: 0 auto;
+        }
+    }
+    @media (min-width: 2560px) {
+        .theater-showtimes-wrapper {
+            max-width: 2100px;
+            margin: 0 auto;
+        }
+    }
+    @media (max-width: 768px) {
+        .theater-showtimes-wrapper {
+            padding-top: 0.5rem;
+        }
+        .movie-banner-title {
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        .cinema-hero-banner .card-body {
+            padding: 1.25rem 1rem !important;
+        }
+        .movie-meta-pills {
+            justify-content: center;
+        }
+        .date-pill-tabs {
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+            padding-bottom: 0.5rem;
+        }
+        .showtime-pill-btn {
+            flex: 0 0 calc(50% - 6px);
+            min-height: 44px;
+            justify-content: center;
+            text-align: center;
+        }
+    }
+    @media (max-width: 480px) {
+        .showtime-pill-btn {
+            flex: 0 0 100%;
+        }
+    }
+</style>
 {% endblock %}

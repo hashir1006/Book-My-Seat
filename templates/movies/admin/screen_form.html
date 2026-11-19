@@ -1,0 +1,325 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}{{ title }} — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}<a href="{% url 'admin_screens' %}" class="text-secondary text-decoration-none">Screens</a> / {{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="bms-page-hero-title mb-1">{{ title }}</h2>
+            <p class="text-muted small mb-0">Configure auditorium screen parameters, projection format, and seating capacity.</p>
+        </div>
+        <a href="{% url 'admin_screens' %}" class="bms-btn-outline btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> Back to Screens
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="bms-card p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <!-- Parent Theater Selection (Grouped & Deduplicated) -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold d-flex justify-content-between align-items-center">
+                            <span>Parent Theater Venue <span class="text-danger">*</span></span>
+                            <span class="badge bms-badge-neutral" style="font-size: 0.7rem;">35 Authentic Venues</span>
+                        </label>
+                        {% if screen %}
+                        <input type="text" class="form-control bms-input" value="{{ screen.theater.name }} ({{ screen.theater.city }})" disabled>
+                        <input type="hidden" name="theater_id" value="{{ screen.theater.id }}">
+                        {% else %}
+                        <select name="theater_id" required class="form-select bms-input" id="theaterSelect">
+                            <option value="">Select a Theater Venue...</option>
+                            {% if theaters_by_city %}
+                                {% for city, t_list in theaters_by_city.items %}
+                                <optgroup label="📍 {{ city }} ({{ t_list|length }} venue{{ t_list|length|pluralize }})">
+                                    {% for t in t_list %}
+                                    <option value="{{ t.id }}" {% if screen and screen.theater.id == t.id %}selected{% endif %}>
+                                        {{ t.name }}
+                                    </option>
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            {% else %}
+                                {% for t in theaters %}
+                                <option value="{{ t.id }}" {% if screen and screen.theater.id == t.id %}selected{% endif %}>
+                                    {{ t.name }} ({{ t.city }})
+                                </option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                        <div class="form-text text-muted small">Choose the cinema complex where this screen auditorium is installed.</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Screen Name -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold">Screen / Auditorium Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="screenNameInput" value="{{ screen.name|default:'' }}" required class="form-control bms-input" placeholder="e.g. Audi 1, Screen 2, IMAX Laser">
+                        <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                            <span class="text-muted small me-1" style="font-size: 0.72rem;">Quick Names:</span>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 1</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 2</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Audi 3</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">IMAX Laser</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">4DX Audi</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">Screen 1</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-name-btn">VIP Gold Class</button>
+                        </div>
+                    </div>
+
+                    <!-- Projection Format & Audi Specs (Rich Selection: IMAX, Dolby Atmos, 2D, 3D, 4D, etc.) -->
+                    <div class="mb-4 p-3 rounded bms-spec-studio-panel">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label font-weight-bold text-warning mb-0">
+                                <i class="fas fa-film me-1"></i> Projection Format & Audio Spec <span class="text-danger">*</span>
+                            </label>
+                            <span class="badge bms-badge-amber" id="selectedFormatBadge">
+                                {{ screen.screen_type|default:'Standard 2D/3D' }}
+                            </span>
+                        </div>
+                        
+                        <!-- Main editable input -->
+                        <div class="input-group mb-3">
+                            <span class="input-group-text bms-input-addon"><i class="fas fa-sliders"></i></span>
+                            <input type="text" name="screen_type" id="screenTypeInput" value="{{ screen.screen_type|default:'Standard 2D/3D' }}" required class="form-control bms-input font-weight-bold" placeholder="e.g. IMAX 3D, Dolby Atmos 2D, 4DX with Dolby Atmos">
+                        </div>
+
+                        <!-- 1. Popular Industry Presets (1-Click Selection) -->
+                        <div class="mb-3">
+                            <div class="text-muted small fw-bold mb-1" style="font-size: 0.74rem;">
+                                <i class="fas fa-star text-warning me-1"></i> Popular Cinema Formats (Click to Select):
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Standard 2D">
+                                    🎬 Standard 2D
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="RealD 3D">
+                                    👓 RealD 3D
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Dolby Atmos 2D">
+                                    🔊 Dolby Atmos 2D
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Dolby Atmos 3D">
+                                    🎧 Dolby Atmos 3D
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="IMAX with Laser">
+                                    🌟 IMAX with Laser
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="IMAX 3D Laser">
+                                    🪐 IMAX 3D Laser
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="4DX 3D">
+                                    🏎️ 4DX 3D (Motion & FX)
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="4DX with Dolby Atmos">
+                                    ⚡ 4DX Dolby Atmos
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="ScreenX (270° Panoramic)">
+                                    🌈 ScreenX (270°)
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Gold Class VIP">
+                                    🛋️ Gold Class VIP
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="Laser 4K HDR">
+                                    💎 Laser 4K HDR
+                                </button>
+                                <button type="button" class="btn btn-sm bms-format-preset-btn py-1 px-2 format-preset-btn" data-val="MX4D Motion Audi">
+                                    🎪 MX4D Motion
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2. Detailed Spec Component Chips (Interactive Combining) -->
+                        <div class="pt-2 border-top border-secondary border-opacity-25">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <span class="text-muted d-block small mb-1" style="font-size: 0.7rem;">Visual Format:</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="2D">2D</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="3D">3D</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="4DX">4DX</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="IMAX">IMAX</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="visual" data-val="ScreenX">ScreenX</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted d-block small mb-1" style="font-size: 0.7rem;">Audio System:</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="Dolby Atmos">Dolby Atmos</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="Dolby 7.1">Dolby 7.1</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="audio" data-val="DTS:X">DTS:X</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted d-block small mb-1" style="font-size: 0.7rem;">Experience / Tier:</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Standard">Standard</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Laser">Laser</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="VIP Recliner">VIP Recliner</button>
+                                        <button type="button" class="btn btn-sm bms-spec-chip py-1 px-2 spec-chip" data-category="tier" data-val="Gold Class">Gold Class</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target Seating Capacity -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold">Target Seating Capacity <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bms-input-addon"><i class="fas fa-chair"></i></span>
+                            <input type="number" name="seating_capacity" id="capacityInput" value="{{ screen.seating_capacity|default:80 }}" min="10" max="1000" class="form-control bms-input" required>
+                            <span class="input-group-text bms-input-addon">Seats</span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                            <span class="text-muted small me-1" style="font-size: 0.72rem;">Presets:</span>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="60">60</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="80">80</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="120">120</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="180">180</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="250">250</button>
+                            <button type="button" class="btn btn-sm bms-preset-pill py-0 px-2 quick-cap-btn" data-val="350">350</button>
+                        </div>
+                        <div class="form-text text-muted small mt-1">Synchronized with interactive Seat Studio layout rows and columns.</div>
+                    </div>
+
+                    <!-- Active Toggle -->
+                    <div class="mb-4">
+                        <div class="form-check form-switch mt-2">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if screen.is_active or not screen %}checked{% endif %}>
+                            <label class="form-check-label font-weight-bold" for="is_active">
+                                Screen is Active and Available for Scheduling
+                            </label>
+                            <div class="form-text text-muted small">Inactive screens cannot host new shows and will hide from seat booking.</div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top border-secondary border-opacity-25">
+                        <a href="{% url 'admin_screens' %}" class="bms-btn-outline">Cancel</a>
+                        <button type="submit" class="bms-btn-primary px-4">
+                            <i class="fas fa-save me-1"></i> Save Screen
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const screenNameInput = document.getElementById('screenNameInput');
+    const screenTypeInput = document.getElementById('screenTypeInput');
+    const selectedFormatBadge = document.getElementById('selectedFormatBadge');
+    const capacityInput = document.getElementById('capacityInput');
+
+    function updateBadge(val) {
+        if (selectedFormatBadge) {
+            selectedFormatBadge.textContent = val || 'Standard 2D/3D';
+        }
+    }
+
+    if (screenTypeInput) {
+        screenTypeInput.addEventListener('input', function () {
+            updateBadge(this.value);
+        });
+    }
+
+    // Quick Name Buttons
+    document.querySelectorAll('.quick-name-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            if (screenNameInput) {
+                screenNameInput.value = this.textContent.trim();
+                screenNameInput.focus();
+            }
+        });
+    });
+
+    // Quick Preset Format Buttons
+    document.querySelectorAll('.format-preset-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const val = this.getAttribute('data-val');
+            if (screenTypeInput) {
+                screenTypeInput.value = val;
+                updateBadge(val);
+                screenTypeInput.focus();
+            }
+        });
+    });
+
+    // Quick Capacity Buttons
+    document.querySelectorAll('.quick-cap-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const val = this.getAttribute('data-val');
+            if (capacityInput) {
+                capacityInput.value = val;
+            }
+        });
+    });
+
+    // Interactive Spec Builder Chips
+    let selectedVisual = '';
+    let selectedAudio = '';
+    let selectedTier = '';
+
+    document.querySelectorAll('.spec-chip').forEach(chip => {
+        chip.addEventListener('click', function () {
+            const cat = this.getAttribute('data-category');
+            const val = this.getAttribute('data-val');
+
+            if (cat === 'visual') {
+                selectedVisual = (selectedVisual === val) ? '' : val;
+            } else if (cat === 'audio') {
+                selectedAudio = (selectedAudio === val) ? '' : val;
+            } else if (cat === 'tier') {
+                selectedTier = (selectedTier === val) ? '' : val;
+            }
+
+            // Update chip styles
+            document.querySelectorAll(`.spec-chip[data-category="${cat}"]`).forEach(c => {
+                if (c.getAttribute('data-val') === (cat === 'visual' ? selectedVisual : (cat === 'audio' ? selectedAudio : selectedTier))) {
+                    c.classList.remove('bms-badge-neutral', 'text-white');
+                    c.classList.add('bms-badge-amber', 'text-dark');
+                } else {
+                    c.classList.remove('bms-badge-amber', 'text-dark');
+                    c.classList.add('bms-badge-neutral', 'text-white');
+                }
+            });
+
+            // Combine specs into string
+            const parts = [];
+            if (selectedVisual) parts.push(selectedVisual);
+            if (selectedAudio) parts.push(selectedAudio);
+            if (selectedTier && selectedTier !== 'Standard') parts.push(selectedTier);
+
+            const combined = parts.join(' • ') || 'Standard 2D/3D';
+            if (screenTypeInput) {
+                screenTypeInput.value = combined;
+                updateBadge(combined);
+            }
+        });
+    });
+});
+</script>
+<style>
+.format-preset-btn:hover {
+    background: rgba(245, 158, 11, 0.25) !important;
+    border-color: var(--bms-border-active) !important;
+    color: #f59e0b !important;
+}
+.spec-chip {
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.spec-chip:hover {
+    border-color: #f59e0b !important;
+}
+</style>
+{% endblock %}

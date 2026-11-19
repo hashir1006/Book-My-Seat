@@ -1,0 +1,108 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Users & Role-Based Access — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Users & Permissions{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="bms-page-hero-title">Users & Role-Based Access (RBAC)</h2>
+            <p class="text-muted small mb-0">Platform administrators, cinema staff, and registered audience accounts.</p>
+        </div>
+        <a href="/admin/auth/user/" class="bms-btn-outline btn-sm" target="_blank">
+            <i class="fas fa-users-cog me-1"></i> Django Auth Admin ↗
+        </a>
+    </div>
+
+    <!-- Role Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="bms-card p-3">
+                <span class="text-muted small font-weight-bold text-uppercase">Super Admin</span>
+                <h4 class="fw-bold" style="color: var(--bms-amber);" my-1">Full Access</h4>
+                <small class="text-muted">Unrestricted system rights</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="bms-card p-3">
+                <span class="text-muted small font-weight-bold text-uppercase">Movie Manager</span>
+                <h4 class="fw-bold my-1">Film Catalogue</h4>
+                <small class="text-muted">Movies, cast, posters, genres</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="bms-card p-3">
+                <span class="text-muted small font-weight-bold text-uppercase">Cinema Manager</span>
+                <h4 class="fw-bold my-1">Venues & Shows</h4>
+                <small class="text-muted">Theatres, screens & showtimes</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="bms-card p-3">
+                <span class="text-muted small font-weight-bold text-uppercase">Moderator</span>
+                <h4 class="fw-bold my-1">Community Trust</h4>
+                <small class="text-muted">Reviews & flagged reports</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Email Address</th>
+                    <th>Staff Status</th>
+                    <th>Superuser</th>
+                    <th>Confirmed Bookings</th>
+                    <th>Reviews</th>
+                    <th>Date Joined</th>
+                    <th class="text-end">Role</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users_list %}
+                <tr>
+                    <td>
+                        <div class="fw-bold mb-0">{{ u.username }}</div>
+                        {% if u.first_name or u.last_name %}
+                        <small class="text-muted">{{ u.first_name }} {{ u.last_name }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ u.email|default:"No email registered" }}</td>
+                    <td>
+                        {% if u.is_staff %}
+                        <span class="badge bms-badge-green"><i class="fas fa-check me-1"></i>Staff</span>
+                        {% else %}
+                        <span class="badge bms-badge-neutral">Audience</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_superuser %}
+                        <span class="badge bms-badge-amber"><i class="fas fa-crown me-1"></i>Superuser</span>
+                        {% else %}
+                        <span class="text-muted small">No</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bms-badge-neutral">{{ u.booking_count }}</span></td>
+                    <td>{{ u.review_count }}</td>
+                    <td class="text-muted small">{{ u.date_joined|date:"d M Y" }}</td>
+                    <td class="text-end">
+                        {% if u.is_superuser %}
+                        <span class="badge bms-badge-amber">Super Admin</span>
+                        {% elif u.is_staff %}
+                        <span class="badge bms-badge-green">Cinema Staff</span>
+                        {% else %}
+                        <span class="badge bms-badge-neutral">Viewer</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

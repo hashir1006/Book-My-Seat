@@ -1,26 +1,30 @@
-BOOKMYSEAT — TICKET CONFIRMATION
-====================================
-
-Hi {{ user.username }},
-
-Your tickets for {{ movie.name }} have been successfully confirmed!
-
-BOOKING DETAILS:
-------------------------------------
-Movie: {{ movie.name }} ({{ movie.age_certification }})
-Theater: {{ theater.name }}, {{ theater.city }}
-Date & Time: {{ theater.time|date:"l, F d, Y at h:i A" }}
-Seats: {{ seat_str }} ({{ ticket_count }} Ticket{{ ticket_count|pluralize }})
+BOOKMYSEAT — OFFICIAL ADMISSION PASS
+============================================================
+CONFIRMED E-TICKET — PRESENT AT CINEMA ENTRANCE
 Booking Reference: {{ booking_reference }}
-Total Paid: ₹{{ amount }}
 
-Your digital admission pass has been attached to this email as a PDF document.
-You can also verify your authentic ticket status at:
-{{ verification_url }}
+MOVIE INFORMATION:
+------------------------------------------------------------
+Movie: {{ movie.name }} ({{ movie.age_certification|default:"UA" }})
+Format: {{ languages_formatted }} • {{ duration_formatted }} • {{ genres_formatted }}
+Cinema: {{ theater.name }}, {{ theater.city }}
+Screen: {{ screen_name }}
+Show Date & Time: {{ show_date_str }} at {{ show_time_str }}
 
-ENTRY INSTRUCTIONS:
-Please arrive 15 minutes prior to showtime and present your digital or printed QR code at the cinema entrance.
+SEAT & PAYMENT DETAILS:
+------------------------------------------------------------
+Allocated Seats: {{ seat_str }} ({{ ticket_count }} Ticket{{ ticket_count|pluralize }})
+Total Amount Paid: ₹{{ amount }}
+Payment Gateway ID: {{ gateway_ref }} [PAID]
+Booked On: {{ booked_at_formatted }}
+
+CINEMA ENTRY INSTRUCTIONS:
+------------------------------------------------------------
+Your official admission pass with scannable QR code is attached to this email as a PDF:
+BookMySeat_Ticket_{{ booking_reference }}.pdf
+
+Please arrive 15 minutes before showtime and present your digital QR code or the attached PDF ticket pass at the cinema entrance. Outside food and beverages are not allowed inside the auditorium.
 
 Thank you for booking with BookMySeat!
-====================================
+============================================================
 (c) 2026 BookMySeat. All rights reserved.

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 Forbidden — Staff Access Required — BookMySeat</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS & FontAwesome 6 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bms-bg-canvas: #090D16;
+            --bms-card-bg: #121826;
+            --bms-card-border: rgba(239, 68, 68, 0.35);
+            --bms-box-bg: rgba(22, 30, 46, 0.85);
+            --bms-box-border: rgba(255, 255, 255, 0.12);
+            --bms-text-primary: #FFFFFF;
+            --bms-text-secondary: #CBD5E1;
+            --bms-text-muted: #94A3B8;
+            --bms-amber: #F59E0B;
+            --bms-amber-glow: rgba(245, 158, 11, 0.25);
+            --bms-crimson: #EF4444;
+            --bms-crimson-subtle: rgba(239, 68, 68, 0.14);
+        }
+
+        body {
+            background-color: var(--bms-bg-canvas);
+            background-image: radial-gradient(circle at 50% 20%, rgba(239, 68, 68, 0.08) 0%, transparent 65%);
+            color: var(--bms-text-secondary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .error-card {
+            background-color: var(--bms-card-bg);
+            border: 1px solid var(--bms-card-border);
+            border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            max-width: 560px;
+            width: 100%;
+            padding: 42px 36px;
+            text-align: center;
+            position: relative;
+        
+        .icon-circle {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: var(--bms-crimson-subtle);
+            border: 2px solid var(--bms-crimson);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bms-crimson);
+            margin-bottom: 22px;
+            box-shadow: 0 0 24px rgba(239, 68, 68, 0.2);
+        }
+
+        .error-title {
+            color: var(--bms-text-primary);
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+        }
+
+        .error-subtitle {
+            color: var(--bms-text-secondary);
+            font-size: 0.98rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .username-badge {
+            background: rgba(245, 158, 11, 0.18);
+            color: #FCD34D;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        .instructions-box {
+            background: var(--bms-box-bg);
+            border: 1px solid var(--bms-box-border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: left;
+            margin: 22px 0 28px 0;
+        }
+
+        .instructions-header {
+            display: flex;
+            align-items: center;    
+            gap: 10px;
+            margin-bottom: 14px;
+            color: var(--bms-text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .instructions-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .instructions-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            color: #E2E8F0;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .step-num {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.22);
+            color: #FBBF24;
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .btn-amber {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+            color: #0F172A;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 10px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px var(--bms-amber-glow);
+            transition: all 0.2s ease;
+        }
+
+        .btn-amber:hover {
+            background: linear-gradient(135deg, #FBBF24 0%, #E28807 100%);
+            color: #000000;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-outline-custom {
+            background: rgba(255, 255, 255, 0.05);
+            color: #E2E8F0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 12px 24px;
+            border-radius: 10px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-outline-custom:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 576px) {
+            .error-card {
+                padding: 30px 20px;
+            }
+            .error-title {
+                font-size: 1.4rem;
+            }
+            .btn-amber, .btn-outline-custom {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="error-card">
+        <div class="icon-circle">
+            <i class="fas fa-shield-halved fa-2x"></i>
+        </div>
+        
+        <h1 class="error-title">403 — Staff Access Required</h1>
+        
+        <p class="error-subtitle">
+            {% if request.user.is_authenticated %}
+            You are signed in as <span class="username-badge">{{ request.user.username }}</span>, which does not have administrative permissions to access the custom control panel.
+            {% else %}
+            You must be authenticated with an authorized staff or administrator account to access the custom control panel.
+            {% endif %}
+        </p>
+
+        <div class="instructions-box">
+            <div class="instructions-header">
+                <i class="fas fa-circle-info text-warning"></i>
+                <span>To access the Administration Panel:</span>
+            </div>
+            <ul class="instructions-list">
+                <li>
+                    <span class="step-num">1</span>
+                    <span>Click <strong>Sign In as Staff</strong> below to switch accounts.</span>
+                </li>
+                <li>
+                    <span class="step-num">2</span>
+                    <span>Enter your administrator or staff credentials.</span>
+                </li>
+                <li>
+                    <span class="step-num">3</span>
+                    <span>You will be redirected straight to the administration panel.</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+            <a href="/logout/?next=/login/?next=/admin-panel/" class="btn-amber">
+                <i class="fas fa-right-to-bracket"></i>
+                <span>Sign In as Staff</span>
+            </a>
+            <a href="/" class="btn-outline-custom">
+                <i class="fas fa-house"></i>
+                <span>Return to Homepage</span>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

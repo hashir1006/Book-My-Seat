@@ -1,0 +1,1115 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Cast & Crew Directory — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Cast Members{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="bms-page-hero-title">Cast & Crew Directory</h2>
+            <p class="text-muted small mb-0">Browse talent, directorship, music composers, and creative film crews.</p>
+        </div>
+        <div>
+            <button type="button" class="bms-btn-primary" data-bs-toggle="modal" data-bs-target="#addCastModal" id="btnOpenAddModal">
+                <i class="fas fa-plus"></i> Add Person
+            </button>
+        </div>
+    </div>
+
+    <!-- Search & Filter Card with Realtime Internet Sync -->
+    <div class="bms-card p-3 mb-4">
+        <form method="GET" action="{% url 'admin_cast' %}" id="castFilterForm">
+            <!-- Row 1: Realtime Search & Fetch from Web -->
+            <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-8 col-12">
+                    <label class="form-label text-muted small mb-1 font-weight-bold">
+                        <i class="fas fa-magnifying-glass text-warning me-1"></i> Search Directory or Fetch Worldwide Talent
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-muted"><i class="fas fa-search"></i></span>
+                        <input type="text" id="castSearchInput" name="q" value="{{ search_q }}" class="form-control bms-input" placeholder="Search local talent or type any celebrity worldwide (e.g. Bilal Abbas Khan, Vivek Oberoi, Tom Cruise)..." autocomplete="off">
+                        <button type="button" class="bms-btn-primary px-3 d-flex align-items-center gap-1" id="btnOnlineFetch" title="Fetch live talent & photos from the internet across the world">
+                            <i class="fas fa-cloud-arrow-down"></i> <span id="btnOnlineFetchText">Fetch from Web</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4 col-12 d-flex justify-content-md-end align-items-center gap-2">
+                    <span class="badge bms-badge-neutral py-2 px-3" style="font-size: 0.75rem;">
+                        <i class="fas fa-globe text-warning me-1"></i> Realtime Web Sync Active
+                    </span>
+                </div>
+            </div>
+
+            <!-- Row 2: Department, Country, Sort By, Filter & Reset -->
+            <div class="row g-2 align-items-end pt-2 border-top border-secondary border-opacity-25">
+                <div class="col-md-4 col-sm-6 col-12">
+                    <label class="form-label text-muted small mb-1 font-weight-bold">Department</label>
+                    <select name="dept" id="deptSelect" class="form-select form-select-sm bms-input" onchange="document.getElementById('castFilterForm').submit()">
+                        <option value="">All Departments</option>
+                        <option value="Directing" {% if dept_filter == 'Directing' %}selected{% endif %}>Directing</option>
+                        <option value="Cast" {% if dept_filter == 'Cast' %}selected{% endif %}>Cast (Acting)</option>
+                        <option value="Writing" {% if dept_filter == 'Writing' %}selected{% endif %}>Writing</option>
+                        <option value="Music" {% if dept_filter == 'Music' %}selected{% endif %}>Music & Score</option>
+                        <option value="Production" {% if dept_filter == 'Production' %}selected{% endif %}>Production</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 col-12">
+                    <label class="form-label text-muted small mb-1 font-weight-bold">Country</label>
+                    <select name="country" id="countrySelect" class="form-select form-select-sm bms-input" onchange="document.getElementById('castFilterForm').submit()">
+                        <option value="">All Countries</option>
+                        {% for cntry in available_countries %}
+                        <option value="{{ cntry }}" {% if country_filter == cntry %}selected{% endif %}>{{ cntry }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 col-12">
+                    <label class="form-label text-muted small mb-1 font-weight-bold">Sort By</label>
+                    <select name="sort" id="sortSelect" class="form-select form-select-sm bms-input" onchange="document.getElementById('castFilterForm').submit()">
+                        <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+                        <option value="name_desc" {% if sort_by == 'name_desc' %}selected{% endif %}>Name (Z–A)</option>
+                        <option value="country" {% if sort_by == 'country' %}selected{% endif %}>Country (A–Z)</option>
+                        <option value="movies" {% if sort_by == 'movies' %}selected{% endif %}>Most Films</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6 col-12 d-flex gap-2">
+                    <button type="submit" class="bms-btn-outline btn-sm py-1 px-3 flex-grow-1" title="Filter directory" style="height: 32px; white-space: nowrap;">Filter</button>
+                    <a href="{% url 'admin_cast' %}" class="bms-btn-outline btn-sm py-1 px-3 d-flex align-items-center justify-content-center" title="Reset all filters" style="height: 32px; white-space: nowrap;">Reset</a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Quick Explore / Category Pills for Worldwide Talent -->
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
+            <span class="text-muted small" style="font-size: 0.75rem;">
+                <i class="fas fa-bolt text-warning me-1"></i> Quick Fetch Worldwide:
+            </span>
+            <button type="button" class="badge bms-badge-neutral border border-secondary text-white py-1 px-2 quick-celeb-pill" data-query="trending" style="cursor: pointer;">
+                <i class="fas fa-fire text-danger me-1"></i> Worldwide Trending
+            </button>
+            <button type="button" class="badge bms-badge-neutral border border-secondary text-white py-1 px-2 quick-celeb-pill" data-query="side-artists" style="cursor: pointer;">
+                <i class="fas fa-masks-theater text-warning me-1"></i> Side & Character Artists
+            </button>
+            <button type="button" class="badge bms-badge-neutral border border-secondary text-white py-1 px-2 quick-celeb-pill" data-query="actors" style="cursor: pointer;">
+                <i class="fas fa-user-tie text-info me-1"></i> Leading Actors
+            </button>
+            <button type="button" class="badge bms-badge-neutral border border-secondary text-white py-1 px-2 quick-celeb-pill" data-query="actresses" style="cursor: pointer;">
+                <i class="fas fa-wand-magic-sparkles text-warning me-1"></i> Leading Actresses
+            </button>
+            <button type="button" class="badge bms-badge-neutral border border-secondary text-white py-1 px-2 quick-celeb-pill" data-query="directors" style="cursor: pointer;">
+                <i class="fas fa-clapperboard text-success me-1"></i> Top Directors & Composers
+            </button>
+        </div>
+    </div>
+
+    <!-- Online Celebrity & Talent Fetch Section (Realtime Web Sync) -->
+    <div id="onlineTalentSection" class="bms-card p-3 mb-4" style="display: none; border: 1px solid var(--bms-border-active); background: var(--bms-bg-surface); backdrop-filter: blur(16px); box-shadow: 0 8px 30px rgba(0,0,0,0.35);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50 gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0 fw-bold text-warning">
+                        <i class="fas fa-globe me-2"></i> Worldwide Talent — Internet Live Results
+                    </h5>
+                    <span class="badge bms-badge-amber" id="onlineTalentCount">0 found</span>
+                </div>
+                <small class="text-muted" style="font-size: 0.76rem;">
+                    Fetched live from Wikipedia / Wikidata worldwide database. Click <strong>"+ Add Person"</strong> to save directly or <strong>"Customize in Form"</strong> to tweak details!
+                </small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="bms-btn-outline btn-sm py-1 px-2" id="closeOnlineTalentBtn" title="Close online results">
+                    <i class="fas fa-times me-1"></i> Close
+                </button>
+            </div>
+        </div>
+
+        <!-- Country Sorting & Filter Bar for Internet Results -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-2 rounded gap-2 online-toolbar" style="background: var(--bms-glass-input); border: 1px solid var(--bms-glass-border);">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="text-muted small fw-bold" style="font-size: 0.75rem;">
+                    <i class="fas fa-filter text-warning me-1"></i> Filter Country:
+                </span>
+                <div class="d-flex flex-wrap gap-1" id="onlineCountryFilterPills">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <label class="text-muted small fw-bold mb-0 text-nowrap" style="font-size: 0.75rem;">
+                    <i class="fas fa-arrow-down-a-z text-warning me-1"></i> Sort:
+                </label>
+                <select id="onlineSortSelect" class="form-select form-select-sm celeb-dept-select" style="font-size: 0.75rem; width: auto; height: 32px; padding: 2px 24px 2px 8px;">
+                    <option value="default">Relevance (Default)</option>
+                    <option value="country_asc">Country (A–Z)</option>
+                    <option value="country_desc">Country (Z–A)</option>
+                    <option value="name_asc">Name (A–Z)</option>
+                    <option value="name_desc">Name (Z–A)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 4-Column Card Grid matching exact styling of Cast Directory -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3" id="onlineTalentGrid">
+            <!-- Dynamically populated via AJAX -->
+        </div>
+    </div>
+
+    <!-- Local Database Cast Grid Header -->
+    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+        <h6 class="text-uppercase text-muted small fw-bold mb-0" style="letter-spacing: 0.5px;">
+            <i class="fas fa-database text-warning me-1"></i> Local Cast & Crew Directory
+            <span style="color: var(--bms-text-main);">({{ page_obj.paginator.count }} total)</span>
+        </h6>
+    </div>
+
+    <!-- Cast Grid -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3 mb-4" id="localCastGrid">
+        {% for c in cast_members %}
+        <div class="col local-cast-card" data-name="{{ c.name|lower }}" data-dept="{{ c.department }}" data-country="{{ c.country|lower }}">
+            <div class="bms-card p-3 h-100 d-flex flex-column align-items-center text-center position-relative">
+                {% if c.avatar %}
+                <img src="{{ c.avatar.url }}" alt="{{ c.name }}" style="width: 72px; height: 72px; object-fit: cover; border-radius: 50%; border: 2px solid var(--bms-border-active); box-shadow: 0 4px 12px rgba(0,0,0,0.5);" class="mb-2" onerror="this.onerror=null; this.src=''; this.parentElement.innerHTML='<div class=\'rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2\' style=\'width: 72px; height: 72px; font-size: 1.5rem;\'><i class=\'fas fa-user-astronaut\'></i></div>';">
+                {% else %}
+                <div class="rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2" style="width: 72px; height: 72px; font-size: 1.5rem;">
+                    <i class="fas fa-user-astronaut"></i>
+                </div>
+                {% endif %}
+
+                <h6 class="fw-bold mb-0 text-truncate w-100" style="color: var(--bms-text-main);">{{ c.name }}</h6>
+                <div class="text-warning small mb-1" style="font-size: 0.78rem;">{{ c.role }}</div>
+                {% if c.character_name %}
+                <div class="text-dim small mb-2 text-truncate w-100" style="font-size: 0.72rem;">as {{ c.character_name }}</div>
+                {% else %}
+                <div class="text-dim small mb-2 text-truncate w-100" style="font-size: 0.72rem; min-height: 1.1rem;">&nbsp;</div>
+                {% endif %}
+
+                <!-- Details & Actions Bar -->
+                <div class="mt-auto d-flex flex-wrap gap-1 justify-content-center align-items-center w-100 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="badge bms-badge-neutral" style="font-size: 0.65rem;">{{ c.department }}</span>
+                    <span class="badge bms-badge-neutral" style="font-size: 0.65rem;" title="Country / Nationality"><i class="fas fa-location-dot text-warning me-1"></i>{{ c.country|default:'Global' }}</span>
+                    <span class="badge bms-badge-amber" style="font-size: 0.65rem;">{{ c.movie_count }} film{{ c.movie_count|pluralize }}</span>
+
+                    <!-- Edit Button -->
+                    <button type="button" class="btn btn-link text-warning p-0 border-0 ms-auto edit-local-cast-btn"
+                        data-id="{{ c.id }}"
+                        data-name="{{ c.name }}"
+                        data-role="{{ c.role }}"
+                        data-dept="{{ c.department }}"
+                        data-char="{{ c.character_name }}"
+                        data-country="{{ c.country }}"
+                        data-bio="{{ c.bio }}"
+                        data-avatar="{% if c.avatar %}{{ c.avatar.url }}{% endif %}"
+                        title="Edit profile & details" style="font-size: 0.82rem;">
+                        <i class="fas fa-pen-to-square"></i>
+                    </button>
+
+                    <!-- Delete Button (Only for uncredited) -->
+                    {% if c.movie_count == 0 %}
+                    <form method="POST" action="{% url 'admin_cast_delete' c.id %}" class="d-inline ms-1" onsubmit="return confirm('Delete {{ c.name }}?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-link text-danger p-0 border-0" title="Delete uncredited person" style="font-size: 0.82rem;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                    {% else %}
+                    <span class="ms-1 text-muted small" title="Credited in {{ c.movie_count }} film(s); deletion protected" style="font-size: 0.75rem;">
+                        <i class="fas fa-lock text-dim"></i>
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 text-muted" id="noCastFoundMsg">
+            No cast members found in local database.
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center">
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ search_q }}&dept={{ dept_filter }}&country={{ country_filter }}&sort={{ sort_by }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            <button class="btn btn-warning active">{{ page_obj.number }}</button>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ search_q }}&dept={{ dept_filter }}&country={{ country_filter }}&sort={{ sort_by }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Add / Edit Person (Supports Manual + Auto-Fill from Internet + Linked Details) -->
+<div class="modal fade" id="addCastModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bms-card border-secondary text-white" style="background: var(--bms-glass-surface-elevated); color: var(--bms-text-main); border: 1px solid var(--bms-glass-border);">
+            <form method="POST" enctype="multipart/form-data" action="{% url 'admin_cast' %}" id="addCastForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="modalAction" value="add">
+                <input type="hidden" name="cast_id" id="modalCastId" value="">
+                <input type="hidden" name="image_url" id="modalImageUrl" value="">
+
+                <div class="modal-header border-secondary border-opacity-50">
+                    <h6 class="modal-title font-weight-bold" style="color: var(--bms-text-main);">
+                        <i class="fas fa-user-plus text-warning me-1"></i> <span id="modalTitleText">Add Cast / Crew Member</span>
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label text-muted small font-weight-bold mb-0">Full Name</label>
+                            <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" id="modalAutoFetchBtn" style="font-size: 0.72rem;">
+                                <i class="fas fa-magic me-1"></i> Auto-Fill from Web
+                            </button>
+                        </div>
+                        <input type="text" name="name" id="modalCastName" class="form-control bms-input" placeholder="e.g. Bilal Abbas Khan, Deepika Padukone, Cillian Murphy" required>
+                        <small class="text-muted" style="font-size: 0.7rem;" id="modalAutoFetchStatus">
+                            Type a celebrity name and click "Auto-Fill" to fetch their photo & role from web automatically.
+                        </small>
+                    </div>
+
+                    <!-- Web Photo Preview Container if auto-filled or edited -->
+                    <div id="modalWebPhotoPreviewContainer" class="p-2 mb-3 rounded border border-warning border-opacity-25 d-flex align-items-center gap-3" style="display: none !important; background: rgba(245, 158, 11, 0.08);">
+                        <img id="modalWebPhotoPreview" src="" alt="Web Photo" style="width: 54px; height: 54px; object-fit: cover; border-radius: 50%; border: 2px solid var(--bms-border-active);">
+                        <div>
+                            <div class="text-warning small fw-bold" id="modalWebPhotoLabel">Online Photo Attached</div>
+                            <div class="text-muted" style="font-size: 0.7rem;" id="modalWebPhotoHelp">Will be downloaded to local storage upon saving. Or choose your own file below.</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small font-weight-bold">Department</label>
+                            <select name="department" id="modalDepartment" class="form-select bms-input">
+                                <option value="Cast" selected>Cast (Actor)</option>
+                                <option value="Directing">Directing</option>
+                                <option value="Writing">Writing</option>
+                                <option value="Music">Music</option>
+                                <option value="Production">Production</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small font-weight-bold">Role Title</label>
+                            <input type="text" name="role" id="modalRole" class="form-control bms-input" placeholder="Lead Actor" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small font-weight-bold">Character Name (Optional)</label>
+                            <input type="text" name="character_name" id="modalCharacterName" class="form-control bms-input" placeholder="e.g. Shahmeer, Tara, Oppenheimer">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small font-weight-bold">Country / Nationality</label>
+                            <input type="text" name="country" id="modalCountry" class="form-control bms-input" placeholder="e.g. Pakistan, India, United States" list="modalCountryList">
+                            <datalist id="modalCountryList">
+                                {% for cntry in available_countries %}
+                                <option value="{{ cntry }}"></option>
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small font-weight-bold">Upload Custom Photo / Avatar (Optional)</label>
+                        <input type="file" name="avatar" id="modalAvatarFile" class="form-control bms-input" accept="image/*">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label text-muted small font-weight-bold">Short Bio / Career Highlights</label>
+                        <textarea name="bio" id="modalBio" rows="2" class="form-control bms-input" placeholder="Biographical highlights..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-50">
+                    <button type="button" class="bms-btn-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="bms-btn-primary btn-sm" id="modalSubmitBtn">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Inline Toast / Notification for Realtime Action -->
+<div id="castToastNotification" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+    <div id="castToast" class="toast align-items-center text-white bg-dark border-warning" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2" id="castToastBody">
+                <i class="fas fa-check-circle text-warning fs-5"></i>
+                <span id="castToastText">Success</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('castSearchInput');
+    const btnOnlineFetch = document.getElementById('btnOnlineFetch');
+    const btnOnlineFetchText = document.getElementById('btnOnlineFetchText');
+    const onlineSection = document.getElementById('onlineTalentSection');
+    const onlineGrid = document.getElementById('onlineTalentGrid');
+    const onlineCount = document.getElementById('onlineTalentCount');
+    const closeOnlineBtn = document.getElementById('closeOnlineTalentBtn');
+    const onlineSortSelect = document.getElementById('onlineSortSelect');
+    const onlineCountryFilterPills = document.getElementById('onlineCountryFilterPills');
+    const quickPills = document.querySelectorAll('.quick-celeb-pill');
+    const localCards = document.querySelectorAll('.local-cast-card');
+    const localGrid = document.getElementById('localCastGrid');
+    const noCastFoundMsg = document.getElementById('noCastFoundMsg');
+
+    // Modal elements
+    const addCastForm = document.getElementById('addCastForm');
+    const modalAction = document.getElementById('modalAction');
+    const modalCastId = document.getElementById('modalCastId');
+    const modalTitleText = document.getElementById('modalTitleText');
+    const modalSubmitBtn = document.getElementById('modalSubmitBtn');
+    const modalAutoFetchBtn = document.getElementById('modalAutoFetchBtn');
+    const modalCastName = document.getElementById('modalCastName');
+    const modalDepartment = document.getElementById('modalDepartment');
+    const modalRole = document.getElementById('modalRole');
+    const modalCharacterName = document.getElementById('modalCharacterName');
+    const modalCountry = document.getElementById('modalCountry');
+    const modalBio = document.getElementById('modalBio');
+    const modalImageUrl = document.getElementById('modalImageUrl');
+    const modalPreviewContainer = document.getElementById('modalWebPhotoPreviewContainer');
+    const modalWebPhotoPreview = document.getElementById('modalWebPhotoPreview');
+    const modalWebPhotoLabel = document.getElementById('modalWebPhotoLabel');
+    const modalWebPhotoHelp = document.getElementById('modalWebPhotoHelp');
+    const modalAutoFetchStatus = document.getElementById('modalAutoFetchStatus');
+    const btnOpenAddModal = document.getElementById('btnOpenAddModal');
+
+    // Online results state
+    let cachedOnlineResults = [];
+    let currentFilteredOnlineResults = [];
+    let activeOnlineCountryFilter = 'all';
+
+    // Toast helper
+    function showNotification(msg, isSuccess = true) {
+        const toastEl = document.getElementById('castToast');
+        const toastBody = document.getElementById('castToastBody');
+        if (!toastEl) return;
+        toastBody.innerHTML = `
+            <i class="fas ${isSuccess ? 'fa-check-circle text-warning' : 'fa-exclamation-circle text-danger'} fs-5"></i>
+            <span>${msg}</span>
+        `;
+        const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+        toast.show();
+    }
+
+    // CSRF Token helper
+    function getCsrfToken() {
+        const input = document.querySelector('[name=csrfmiddlewaretoken]');
+        return input ? input.value : '';
+    }
+
+    // Client-side quick filter of already loaded local cards
+    function filterLocalCards(term) {
+        if (!term) {
+            localCards.forEach(c => c.style.display = '');
+            if (noCastFoundMsg) noCastFoundMsg.style.display = localCards.length ? 'none' : '';
+            return;
+        }
+        const t = term.toLowerCase().trim();
+        let visibleCount = 0;
+        localCards.forEach(c => {
+            const name = c.getAttribute('data-name') || '';
+            const cntry = c.getAttribute('data-country') || '';
+            if (name.includes(t) || cntry.includes(t)) {
+                c.style.display = '';
+                visibleCount++;
+            } else {
+                c.style.display = 'none';
+            }
+        });
+        if (noCastFoundMsg) {
+            noCastFoundMsg.style.display = visibleCount ? 'none' : '';
+            if (!visibleCount) {
+                noCastFoundMsg.textContent = `No local cast members match "${term}". Try clicking "Fetch from Web" above!`;
+            }
+        }
+    }
+
+    // Perform Online Search via Wikipedia/Wikidata endpoint
+    async function performOnlineSearch(queryOverride) {
+        const q = (queryOverride || (searchInput ? searchInput.value : '')).trim();
+        if (!q || q.length < 2) {
+            alert("Please type an actor, actress, side artist, or filmmaker name to search the internet.");
+            if (searchInput) searchInput.focus();
+            return;
+        }
+
+        const countryParam = document.getElementById('countrySelect') ? document.getElementById('countrySelect').value : '';
+        const sortParam = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : '';
+
+        if (btnOnlineFetchText) {
+            btnOnlineFetchText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Fetching...';
+        }
+        if (btnOnlineFetch) btnOnlineFetch.disabled = true;
+
+        try {
+            const fetchUrl = `{% url 'api_search_celebrities' %}?q=${encodeURIComponent(q)}&country=${encodeURIComponent(countryParam)}&sort=${encodeURIComponent(sortParam)}`;
+            const res = await fetch(fetchUrl);
+            const data = await res.json();
+
+            if (btnOnlineFetchText) btnOnlineFetchText.textContent = 'Fetch from Web';
+            if (btnOnlineFetch) btnOnlineFetch.disabled = false;
+
+            if (!data.success) {
+                alert(data.error || 'Failed to search online celebrities.');
+                return;
+            }
+
+            if (!data.results || data.results.length === 0) {
+                showNotification(`No online results found for "${q}". Try another name.`, false);
+                return;
+            }
+
+            cachedOnlineResults = data.results;
+            activeOnlineCountryFilter = countryParam ? countryParam.toLowerCase() : 'all';
+            buildOnlineCountryPills(cachedOnlineResults);
+            applyOnlineSortingAndFiltering();
+
+            // Smooth scroll to results
+            onlineSection.style.display = 'block';
+            onlineSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        } catch (err) {
+            console.error('Online celebrity fetch failed:', err);
+            if (btnOnlineFetchText) btnOnlineFetchText.textContent = 'Fetch from Web';
+            if (btnOnlineFetch) btnOnlineFetch.disabled = false;
+            showNotification('Network connection error while fetching online talent.', false);
+        }
+    }
+
+    // Build dynamic country filter pills for the internet results
+    function buildOnlineCountryPills(results) {
+        if (!onlineCountryFilterPills) return;
+
+        const countsByCountry = {};
+        const flagByCountry = {};
+
+        results.forEach(p => {
+            const c = (p.country || 'Global').trim();
+            countsByCountry[c] = (countsByCountry[c] || 0) + 1;
+            if (p.country_flag) {
+                flagByCountry[c] = p.country_flag;
+            }
+        });
+
+        const countries = Object.keys(countsByCountry).sort();
+
+        let pillsHtml = `
+            <button type="button" class="btn btn-sm ${activeOnlineCountryFilter === 'all' ? 'bms-btn-primary' : 'bms-btn-outline'} py-0 px-2 online-pill-btn" data-country="all" style="font-size: 0.72rem;">
+                All (${results.length})
+            </button>
+        `;
+
+        countries.forEach(cntry => {
+            const flag = flagByCountry[cntry] || '🌐';
+            const count = countsByCountry[cntry];
+            const isSelected = activeOnlineCountryFilter.toLowerCase() === cntry.toLowerCase();
+            pillsHtml += `
+                <button type="button" class="btn btn-sm ${isSelected ? 'bms-btn-primary' : 'bms-btn-outline'} py-0 px-2 online-pill-btn" data-country="${cntry}" style="font-size: 0.72rem;">
+                    ${flag} ${cntry} (${count})
+                </button>
+            `;
+        });
+
+        onlineCountryFilterPills.innerHTML = pillsHtml;
+
+        onlineCountryFilterPills.querySelectorAll('.online-pill-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                activeOnlineCountryFilter = this.getAttribute('data-country');
+                onlineCountryFilterPills.querySelectorAll('.online-pill-btn').forEach(b => {
+                    b.className = (b === btn) ? 'btn btn-sm bms-btn-primary py-0 px-2 online-pill-btn' : 'btn btn-sm bms-btn-outline py-0 px-2 online-pill-btn';
+                });
+                applyOnlineSortingAndFiltering();
+            });
+        });
+    }
+
+    // Apply country filtering and sorting on current online results
+    function applyOnlineSortingAndFiltering() {
+        let list = [...cachedOnlineResults];
+
+        // 1. Country filter
+        if (activeOnlineCountryFilter && activeOnlineCountryFilter !== 'all') {
+            list = list.filter(p => (p.country || '').toLowerCase() === activeOnlineCountryFilter.toLowerCase());
+        }
+
+        // 2. Sort
+        const sortVal = onlineSortSelect ? onlineSortSelect.value : 'default';
+        if (sortVal === 'country_asc') {
+            list.sort((a, b) => ((a.country || 'ZZZ').localeCompare(b.country || 'ZZZ')) || a.name.localeCompare(b.name));
+        } else if (sortVal === 'country_desc') {
+            list.sort((a, b) => ((b.country || '').localeCompare(a.country || '')) || a.name.localeCompare(b.name));
+        } else if (sortVal === 'name_asc') {
+            list.sort((a, b) => a.name.localeCompare(b.name));
+        } else if (sortVal === 'name_desc') {
+            list.sort((a, b) => b.name.localeCompare(a.name));
+        }
+
+        currentFilteredOnlineResults = list;
+        renderOnlineGrid(currentFilteredOnlineResults);
+    }
+
+    if (onlineSortSelect) {
+        onlineSortSelect.addEventListener('change', applyOnlineSortingAndFiltering);
+    }
+
+    // Render Online Results matching exact 4-column card design
+    function renderOnlineGrid(results) {
+        onlineGrid.innerHTML = '';
+        onlineCount.textContent = `${results.length} found`;
+
+        if (!results.length) {
+            onlineGrid.innerHTML = `<div class="col-12 text-center text-muted py-4">No results match the country filter "${activeOnlineCountryFilter}".</div>`;
+            return;
+        }
+
+        results.forEach(person => {
+            const col = document.createElement('div');
+            col.className = 'col';
+
+            const avatarSrc = person.avatar_url || '';
+            const avatarHtml = avatarSrc
+                ? `<img src="${avatarSrc}" alt="${person.name}" style="width: 72px; height: 72px; object-fit: cover; border-radius: 50%; border: 2px solid var(--bms-border-active); box-shadow: 0 4px 12px rgba(0,0,0,0.5);" class="mb-2" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2\\' style=\\'width: 72px; height: 72px; font-size: 1.5rem;\\'><i class=\\'fas fa-user-astronaut\\'></i></div>';">`
+                : `<div class="rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2" style="width: 72px; height: 72px; font-size: 1.5rem;"><i class="fas fa-user-astronaut"></i></div>`;
+
+            const initDept = person.suggested_department || 'Cast';
+            const initRole = person.suggested_role || (initDept === 'Cast' ? 'Actor' : 'Director');
+            const isInDb = person.is_in_database;
+            const countryText = (person.country_flag ? `${person.country_flag} ` : '') + (person.country || 'Global');
+
+            col.innerHTML = `
+                <div class="bms-card p-3 h-100 d-flex flex-column align-items-center text-center position-relative">
+                    ${avatarHtml}
+                    <h6 class="fw-bold mb-0 text-truncate w-100" style="color: var(--bms-text-main);" title="${person.name}">${person.name}</h6>
+
+                    <div class="d-flex align-items-center justify-content-center gap-1 mb-1 mt-1">
+                        <span class="badge bms-badge-neutral" style="font-size: 0.68rem;" title="Country / Nationality">
+                            <i class="fas fa-earth-americas text-warning me-1"></i>${countryText}
+                        </span>
+                    </div>
+
+                    <div class="text-dim small mb-2 text-truncate w-100" style="font-size: 0.72rem;" title="${person.description}">
+                        ${person.description}
+                    </div>
+
+                    <!-- Role Selection Preview Box (Theme-aware for Dark & Light) -->
+                    <div class="d-flex align-items-center justify-content-between px-2 py-1 mb-2 rounded w-100 role-preview-box">
+                        <span class="role-preview-label" style="font-size: 0.68rem; font-weight: 600;">Role Preview:</span>
+                        <span class="badge online-role-preview-badge" style="font-size: 0.72rem; font-weight: 600;">
+                            ${initRole} • ${initDept}
+                        </span>
+                    </div>
+
+                    <!-- Department & Role Quick Controls -->
+                    <div class="row g-1 w-100 mb-2 pt-1 border-top border-secondary border-opacity-25">
+                        <div class="col-6">
+                            <select class="form-select celeb-dept-select" title="Choose Department">
+                                <option value="Cast" ${initDept === 'Cast' ? 'selected' : ''}>Cast (Acting)</option>
+                                <option value="Directing" ${initDept === 'Directing' ? 'selected' : ''}>Directing</option>
+                                <option value="Writing" ${initDept === 'Writing' ? 'selected' : ''}>Writing</option>
+                                <option value="Music" ${initDept === 'Music' ? 'selected' : ''}>Music & Score</option>
+                                <option value="Production" ${initDept === 'Production' ? 'selected' : ''}>Production</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <input type="text" class="form-control celeb-role-input" value="${initRole}" placeholder="Role Title" title="Customize Role Title">
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons: Quick Add + Customize in Form -->
+                    <div class="mt-auto w-100 pt-2 border-top border-secondary border-opacity-25 d-flex flex-column gap-1">
+                        ${isInDb ? `
+                            <button type="button" class="btn btn-sm btn-outline-success w-100 py-1" disabled style="font-size: 0.75rem;">
+                                <i class="fas fa-check me-1"></i> In Directory
+                            </button>
+                        ` : `
+                            <button type="button" class="bms-btn-primary btn-sm w-100 py-1 online-add-btn" style="font-size: 0.75rem;">
+                                <i class="fas fa-plus me-1"></i> Add Person
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning w-100 py-0 online-customize-btn" style="font-size: 0.68rem;">
+                                <i class="fas fa-pen-to-square me-1"></i> Customize in Form
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            // Live synchronization of department dropdown with role input & role preview badge
+            const deptSelect = col.querySelector('.celeb-dept-select');
+            const roleInput = col.querySelector('.celeb-role-input');
+            const previewBadge = col.querySelector('.online-role-preview-badge');
+
+            const defaultRoles = {
+                'Cast': 'Lead Actor',
+                'Directing': 'Director',
+                'Writing': 'Screenplay Writer',
+                'Music': 'Music Composer',
+                'Production': 'Producer'
+            };
+
+            function updateRolePreview() {
+                const d = deptSelect ? deptSelect.value : initDept;
+                const r = (roleInput && roleInput.value.trim()) ? roleInput.value.trim() : (defaultRoles[d] || 'Role');
+                if (previewBadge) {
+                    previewBadge.textContent = `${r} • ${d}`;
+                }
+            }
+
+            if (deptSelect && roleInput) {
+                deptSelect.addEventListener('change', function () {
+                    roleInput.value = defaultRoles[this.value] || 'Role';
+                    updateRolePreview();
+                });
+                roleInput.addEventListener('input', updateRolePreview);
+            }
+
+            // Quick Add Person Button Click Handler (1-Click)
+            const addBtn = col.querySelector('.online-add-btn');
+            if (addBtn) {
+                addBtn.addEventListener('click', async function () {
+                    const chosenDept = deptSelect ? deptSelect.value : initDept;
+                    const chosenRole = (roleInput && roleInput.value.trim()) ? roleInput.value.trim() : initRole;
+
+                    addBtn.disabled = true;
+                    addBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+
+                    const postData = new FormData();
+                    postData.append('csrfmiddlewaretoken', getCsrfToken());
+                    postData.append('name', person.name);
+                    postData.append('department', chosenDept);
+                    postData.append('role', chosenRole);
+                    postData.append('country', person.country || '');
+                    postData.append('character_name', '');
+                    postData.append('bio', person.description || '');
+                    if (person.avatar_url) {
+                        postData.append('image_url', person.avatar_url);
+                    }
+
+                    try {
+                        const addRes = await fetch("{% url 'api_add_cast' %}", {
+                            method: 'POST',
+                            body: postData,
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                            }
+                        });
+                        const added = await addRes.json();
+
+                        if (added.success) {
+                            addBtn.className = 'btn btn-sm btn-success w-100 py-1';
+                            addBtn.innerHTML = '<i class="fas fa-check me-1"></i> Added';
+                            person.is_in_database = true;
+
+                            showNotification(`Added ${person.name} (${chosenRole}) from ${added.country || 'Global'} to Directory!`);
+
+                            // Dynamically prepend new card into local database grid below
+                            prependToLocalGrid({
+                                id: added.id,
+                                name: person.name,
+                                role: chosenRole,
+                                department: chosenDept,
+                                country: added.country || person.country || 'Global',
+                                character_name: '',
+                                bio: person.description || '',
+                                avatar_url: added.avatar_url || person.avatar_url || ''
+                            });
+
+                        } else {
+                            addBtn.disabled = false;
+                            addBtn.innerHTML = '<i class="fas fa-plus me-1"></i> Add Person';
+                            alert(added.error || 'Could not add celebrity to directory.');
+                        }
+                    } catch (saveErr) {
+                        console.error('Error saving celebrity:', saveErr);
+                        addBtn.disabled = false;
+                        addBtn.innerHTML = '<i class="fas fa-plus me-1"></i> Add Person';
+                        showNotification('Network error while saving person.', false);
+                    }
+                });
+            }
+
+            // "Customize in Form" Button Click Handler (Link details to local Add Person Modal)
+            const customizeBtn = col.querySelector('.online-customize-btn');
+            if (customizeBtn) {
+                customizeBtn.addEventListener('click', function () {
+                    const chosenDept = deptSelect ? deptSelect.value : initDept;
+                    const chosenRole = (roleInput && roleInput.value.trim()) ? roleInput.value.trim() : initRole;
+
+                    // Configure modal for Add mode pre-filled with web data
+                    if (modalAction) modalAction.value = 'add';
+                    if (modalCastId) modalCastId.value = '';
+                    if (modalTitleText) modalTitleText.textContent = `Add ${person.name} (from Web Sync)`;
+                    if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save to Directory';
+
+                    if (modalCastName) modalCastName.value = person.name;
+                    if (modalDepartment) modalDepartment.value = chosenDept;
+                    if (modalRole) modalRole.value = chosenRole;
+                    if (modalCharacterName) modalCharacterName.value = '';
+                    if (modalCountry) modalCountry.value = person.country || '';
+                    if (modalBio) modalBio.value = person.description || '';
+
+                    if (person.avatar_url) {
+                        if (modalImageUrl) modalImageUrl.value = person.avatar_url;
+                        if (modalWebPhotoPreview) modalWebPhotoPreview.src = person.avatar_url;
+                        if (modalWebPhotoLabel) modalWebPhotoLabel.textContent = 'Web Portrait Attached';
+                        if (modalWebPhotoHelp) modalWebPhotoHelp.textContent = 'Photo will be downloaded to media storage on save.';
+                        if (modalPreviewContainer) modalPreviewContainer.style.setProperty('display', 'flex', 'important');
+                    } else {
+                        if (modalImageUrl) modalImageUrl.value = '';
+                        if (modalPreviewContainer) modalPreviewContainer.style.setProperty('display', 'none', 'important');
+                    }
+
+                    if (modalAutoFetchStatus) {
+                        modalAutoFetchStatus.innerHTML = `<span class="text-success"><i class="fas fa-check-circle me-1"></i> Details linked from Web: <strong>${person.name}</strong> (${person.country || 'Global'})</span>`;
+                    }
+
+                    const modal = new bootstrap.Modal(document.getElementById('addCastModal'));
+                    modal.show();
+                });
+            }
+
+            onlineGrid.appendChild(col);
+        });
+    }
+
+    // Prepend newly added person card to local directory grid
+    function prependToLocalGrid(item) {
+        if (!localGrid) return;
+        if (noCastFoundMsg) noCastFoundMsg.style.display = 'none';
+
+        const col = document.createElement('div');
+        col.className = 'col local-cast-card';
+        col.setAttribute('data-name', item.name.toLowerCase());
+        col.setAttribute('data-dept', item.department);
+        col.setAttribute('data-country', (item.country || '').toLowerCase());
+
+        const avatarImg = item.avatar_url
+            ? `<img src="${item.avatar_url}" alt="${item.name}" style="width: 72px; height: 72px; object-fit: cover; border-radius: 50%; border: 2px solid var(--bms-border-active); box-shadow: 0 4px 12px rgba(0,0,0,0.5);" class="mb-2" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2\\' style=\\'width: 72px; height: 72px; font-size: 1.5rem;\\'><i class=\\'fas fa-user-astronaut\\'></i></div>';">`
+            : `<div class="rounded-circle bg-dark border border-secondary d-flex align-items-center justify-content-center text-muted mb-2" style="width: 72px; height: 72px; font-size: 1.5rem;"><i class="fas fa-user-astronaut"></i></div>`;
+
+        col.innerHTML = `
+            <div class="bms-card p-3 h-100 d-flex flex-column align-items-center text-center" style="animation: fadeInHighlight 1.2s ease;">
+                ${avatarImg}
+                <h6 class="fw-bold mb-0 text-truncate w-100 text-warning">${item.name}</h6>
+                <div class="text-warning small mb-1" style="font-size: 0.78rem;">${item.role}</div>
+                <div class="text-dim small mb-2 text-truncate w-100" style="font-size: 0.72rem; min-height: 1.1rem;">Newly Added</div>
+                <div class="mt-auto d-flex flex-wrap gap-1 justify-content-center align-items-center w-100 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="badge bms-badge-neutral" style="font-size: 0.65rem;">${item.department}</span>
+                    <span class="badge bms-badge-neutral" style="font-size: 0.65rem;" title="Country / Nationality"><i class="fas fa-location-dot text-warning me-1"></i>${item.country || 'Global'}</span>
+                    <span class="badge bms-badge-amber" style="font-size: 0.65rem;">0 films</span>
+                    <button type="button" class="btn btn-link text-warning p-0 border-0 ms-auto edit-local-cast-btn"
+                        data-id="${item.id}"
+                        data-name="${item.name}"
+                        data-role="${item.role}"
+                        data-dept="${item.department}"
+                        data-char=""
+                        data-country="${item.country || ''}"
+                        data-bio="${item.bio || ''}"
+                        data-avatar="${item.avatar_url || ''}"
+                        title="Edit profile & details" style="font-size: 0.82rem;">
+                        <i class="fas fa-pen-to-square"></i>
+                    </button>
+                    <form method="POST" action="/admin-panel/cast/${item.id}/delete/" class="d-inline ms-1" onsubmit="return confirm('Delete ${item.name}?');">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="${getCsrfToken()}">
+                        <button type="submit" class="btn btn-link text-danger p-0 border-0" title="Delete uncredited person" style="font-size: 0.82rem;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        `;
+
+        bindEditLocalCardButton(col.querySelector('.edit-local-cast-btn'));
+        localGrid.insertBefore(col, localGrid.firstChild);
+    }
+
+    // Bind Edit Local Card button handler
+    function bindEditLocalCardButton(btn) {
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const name = this.getAttribute('data-name');
+            const role = this.getAttribute('data-role');
+            const dept = this.getAttribute('data-dept');
+            const char = this.getAttribute('data-char');
+            const country = this.getAttribute('data-country');
+            const bio = this.getAttribute('data-bio');
+            const avatar = this.getAttribute('data-avatar');
+
+            if (modalAction) modalAction.value = 'edit';
+            if (modalCastId) modalCastId.value = id;
+            if (modalTitleText) modalTitleText.textContent = `Edit Profile: ${name}`;
+            if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save Changes';
+
+            if (modalCastName) modalCastName.value = name || '';
+            if (modalDepartment) modalDepartment.value = dept || 'Cast';
+            if (modalRole) modalRole.value = role || 'Actor';
+            if (modalCharacterName) modalCharacterName.value = char || '';
+            if (modalCountry) modalCountry.value = country || '';
+            if (modalBio) modalBio.value = bio || '';
+            if (modalImageUrl) modalImageUrl.value = '';
+
+            if (avatar) {
+                if (modalWebPhotoPreview) modalWebPhotoPreview.src = avatar;
+                if (modalWebPhotoLabel) modalWebPhotoLabel.textContent = 'Current Avatar Photo';
+                if (modalWebPhotoHelp) modalWebPhotoHelp.textContent = 'To replace, select a new file below or auto-fill from web.';
+                if (modalPreviewContainer) modalPreviewContainer.style.setProperty('display', 'flex', 'important');
+            } else {
+                if (modalPreviewContainer) modalPreviewContainer.style.setProperty('display', 'none', 'important');
+            }
+
+            if (modalAutoFetchStatus) {
+                modalAutoFetchStatus.innerHTML = `<span class="text-info"><i class="fas fa-circle-info me-1"></i> Editing local profile #${id} (${country || 'Global'}). Modify details and click Save.</span>`;
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('addCastModal'));
+            modal.show();
+        });
+    }
+
+    // Attach edit handlers to all pre-rendered local cast cards
+    document.querySelectorAll('.edit-local-cast-btn').forEach(bindEditLocalCardButton);
+
+    // Event listener for main "Add Person" top button to reset modal to fresh Add state
+    if (btnOpenAddModal) {
+        btnOpenAddModal.addEventListener('click', function () {
+            if (modalAction) modalAction.value = 'add';
+            if (modalCastId) modalCastId.value = '';
+            if (modalTitleText) modalTitleText.textContent = 'Add Cast / Crew Member';
+            if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save Member';
+            if (addCastForm) addCastForm.reset();
+            if (modalImageUrl) modalImageUrl.value = '';
+            if (modalPreviewContainer) modalPreviewContainer.style.setProperty('display', 'none', 'important');
+            if (modalAutoFetchStatus) modalAutoFetchStatus.textContent = 'Type a celebrity name and click "Auto-Fill" to fetch their photo & role from web automatically.';
+        });
+    }
+
+    // Event listener for "Fetch from Web" button
+    if (btnOnlineFetch) {
+        btnOnlineFetch.addEventListener('click', function () {
+            performOnlineSearch();
+        });
+    }
+
+    // Pressing Enter in search box triggers online search if 2+ characters
+    if (searchInput) {
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                performOnlineSearch();
+            }
+        });
+        searchInput.addEventListener('input', function () {
+            filterLocalCards(this.value);
+        });
+    }
+
+    // Quick Fetch Pills (Trending, Side Artists, Actors, Actresses, Directors)
+    quickPills.forEach(pill => {
+        pill.addEventListener('click', function () {
+            const q = this.getAttribute('data-query');
+            if (searchInput) searchInput.value = this.textContent.trim();
+            performOnlineSearch(q);
+        });
+    });
+
+    // Close Online Section
+    if (closeOnlineBtn) {
+        closeOnlineBtn.addEventListener('click', function () {
+            onlineSection.style.display = 'none';
+        });
+    }
+
+    // Auto-Fill from Web in Modal
+    if (modalAutoFetchBtn && modalCastName) {
+        modalAutoFetchBtn.addEventListener('click', async function () {
+            const name = modalCastName.value.trim();
+            if (!name || name.length < 2) {
+                alert("Please enter a name first to auto-fill.");
+                modalCastName.focus();
+                return;
+            }
+
+            modalAutoFetchBtn.disabled = true;
+            modalAutoFetchBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Searching...';
+            if (modalAutoFetchStatus) modalAutoFetchStatus.textContent = 'Searching web databases...';
+
+            try {
+                const res = await fetch(`{% url 'api_search_celebrities' %}?q=${encodeURIComponent(name)}`);
+                const data = await res.json();
+
+                modalAutoFetchBtn.disabled = false;
+                modalAutoFetchBtn.innerHTML = '<i class="fas fa-magic me-1"></i> Auto-Fill from Web';
+
+                if (data.success && data.results && data.results.length > 0) {
+                    const top = data.results[0];
+                    if (modalDepartment && top.suggested_department) modalDepartment.value = top.suggested_department;
+                    if (modalRole && top.suggested_role) modalRole.value = top.suggested_role;
+                    if (modalCountry && top.country) modalCountry.value = top.country;
+                    if (modalBio && top.description) modalBio.value = top.description;
+
+                    if (top.avatar_url) {
+                        modalImageUrl.value = top.avatar_url;
+                        modalWebPhotoPreview.src = top.avatar_url;
+                        modalWebPhotoLabel.textContent = 'Web Photo Linked';
+                        modalWebPhotoHelp.textContent = 'Will be downloaded to local storage upon saving.';
+                        modalPreviewContainer.style.setProperty('display', 'flex', 'important');
+                    }
+
+                    if (modalAutoFetchStatus) {
+                        modalAutoFetchStatus.innerHTML = `<span class="text-success"><i class="fas fa-check-circle me-1"></i> Auto-filled from web: <strong>${top.name}</strong> (${top.suggested_role}${top.country ? ' • ' + top.country : ''})</span>`;
+                    }
+                } else {
+                    if (modalAutoFetchStatus) {
+                        modalAutoFetchStatus.innerHTML = `<span class="text-warning">No direct online match found for "${name}". You can fill details manually.</span>`;
+                    }
+                }
+            } catch (err) {
+                console.error('Modal auto-fill failed:', err);
+                modalAutoFetchBtn.disabled = false;
+                modalAutoFetchBtn.innerHTML = '<i class="fas fa-magic me-1"></i> Auto-Fill from Web';
+                if (modalAutoFetchStatus) {
+                    modalAutoFetchStatus.textContent = 'Error connecting to online service.';
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+@keyframes fadeInHighlight {
+    0% { opacity: 0; transform: translateY(-10px) scale(0.96); box-shadow: 0 0 20px rgba(245, 158, 11, 0.8); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.quick-celeb-pill:hover {
+    background: rgba(245, 158, 11, 0.25) !important;
+    border-color: var(--bms-border-active) !important;
+}
+
+/* ==========================================================================
+   THEME-AWARE ROLE PREVIEW & SELECTION CONTROLS (DARK & LIGHT)
+   ========================================================================== */
+
+/* Dark Mode (Default) */
+.role-preview-box {
+    background: rgba(15, 23, 42, 0.88) !important;
+    border: 1px solid rgba(196, 154, 82, 0.45) !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+    transition: all 0.2s ease;
+}
+.role-preview-label {
+    color: #CBD5E1 !important;
+}
+.online-role-preview-badge {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #FBBF24 !important;
+    border: 1px solid rgba(245, 158, 11, 0.5) !important;
+    letter-spacing: 0.2px;
+}
+.celeb-dept-select, .celeb-role-input {
+    background-color: #0F172A !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    height: 34px !important;
+    line-height: normal !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.celeb-dept-select {
+    padding: 4px 24px 4px 8px !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23C49A52' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 10px !important;
+}
+.celeb-dept-select option {
+    background-color: #0B101B !important;
+    color: #FFFFFF !important;
+    padding: 6px 10px !important;
+}
+.celeb-role-input {
+    padding: 4px 8px !important;
+}
+.celeb-role-input::placeholder {
+    color: #64748B !important;
+    opacity: 1 !important;
+}
+.celeb-dept-select:focus, .celeb-role-input:focus {
+    border-color: #F59E0B !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35) !important;
+}
+.online-toolbar {
+    background: rgba(15, 22, 36, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Light Mode Overrides */
+[data-theme="light"] .role-preview-box {
+    background: #FEF3C7 !important;
+    border: 1px solid #FDE68A !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+[data-theme="light"] .role-preview-label {
+    color: #78350F !important;
+}
+[data-theme="light"] .online-role-preview-badge {
+    background: #FDE68A !important;
+    color: #92400E !important;
+    border: 1px solid #F59E0B !important;
+}
+[data-theme="light"] .celeb-dept-select,
+[data-theme="light"] .celeb-role-input {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #CBD5E1 !important;
+    height: 34px !important;
+    line-height: normal !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+}
+[data-theme="light"] .celeb-dept-select {
+    padding: 4px 24px 4px 8px !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23B45309' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 10px !important;
+}
+[data-theme="light"] .celeb-dept-select option {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    padding: 6px 10px !important;
+}
+[data-theme="light"] .celeb-role-input {
+    padding: 4px 8px !important;
+}
+[data-theme="light"] .celeb-role-input::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1 !important;
+}
+[data-theme="light"] .celeb-dept-select:focus,
+[data-theme="light"] .celeb-role-input:focus {
+    border-color: #D97706 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25) !important;
+}
+[data-theme="light"] .online-toolbar {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+}
+</style>
+{% endblock %}

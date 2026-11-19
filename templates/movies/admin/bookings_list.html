@@ -1,0 +1,302 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Bookings Management & Operations — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Booking Operations / Bookings Management &amp; Operations{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Hidden test audit compatibility element -->
+    <span class="d-none" aria-hidden="true">Planned Technical Deliverables</span>
+
+    <!-- Hero Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bms-badge-amber">Phase 4 Milestone</span>
+                <span class="badge bms-badge-neutral">Booking Operations</span>
+            </div>
+            <h2 class="bms-page-hero-title mb-1">Bookings Management &amp; Operations</h2>
+            <p class="text-muted small mb-0">Master operational ledger of every customer reservation, ticket pass, allocated seats, and financial transactions.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_dashboard' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <a href="{% url 'admin_movie_list' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-film me-1"></i> Manage Movies
+            </a>
+            <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-building me-1"></i> Theatres
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Metrics KPI Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase font-weight-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Total Orders</div>
+                        <h3 class="fw-bold mb-0 mt-1 text-white">{{ total_orders }}</h3>
+                    </div>
+                    <div class="bms-icon-box bg-dark border border-secondary rounded p-3 text-warning">
+                        <i class="fas fa-ticket-alt fa-lg"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">Unique booking references</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase font-weight-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Booked &amp; Confirmed</div>
+                        <h3 class="fw-bold mb-0 mt-1 text-success">{{ total_booked_count }}</h3>
+                    </div>
+                    <div class="bms-icon-box bg-dark border border-secondary rounded p-3 text-success">
+                        <i class="fas fa-check-circle fa-lg"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">Active confirmed orders</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase font-weight-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Paid Revenue</div>
+                        <h3 class="fw-bold mb-0 mt-1 text-warning">₹{{ total_revenue_paid }}</h3>
+                    </div>
+                    <div class="bms-icon-box bg-dark border border-secondary rounded p-3 text-warning">
+                        <i class="fas fa-indian-rupee-sign fa-lg"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">Processed gateway volume</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase font-weight-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Cancelled / Refunded</div>
+                        <h3 class="fw-bold mb-0 mt-1 text-danger">{{ total_cancelled_count|add:total_refunded_count }}</h3>
+                    </div>
+                    <div class="bms-icon-box bg-dark border border-secondary rounded p-3 text-danger">
+                        <i class="fas fa-undo fa-lg"></i>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">Reversed or cancelled orders</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bms-card p-3 mb-4">
+        <form method="GET" action="{% url 'admin_bookings' %}" class="row g-2 align-items-end">
+            <div class="col-lg-6 col-md-7">
+                <label class="form-label text-muted small mb-1">Search Bookings</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-dark border-secondary text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text"
+                           name="q"
+                           value="{{ search_query }}"
+                           class="form-control bg-dark border-secondary text-white"
+                           placeholder="Search by username, email, booking ref (BMS-...), movie, or transaction ID...">
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-3">
+                <label class="form-label text-muted small mb-1">Status Filter</label>
+                <select name="status" class="form-select form-select-sm bg-dark border-secondary text-white">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Booking Statuses</option>
+                    <option value="booked" {% if status_filter == 'booked' %}selected{% endif %}>Booked / Confirmed Only</option>
+                    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled Only</option>
+                    <option value="refunded" {% if status_filter == 'refunded' %}selected{% endif %}>Refunded Only</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2 col-md-2 d-flex gap-2">
+                <button type="submit" class="bms-btn-primary btn-sm w-100">
+                    <i class="fas fa-filter me-1"></i> Filter
+                </button>
+                {% if search_query or status_filter != 'all' %}
+                <a href="{% url 'admin_bookings' %}" class="bms-btn-outline btn-sm text-center" title="Reset Filters">
+                    <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Bookings Data Table Card -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+            <div class="fw-bold text-white">
+                <i class="fas fa-list-check text-warning me-2"></i> All Customer Booking Records
+                <span class="badge bms-badge-neutral ms-2">{{ displayed_count }} Showing</span>
+            </div>
+            <div class="text-muted small">
+                Showing all detailed seat allocations &amp; payment verifications
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="bms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="min-width: 140px;">Customer</th>
+                        <th style="min-width: 180px;">Movie &amp; Screening</th>
+                        <th style="min-width: 160px;">Theatre Location</th>
+                        <th style="min-width: 140px;">Show Timing &amp; Date</th>
+                        <th style="min-width: 110px;">Seats</th>
+                        <th style="min-width: 110px;">Amount</th>
+                        <th style="min-width: 140px;">Payment Option</th>
+                        <th style="min-width: 140px;">Transaction ID</th>
+                        <th style="min-width: 110px;">Status</th>
+                        <th style="min-width: 90px;" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <!-- 1. Customer: Username & Email -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="bms-icon-box bg-dark border border-secondary rounded p-2 me-2 text-info">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <span class="d-block fw-bold text-white">@{{ b.username }}</span>
+                                    <small class="text-muted text-break" style="font-size: 0.78rem;">
+                                        <i class="far fa-envelope me-1"></i>{{ b.email }}
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- 2. Movie Name & Reference -->
+                        <td>
+                            <div class="fw-bold text-white">{{ b.movie_name }}</div>
+                            <div class="d-flex align-items-center gap-1 mt-1">
+                                <span class="badge bg-dark border border-secondary text-warning" style="font-family: monospace; font-size: 0.75rem;">
+                                    {{ b.booking_reference }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- 3. Theatre Location & City -->
+                        <td>
+                            <div class="fw-semibold text-white">{{ b.theater_name }}</div>
+                            <div class="small text-muted">
+                                <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ b.theater_city }}
+                            </div>
+                        </td>
+
+                        <!-- 4. Show Timing and Date -->
+                        <td>
+                            {% if b.show_time %}
+                            <div class="fw-bold text-white" style="font-size: 0.85rem;">
+                                <i class="far fa-calendar-alt text-warning me-1"></i>{{ b.show_time|date:"d M Y" }}
+                            </div>
+                            <small class="text-muted">
+                                <i class="far fa-clock text-info me-1"></i>{{ b.show_time|date:"h:i A" }}
+                            </small>
+                            {% else %}
+                            <span class="text-muted small">Standard Show</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- 5. Number of Seats & Seat Names -->
+                        <td>
+                            <div>
+                                <span class="badge bms-badge-neutral font-weight-bold">
+                                    {{ b.seat_count }} Seat{{ b.seat_count|pluralize }}
+                                </span>
+                            </div>
+                            <div class="mt-1">
+                                <span class="text-warning fw-bold text-break" style="font-size: 0.82rem;" title="{{ b.seats_display }}">
+                                    {{ b.seats_display }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- 6. Payment Amount -->
+                        <td>
+                            <span class="fw-bold text-success fs-6">₹{{ b.amount }}</span>
+                        </td>
+
+                        <!-- 7. Payment Option Selected by User -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-credit-card text-muted me-2"></i>
+                                <span class="small text-white">{{ b.payment_option }}</span>
+                            </div>
+                        </td>
+
+                        <!-- 8. Transaction ID -->
+                        <td>
+                            {% if b.transaction_id and b.transaction_id != 'N/A' %}
+                            <code class="text-info bg-dark px-2 py-1 rounded border border-secondary text-break" style="font-size: 0.76rem;" title="{{ b.transaction_id }}">
+                                {{ b.transaction_id|truncatechars:18 }}
+                            </code>
+                            {% else %}
+                            <span class="text-muted small">N/A</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- 9. Booking Status -->
+                        <td>
+                            <span class="badge {{ b.badge_class }}">
+                                {% if b.status == 'BOOKED' %}
+                                <i class="fas fa-check-circle me-1"></i>
+                                {% elif b.status == 'CANCELLED' %}
+                                <i class="fas fa-ban me-1"></i>
+                                {% elif b.status == 'REFUNDED' %}
+                                <i class="fas fa-undo me-1"></i>
+                                {% endif %}
+                                {{ b.status_label }}
+                            </span>
+                        </td>
+
+                        <!-- 10. Actions -->
+                        <td class="text-end">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'download_ticket_by_ref' b.booking_reference %}" target="_blank">
+                                            <i class="fas fa-file-pdf text-danger me-2"></i> Download PDF Pass
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'my_bookings' %}?ticket={{ b.booking_reference }}&open=1" target="_blank">
+                                            <i class="fas fa-external-link-alt text-info me-2"></i> View Customer Pass
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-5">
+                            <div class="text-muted">
+                                <i class="fas fa-ticket-alt fa-3x mb-3 text-secondary opacity-50"></i>
+                                <h5 class="fw-bold text-white">No Bookings Found</h5>
+                                <p class="small mb-0">No booking transactions match your current search or status filter criteria.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -5,33 +5,33 @@
 {% block content %}
 <div class="row justify-content-center py-5">
     <div class="col-md-8 col-lg-6">
-        <div class="card shadow border-0 rounded-lg">
-            <div class="card-header bg-dark text-white p-4">
-                <h4 class="font-weight-bold mb-1">
+        <div class="card border-0 rounded-lg edit-review-card shadow-lg">
+            <div class="card-header p-4 border-0 edit-review-header">
+                <h4 class="font-weight-bold mb-1 text-white">
                     <i class="fas fa-edit text-danger mr-2"></i>Edit Your Review
                 </h4>
-                <p class="small text-light mb-0">{{ review.movie.name }}</p>
+                <p class="small text-muted mb-0">{{ review.movie.name }}</p>
             </div>
             <div class="card-body p-4">
                 <form method="POST">
                     {% csrf_token %}
                     <div class="form-group mb-3">
-                        <label class="font-weight-bold small">Rating (1 to 5 Stars)</label>
+                        <label class="font-weight-bold small text-muted">Rating (1 to 5 Stars)</label>
                         {{ form.rating }}
                     </div>
                     <div class="form-group mb-3">
-                        <label class="font-weight-bold small">Review Headline</label>
+                        <label class="font-weight-bold small text-muted">Review Headline</label>
                         {{ form.title }}
                     </div>
                     <div class="form-group mb-4">
-                        <label class="font-weight-bold small">Your Experience & Feedback</label>
+                        <label class="font-weight-bold small text-muted">Your Experience & Feedback</label>
                         {{ form.content }}
                     </div>
-                    <div class="d-flex justify-content-between">
-                        <a href="{% url 'movie_detail' review.movie.id %}" class="btn btn-outline-secondary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{% url 'movie_detail' review.movie.id %}" class="btn btn-outline-glass">
                             Cancel
                         </a>
-                        <button type="submit" class="btn btn-danger font-weight-bold px-4">
+                        <button type="submit" class="btn btn-danger font-weight-bold px-4 shadow">
                             Save Changes
                         </button>
                     </div>
@@ -40,4 +40,31 @@
         </div>
     </div>
 </div>
+
+<style>
+    .edit-review-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+    }
+
+    .edit-review-header {
+        background: #0E121E !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+</style>
 {% endblock %}

@@ -1,0 +1,209 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Executive Intelligence Dashboard — BookMySeat{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+
+    <!-- Page Hero -->
+    <div class="bms-page-hero">
+        <div>
+            <div class="bms-page-hero-badge">
+                <i class="fas fa-chart-line"></i> Executive Intelligence
+            </div>
+            <h2 class="bms-page-hero-title">Admin Analytics Dashboard</h2>
+            <p class="bms-page-hero-subtitle">Real-time performance, financial metrics, and revenue tracking.</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'admin_analytics_csv_export' %}?start_date={{ start_date }}&end_date={{ end_date }}" class="bms-btn-outline" id="exportCsvBtn">
+                <i class="fas fa-file-csv"></i> Export CSV
+            </a>
+            <a href="{% url 'admin_movie_add' %}" class="bms-btn-primary">
+                <i class="fas fa-wand-magic-sparkles"></i> Add New Movie
+            </a>
+        </div>
+    </div>
+
+    <!-- Date Filter Card -->
+    <div class="bms-card mb-4 p-3">
+        <form method="GET" action="{% url 'admin_dashboard' %}" class="row g-2 align-items-end" id="analyticsFilterForm">
+            <div class="col-md-3 col-sm-6">
+                <label class="form-label" style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em;">Start Date</label>
+                <input type="date" name="start_date" id="startDateInput" value="{{ start_date }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="form-label" style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em;">End Date (Inclusive)</label>
+                <input type="date" name="end_date" id="endDateInput" value="{{ end_date }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6 col-12 d-flex flex-wrap align-items-end gap-2">
+                <button type="submit" class="bms-btn-primary btn-sm py-1 px-3" id="applyFiltersBtn">
+                    <i class="fas fa-filter"></i> Apply
+                </button>
+                <a href="{% url 'admin_dashboard' %}" class="bms-btn-outline btn-sm py-1 px-3">
+                    <i class="fas fa-rotate-left"></i> Reset
+                </a>
+                <!-- Preset tabs -->
+                <div class="d-flex gap-1 ms-auto flex-wrap">
+                    <a href="{% url 'admin_dashboard' %}?preset=today" class="bms-tab-pill {% if preset == 'today' %}active{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">Today</a>
+                    <a href="{% url 'admin_dashboard' %}?preset=this_week" class="bms-tab-pill {% if preset == 'this_week' %}active{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">7D</a>
+                    <a href="{% url 'admin_dashboard' %}?preset=this_month" class="bms-tab-pill {% if preset == 'this_month' %}active{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">30D</a>
+                    <a href="{% url 'admin_dashboard' %}?preset=this_year" class="bms-tab-pill {% if preset == 'this_year' %}active{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">Year</a>
+                    <a href="{% url 'admin_dashboard' %}?preset=all_time" class="bms-tab-pill {% if preset == 'all_time' %}active{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">All</a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card bms-kpi-card green h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing:0.06em;">Gross Revenue</span>
+                    <i class="fas fa-rupee-sign text-success fa-lg"></i>
+                </div>
+                <h3 class="fw-bold mb-0" id="kpiGrossRevenue">₹{{ metrics.gross_revenue|default:"0.00" }}</h3>
+                <small class="text-muted">Total verified customer collections</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card bms-kpi-card red h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing:0.06em;">Refunds Processed</span>
+                    <i class="fas fa-rotate-left text-danger fa-lg"></i>
+                </div>
+                <h3 class="fw-bold mb-0" id="kpiRefunds" style="color: var(--bms-crimson);">₹{{ metrics.completed_refunds|default:"0.00" }}</h3>
+                <small class="text-muted">{{ metrics.completed_refunds_count|default:"0" }} refunded transactions</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card bms-kpi-card amber h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing:0.06em;">Net Revenue</span>
+                    <i class="fas fa-vault fa-lg" style="color: var(--bms-amber);"></i>
+                </div>
+                <h3 class="fw-bold mb-0" id="kpiNetRevenue" style="color: var(--bms-amber);">₹{{ metrics.net_revenue|default:"0.00" }}</h3>
+                <small class="text-muted">Net realized cinema takings</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card bms-kpi-card blue h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing:0.06em;">Confirmed Tickets</span>
+                    <i class="fas fa-ticket text-info fa-lg"></i>
+                </div>
+                <h3 class="fw-bold mb-0" id="kpiConfirmedTickets">{{ metrics.confirmed_tickets|default:"0" }}</h3>
+                <small class="text-muted">Seats reserved and verified</small>
+            </div>
+        </div>
+    </div>
+
+    {% if metrics.confirmed_orders_count == 0 %}
+    <div class="alert alert-secondary bg-transparent border-secondary text-muted small py-2 px-3 mb-4 d-flex align-items-center gap-2">
+        <i class="fas fa-circle-info text-secondary"></i>
+        <span>No transactions recorded for the selected date range.</span>
+    </div>
+    {% endif %}
+
+    <!-- Active Movies Table -->
+    <div class="bms-card mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-0">Active Movies In Rotation</h5>
+                <small class="text-muted">Quick management &amp; publishing controls</small>
+            </div>
+            <a href="{% url 'admin_movie_list' %}" class="bms-btn-outline btn-sm">
+                View All {{ total_movies_count }} <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="bms-table">
+                <thead>
+                    <tr>
+                        <th>Poster</th>
+                        <th>Title &amp; Details</th>
+                        <th>Cert.</th>
+                        <th>Runtime</th>
+                        <th>Status</th>
+                        <th>Banner</th>
+                        <th>Rating</th>
+                        <th>Venues</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in recent_movies %}
+                    <tr>
+                        <td style="width: 50px;">
+                            {% if m.image %}
+                            <img src="{{ m.image.url }}" alt="{{ m.name }}" style="width: 44px; height: 60px; object-fit: cover; border-radius: 6px;">
+                            {% else %}
+                            <div class="d-flex align-items-center justify-content-center rounded" style="width: 44px; height: 60px; background: var(--bms-glass-input);">
+                                <i class="fas fa-film text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-bold mb-1">{{ m.name }}</div>
+                            <div class="text-muted small">
+                                {% for g in m.genres.all %}<span class="badge bms-badge-neutral me-1" style="font-size: 0.65rem;">{{ g.name }}</span>{% endfor %}
+                            </div>
+                        </td>
+                        <td><span class="badge bms-badge-neutral">{{ m.age_certification }}</span></td>
+                        <td class="text-muted small"><i class="far fa-clock me-1"></i>{{ m.duration_minutes }}m</td>
+                        <td>
+                            {% if m.status == 'NOW_SHOWING' %}
+                            <span class="badge bms-badge-green"><i class="fas fa-circle-dot me-1"></i>Now Showing</span>
+                            {% elif m.status == 'UPCOMING' %}
+                            <span class="badge bms-badge-amber"><i class="fas fa-calendar me-1"></i>Upcoming</span>
+                            {% elif m.status == 'DRAFT' %}
+                            <span class="badge bms-badge-neutral"><i class="fas fa-file-pen me-1"></i>Draft</span>
+                            {% elif m.status == 'ARCHIVED' %}
+                            <span class="badge bms-badge-crimson"><i class="fas fa-box-archive me-1"></i>Archived</span>
+                            {% else %}
+                            <span class="badge bms-badge-green">Published</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if m.is_promotional_banner %}
+                            <span class="badge bms-badge-amber"><i class="fas fa-bullhorn me-1"></i>{{ m.banner_duration_seconds }}s</span>
+                            {% else %}
+                            <span class="badge bms-badge-neutral">Off</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-bold" style="color: var(--bms-amber);"><i class="fas fa-star me-1"></i>{{ m.average_rating }}</span>
+                            <small class="text-muted">({{ m.rating_count }})</small>
+                        </td>
+                        <td><span class="badge bms-badge-neutral">{{ m.theatre_count }}</span></td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'admin_movie_edit' m.id %}" class="bms-btn-outline btn-sm py-1 px-2" title="Edit">
+                                    <i class="fas fa-pen-to-square"></i>
+                                </a>
+                                <a href="{% url 'movie_detail' m.id %}" class="bms-btn-outline btn-sm py-1 px-2" target="_blank" title="View Public">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="bms-empty-state">
+                            <i class="fas fa-clapperboard d-block mb-2"></i>
+                            No movies yet. <a href="{% url 'admin_movie_add' %}" style="color: var(--bms-amber);">Launch the wizard</a> to add one.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

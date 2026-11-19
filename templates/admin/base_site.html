@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:'BookMySeat Admin Portal' }}{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <a href="{% url 'admin:index' %}" style="display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.02em;">
+        <span style="font-size: 1.35rem; line-height: 1;">🎬</span>
+        <span style="color: #F8FAFC;">{{ site_header|default:'BookMySeat Administration' }}</span>
+    </a>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}
+<div style="display: flex; align-items: center; gap: 10px; margin-left: auto; padding-right: 18px;">
+    <a href="/admin-panel/" class="bms-nav-portal-pill" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; background: rgba(56, 189, 248, 0.12); color: #38BDF8; text-decoration: none; font-size: 12px; font-weight: 700; border: 1px solid rgba(56, 189, 248, 0.35); transition: all 0.2s ease;">
+        <span>📊</span> Cinema Command Panel
+    </a>
+    <a href="/" target="_blank" class="bms-nav-portal-pill" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); color: #E2E8F0; text-decoration: none; font-size: 12px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.2); transition: all 0.2s ease;">
+        <span>🌐</span> Public Site ↗
+    </a>
+</div>
+<style>
+    .bms-nav-portal-pill:hover {
+        background: rgba(56, 189, 248, 0.25) !important;
+        color: #FFFFFF !important;
+        border-color: #38BDF8 !important;
+    }
+    .bms-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .bms-badge-success {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .bms-badge-danger {
+        background: rgba(239, 68, 68, 0.15);
+        color: #EF4444;
+        border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .bms-badge-info {
+        background: rgba(56, 189, 248, 0.15);
+        color: #38BDF8;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .bms-badge-warning {
+        background: rgba(245, 158, 11, 0.15);
+        color: #F59E0B;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+</style>
+{% endblock %}

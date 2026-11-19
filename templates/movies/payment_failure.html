@@ -6,22 +6,22 @@
 <div class="row justify-content-center py-4">
     <div class="col-lg-8">
         <!-- Status Banner -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4 text-center p-4 {% if payment.status == 'REFUNDED' %}bg-warning text-dark{% else %}bg-danger text-white{% endif %}">
-            <div class="mb-3">
+        <div class="card border-0 mb-4 text-center p-4 status-feedback-banner {% if payment.status == 'REFUNDED' %}banner-refunded{% else %}banner-failed{% endif %}">
+            <div class="status-icon-ring mx-auto mb-3">
                 {% if payment.status == 'REFUNDED' %}
-                    <i class="fas fa-undo-alt fa-4x text-dark"></i>
+                    <i class="fas fa-undo-alt fa-3x text-warning"></i>
                 {% else %}
-                    <i class="fas fa-times-circle fa-4x text-white"></i>
+                    <i class="fas fa-times-circle fa-3x text-danger"></i>
                 {% endif %}
             </div>
-            <h2 class="font-weight-bold mb-1">
+            <h2 class="font-weight-bold mb-1 text-white">
                 {% if payment.status == 'REFUNDED' %}
                     Seat Hold Expired — Auto-Refund Processed
                 {% else %}
                     Payment Incomplete / Failed
                 {% endif %}
             </h2>
-            <p class="lead mb-0">
+            <p class="text-muted lead mb-0">
                 {% if payment.status == 'REFUNDED' %}
                     Your money is safe. Because your 120-second hold elapsed before confirmation, seats could not be guaranteed and a full refund was issued.
                 {% else %}
@@ -31,68 +31,127 @@
         </div>
 
         <!-- Failure Details Card -->
-        <div class="card border-0 shadow-sm rounded-lg mb-4">
-            <div class="card-header bg-white border-0 pt-4 pb-2">
-                <h5 class="font-weight-bold mb-0">
+        <div class="card border-0 mb-4 reconciliation-card">
+            <div class="card-header border-0 pt-4 pb-2">
+                <h5 class="font-weight-bold mb-0 text-white">
                     <i class="fas fa-info-circle text-danger mr-2"></i>Transaction Reconciliation Details
                 </h5>
             </div>
             <div class="card-body p-4">
                 <table class="table table-borderless">
                     <tbody>
-                        <tr>
+                        <tr class="border-bottom-glass">
                             <td class="text-muted" style="width: 35%;">Transaction Reference:</td>
                             <td><code>{{ payment.id }}</code></td>
                         </tr>
-                        <tr>
+                        <tr class="border-bottom-glass">
                             <td class="text-muted">Payment Status:</td>
                             <td>
                                 {% if payment.status == 'REFUNDED' %}
-                                    <span class="badge badge-warning text-dark">REFUNDED</span>
+                                    <span class="badge badge-warning text-dark font-weight-bold">REFUNDED</span>
                                 {% elif payment.status == 'FAILED' %}
-                                    <span class="badge badge-danger">FAILED</span>
+                                    <span class="badge badge-danger font-weight-bold">FAILED</span>
                                 {% elif payment.status == 'CANCELLED' %}
-                                    <span class="badge badge-secondary">CANCELLED</span>
+                                    <span class="badge badge-secondary font-weight-bold">CANCELLED</span>
                                 {% else %}
-                                    <span class="badge badge-info">{{ payment.status }}</span>
+                                    <span class="badge badge-info font-weight-bold">{{ payment.status }}</span>
                                 {% endif %}
                             </td>
                         </tr>
                         {% if payment.failure_reason %}
-                        <tr>
+                        <tr class="border-bottom-glass">
                             <td class="text-muted">Reason / Explanation:</td>
                             <td class="text-danger font-weight-bold">{{ payment.failure_reason }}</td>
                         </tr>
                         {% endif %}
                         {% if payment.refund_id %}
-                        <tr>
+                        <tr class="border-bottom-glass">
                             <td class="text-muted">Refund Identifier:</td>
                             <td><code>{{ payment.refund_id }}</code> (₹{{ payment.refund_amount }})</td>
                         </tr>
                         {% endif %}
                         <tr>
                             <td class="text-muted">Movie & Theater:</td>
-                            <td>{{ movie.name }} at {{ theater.name }} ({{ theater.time|date:"D, M d — h:i A" }})</td>
+                            <td class="text-white">{{ movie.name }} at {{ theater.name }} ({{ theater.time|date:"D, M d — h:i A" }})</td>
                         </tr>
                     </tbody>
                 </table>
 
-                <div class="alert alert-light border small mt-3 mb-0" role="alert">
+                <div class="alert small mt-3 mb-0 border-0 rounded-lg notice-box" role="alert">
                     <i class="fas fa-shield-alt text-primary mr-1"></i>
                     <strong>Booking Integrity Guarantee:</strong> We never charge without guaranteeing your reserved seats. If a network delay occurs during hold expiry, our automated reconciliation refunds the transaction immediately.
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="card-footer bg-white border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
-                <a href="{% url 'movie_list' %}" class="btn btn-outline-secondary mb-2 mb-sm-0">
+            <div class="card-footer border-0 p-4 d-flex flex-wrap justify-content-between align-items-center">
+                <a href="{% url 'movie_list' %}" class="btn btn-outline-glass mb-2 mb-sm-0">
                     <i class="fas fa-home mr-1"></i> Return to Movies
                 </a>
-                <a href="{% url 'book_seats' theater.id %}" class="btn btn-danger font-weight-bold px-4 shadow">
+                <a href="{{ movie.get_absolute_url }}?theater={{ theater.id }}" class="btn btn-danger font-weight-bold px-4 shadow">
                     <i class="fas fa-redo mr-1"></i> Select Available Seats Again
                 </a>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    /* ==========================================================================
+       PAYMENT FAILURE / REFUND THEME STYLES
+       ========================================================================== */
+    .status-feedback-banner {
+        background: #141A29 !important;
+        border-radius: 16px !important;
+    }
+
+    .banner-refunded {
+        border: 1px solid rgba(245, 158, 11, 0.4) !important;
+    }
+
+    .banner-failed {
+        border: 1px solid rgba(255, 36, 79, 0.4) !important;
+    }
+
+    .status-icon-ring {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .reconciliation-card {
+        background: #141A29 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+    }
+
+    .border-bottom-glass td {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+        padding: 12px 10px;
+    }
+
+    .notice-box {
+        background: rgba(0, 123, 255, 0.08);
+        border-left: 3px solid #007bff !important;
+        color: #CBD5E1;
+    }
+
+    .btn-outline-glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #CBD5E1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+</style>
 {% endblock %}

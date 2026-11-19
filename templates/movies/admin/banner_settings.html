@@ -1,0 +1,1112 @@
+﻿{% extends "movies/admin/base_admin.html" %}
+{% load static %}
+
+{% block title %}Banner Carousel Real-Time Control Hub — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Banner Settings & Real-Time Controls{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ==========================================================================
+       BANNER SETTINGS REAL-TIME COMMAND HUB STYLES
+       ========================================================================== */
+    .bms-sim-viewport {
+        position: relative;
+        width: 100%;
+        height: 380px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0B0E17;
+        border: 1px solid var(--bms-glass-border);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .bms-sim-slide {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.45s ease-in-out, transform 0.45s ease;
+        transform: scale(0.985);
+        display: flex;
+        align-items: center;
+    }
+
+    .bms-sim-slide.active {
+        opacity: 1;
+        visibility: visible;
+        transform: scale(1);
+        z-index: 2;
+    }
+
+    .bms-sim-backdrop {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center 25%;
+        filter: blur(1px) brightness(0.72);
+        transform: scale(1.05);
+        transition: transform 6s ease-out;
+    }
+
+    .bms-sim-slide.active .bms-sim-backdrop {
+        transform: scale(1.0);
+    }
+
+    .bms-sim-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, rgba(8, 11, 17, 0.96) 0%, rgba(8, 11, 17, 0.82) 48%, rgba(8, 11, 17, 0.28) 82%, rgba(8, 11, 17, 0.85) 100%),
+                    linear-gradient(0deg, rgba(8, 11, 17, 0.95) 0%, transparent 40%);
+        padding: 2.5rem 3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 3;
+    }
+
+    .bms-sim-content {
+        max-width: 580px;
+        color: #FFFFFF !important;
+    }
+
+    .bms-sim-title {
+        font-size: 2.1rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin-bottom: 0.6rem;
+        color: #FFFFFF !important;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .bms-sim-subtitle {
+        font-size: 0.95rem;
+        color: #CBD5E1 !important;
+        line-height: 1.5;
+        margin-bottom: 1.25rem;
+    }
+
+    .bms-sim-poster {
+        width: 130px;
+        height: 195px;
+        border-radius: 12px;
+        object-fit: cover;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .bms-sim-progress-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.15);
+        width: 100%;
+        z-index: 10;
+        overflow: hidden;
+    }
+
+    .bms-sim-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--bms-amber), #EF4444);
+        width: 0%;
+        transition: width 0.1s linear;
+    }
+
+    /* Live Queue Drag / Priority Row */
+    .bms-queue-item {
+        background: var(--bms-table-stripe);
+        border: 1px solid var(--bms-glass-border);
+        border-radius: 12px;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 0.75rem;
+        transition: all 0.2s ease;
+    }
+
+    .bms-queue-item:hover {
+        border-color: var(--bms-glass-border-hover);
+        background: var(--bms-table-row-hover);
+        transform: translateY(-1px);
+    }
+
+    .bms-queue-item.sim-active {
+        border-color: var(--bms-amber) !important;
+        box-shadow: 0 0 18px var(--bms-amber-glow);
+    }
+
+    /* Floating Toast Notification */
+    #bms-realtime-toast {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        z-index: 2000;
+        min-width: 320px;
+        max-width: 440px;
+        padding: 0.95rem 1.25rem;
+        border-radius: 12px;
+        background: var(--bms-glass-surface-elevated);
+        border: 1px solid var(--bms-amber);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        transform: translateY(120%);
+        opacity: 0;
+        transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #bms-realtime-toast.show {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    .pill-duration {
+        cursor: pointer;
+        font-size: 0.78rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+        border: 1px solid var(--bms-glass-border);
+        background: var(--bms-glass-input);
+        color: var(--bms-text-secondary);
+        transition: all 0.15s ease;
+    }
+
+    .pill-duration:hover, .pill-duration.active {
+        background: var(--bms-amber) !important;
+        color: #000000 !important;
+        border-color: var(--bms-amber) !important;
+        font-weight: 700;
+    }
+
+    .speed-btn {
+        padding: 0.2rem 0.55rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--bms-glass-border);
+        color: var(--bms-text-muted);
+    }
+
+    .speed-btn.active {
+        background: var(--bms-amber) !important;
+        color: #000000 !important;
+        border-color: var(--bms-amber) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Real-time Toast -->
+    <div id="bms-realtime-toast">
+        <i class="fas fa-circle-check text-warning fa-lg"></i>
+        <div class="flex-grow-1">
+            <div class="fw-bold small" id="bms-toast-title">Live Update Synchronized</div>
+            <div class="text-muted small" id="bms-toast-msg">Settings saved to database in real-time.</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white small" onclick="hideToast()"></button>
+    </div>
+
+    <!-- Header & Action Row -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="fw-bold mb-0">Carousel & Promotion Configuration</h2>
+                <span class="badge bms-badge-neutral font-monospace small"><i class="fas fa-bolt text-warning me-1"></i>REAL-TIME</span>
+            </div>
+            <p class="text-muted small mb-0">Live playback simulator, priority reordering queue, global timing policies, and cache synchronization.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="bms-btn-outline btn-sm" id="btnPurgeCache" onclick="purgeCarouselCache()">
+                <i class="fas fa-arrows-rotate me-1" id="purgeCacheSpinner"></i> Purge Banner Cache
+            </button>
+            <a href="{% url 'admin_banners' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-bullhorn me-1"></i> Active Banners Table
+            </a>
+            <a href="{% url 'home' %}" class="bms-btn-primary btn-sm" target="_blank">
+                <i class="fas fa-eye me-1"></i> Public Homepage ↗
+            </a>
+        </div>
+    </div>
+
+    <!-- Real-Time Telemetry Bar (4 Cards) -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Live Slots -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small font-weight-bold text-uppercase">Active Live Slots</span>
+                    <span class="badge bms-badge-amber" id="telemetryLiveBadge"><i class="fas fa-circle fa-2xs me-1"></i>ROTATING</span>
+                </div>
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <h3 class="fw-bold mb-0" id="telemetryLiveCount">{{ telemetry.live_count }}</h3>
+                    <span class="text-muted small">/ <span id="telemetryMaxSlots">{{ telemetry.max_slots }}</span> Max Slots</span>
+                </div>
+                <div class="progress" style="height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 99px;">
+                    <div class="progress-bar" style="background: var(--bms-amber);" id="telemetryCapacityBar" role="progressbar" style="width: {{ telemetry.capacity_pct }}%;"></div>
+                </div>
+                <div class="d-flex justify-content-between text-muted small mt-2">
+                    <span>Utilization</span>
+                    <span class="fw-bold" style="color: var(--bms-amber);"" id="telemetryCapacityPct">{{ telemetry.capacity_pct }}%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Scheduling Health -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small font-weight-bold text-uppercase">Queue Pipeline</span>
+                    <i class="fas fa-calendar-days text-info"></i>
+                </div>
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <h3 class="fw-bold mb-0" id="telemetryScheduledCount">{{ telemetry.scheduled_count }}</h3>
+                    <span class="text-muted small">Upcoming Scheduled</span>
+                </div>
+                <div class="text-muted small">
+                    <span class="text-danger font-weight-bold" id="telemetryExpiredCount">{{ telemetry.expired_count }}</span> Expired or Out-of-Window
+                </div>
+                <div class="text-muted small mt-2">
+                    <i class="far fa-clock me-1 text-warning"></i>Avg Slide: <span class="fw-bold" id="telemetryAvgDuration">{{ telemetry.avg_duration }}s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Fallback Discovery Engine -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small font-weight-bold text-uppercase">Audience Fallback</span>
+                    <span class="badge bms-badge-neutral small" id="telemetryFallbackModeBadge">
+                        {% if config.fallback_strategy == 'personalized' %}Personalized{% elif config.fallback_strategy == 'highest_rated' %}Box Office{% else %}Strict Promo{% endif %}
+                    </span>
+                </div>
+                <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <h3 class="fw-bold mb-0" id="telemetryFallbackSlots">{{ telemetry.fallback_slots_needed }}</h3>
+                    <span class="text-muted small">Dynamic Fallback Slots</span>
+                </div>
+                <p class="text-muted small mb-0">
+                    {% if telemetry.fallback_slots_needed > 0 %}
+                    Auto-filling empty carousel slots with personalized movie matches.
+                    {% else %}
+                    Promotional queue fully saturates public carousel capacity.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- 4. System Status / Kill Switch -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="bms-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small font-weight-bold text-uppercase">Operational Status</span>
+                    <i class="fas fa-shield-halved {% if config.emergency_kill_switch %}text-danger{% else %}text-success{% endif %}" id="telemetryStatusIcon"></i>
+                </div>
+                <div class="mb-2">
+                    {% if config.emergency_kill_switch %}
+                    <span class="badge bms-badge-crimson font-weight-bold" id="telemetryStatusBadge">PROMOTIONS HALTED</span>
+                    {% else %}
+                    <span class="badge bms-badge-neutral text-success font-weight-bold" id="telemetryStatusBadge"><i class="fas fa-check-circle me-1"></i>RUNNING NORMALLY</span>
+                    {% endif %}
+                </div>
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" role="switch" id="switchKillSwitch" {% if config.emergency_kill_switch %}checked{% endif %} onchange="toggleEmergencyKillSwitch(this.checked)">
+                    <label class="form-check-label text-muted small" for="switchKillSwitch">Emergency Kill Switch</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TWO COLUMNS: LIVE SIMULATOR + REAL-TIME QUEUE / SETTINGS -->
+    <div class="row g-4 mb-4">
+        <!-- LEFT COLUMN: LIVE CAROUSEL SIMULATOR (Real-Time interactive player) -->
+        <div class="col-lg-7">
+            <div class="bms-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="fas fa-tv text-warning me-2"></i>Live Cinema Carousel Simulator
+                        </h5>
+                        <small class="text-muted">Simulates exact rotation timing, typography, and priority queue running on public homepage.</small>
+                    </div>
+                    <span class="badge bms-badge-neutral font-monospace" id="simSlideCounter">Slide 1 of 1</span>
+                </div>
+
+                <!-- Viewport Container -->
+                <div class="bms-sim-viewport" id="simViewport">
+                    <!-- Slides are injected here dynamically by JavaScript -->
+                    <div id="simSlideMount" class="w-100 h-100 position-relative"></div>
+
+                    <!-- Progress bar at bottom of viewport -->
+                    <div class="bms-sim-progress-bar">
+                        <div class="bms-sim-progress-fill" id="simProgressFill"></div>
+                    </div>
+                </div>
+
+                <!-- Simulator Interactive Controls -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top border-secondary border-opacity-25 gap-2">
+                    <!-- Playback Controls -->
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-dark border-secondary border-opacity-50 text-white" id="simBtnPrev" onclick="simPrev()" title="Previous Slide">
+                            <i class="fas fa-backward-step"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning text-dark font-weight-bold px-3" id="simBtnPlayPause" onclick="simTogglePlay()">
+                            <i class="fas fa-pause me-1" id="simPlayPauseIcon"></i> <span id="simPlayPauseText">Pause</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-dark border-secondary border-opacity-50 text-white" id="simBtnNext" onclick="simNext()" title="Next Slide">
+                            <i class="fas fa-forward-step"></i>
+                        </button>
+                    </div>
+
+                    <!-- Speed Multiplier -->
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="text-muted small me-1">Speed:</span>
+                        <button type="button" class="speed-btn active" onclick="setSimSpeed(1, this)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSimSpeed(2, this)">2x</button>
+                        <button type="button" class="speed-btn" onclick="setSimSpeed(4, this)">4x</button>
+                    </div>
+
+                    <!-- Hover simulation toggle -->
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="simHoverTest" onchange="simToggleHover(this.checked)">
+                        <label class="form-check-label text-muted small" for="simHoverTest">Simulate Hover</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUICK ADD MOVIE TO CAROUSEL BAR -->
+            <div class="bms-card mb-4">
+                <h6 class="fw-bold mb-2">
+                    <i class="fas fa-plus-circle text-warning me-2"></i>Quick-Add Published Movie to Carousel
+                </h6>
+                <p class="text-muted small mb-3">Instantly assign a published movie into the promotional carousel queue with high priority.</p>
+                <div class="input-group">
+                    <select class="form-select bms-glass-input text-white border-secondary border-opacity-50" id="quickAddMovieSelect">
+                        <option value="">-- Choose eligible published movie --</option>
+                        {% for om in eligible_other_movies %}
+                        <option value="{{ om.id }}">{{ om.name }} ({{ om.release_date|date:"Y"|default:"Now Showing" }}) &bull; Rating: {{ om.average_rating|default:"4.5" }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="bms-btn-primary" type="button" onclick="quickAddBanner()">
+                        <i class="fas fa-bullhorn me-1"></i> Add to Carousel
+                    </button>
+                </div>
+            </div>
+
+            <!-- GLOBAL PROMOTION POLICIES (Preserved Architectural Cards) -->
+            <div class="bms-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="fas fa-book text-warning me-2"></i>Architecture & Delivery Policies
+                    </h6>
+                    <span class="text-muted small">Immutable Core Rules</span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 h-100">
+                            <h6 class="fw-bold mb-1 small">Per-Slide Dynamic Duration</h6>
+                            <p class="text-muted small mb-0">
+                                The client carousel reads individual <code>data-duration</code> (2-30s) per slide and sets high-precision CSS & JavaScript timeouts.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 h-100">
+                            <h6 class="fw-bold mb-1 small">Priority Ordering Engine</h6>
+                            <p class="text-muted small mb-0">
+                                Ranked in descending order of <code>banner_priority</code>. Rank #100 renders before #90. Tie-breakers default to newest release date.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 h-100">
+                            <h6 class="fw-bold mb-1 small">Active Time Window Guard</h6>
+                            <p class="text-muted small mb-0">
+                                Slides with configured start/end datetimes only enter the carousel when local server time is strictly inside the promotional window.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 h-100">
+                            <h6 class="fw-bold mb-1 small">Discovery Fallback</h6>
+                            <p class="text-muted small mb-0">
+                                When active promo banners are below max slots, remaining slots dynamically fill with personalized recommendations based on past user bookings.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: REAL-TIME QUEUE & GLOBAL PLAYBACK SETTINGS -->
+        <div class="col-lg-5">
+            <!-- 1. GLOBAL PLAYBACK CONTROLS (Live Auto-save) -->
+            <div class="bms-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">
+                        <i class="fas fa-sliders text-warning me-2"></i>Global Engine Settings
+                    </h5>
+                    <span class="badge bms-badge-neutral text-success small" id="liveSaveBadge">
+                        <i class="fas fa-check me-1"></i>Auto-saved
+                    </span>
+                </div>
+
+                <form id="globalSettingsForm" onchange="autoSaveGlobalSettings()">
+                    {% csrf_token %}
+                    <!-- Max Carousel Slots -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label text-white small mb-0 font-weight-bold">Max Carousel Slots</label>
+                            <span class="text-warning font-monospace font-weight-bold" id="labelMaxSlots">{{ config.max_slots }} Slots</span>
+                        </div>
+                        <input type="range" class="form-range" id="inputMaxSlots" name="max_slots" min="1" max="12" step="1" value="{{ config.max_slots }}" oninput="updateRangeLabel('labelMaxSlots', this.value + ' Slots')">
+                        <small class="text-muted">Total number of slides shown on the public homepage hero carousel.</small>
+                    </div>
+
+                    <!-- Default Slide Duration -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label text-white small mb-0 font-weight-bold">Default Slide Duration</label>
+                            <span class="text-warning font-monospace font-weight-bold" id="labelDefaultDuration">{{ config.default_slide_duration }} Seconds</span>
+                        </div>
+                        <input type="range" class="form-range" id="inputDefaultDuration" name="default_slide_duration" min="2" max="20" step="1" value="{{ config.default_slide_duration }}" oninput="updateRangeLabel('labelDefaultDuration', this.value + ' Seconds')">
+                        <small class="text-muted">Fallback duration applied when an individual movie has no custom duration specified.</small>
+                    </div>
+
+                    <hr class="border-secondary border-opacity-25 my-3">
+
+                    <!-- Switches -->
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="switchAutoplay" name="autoplay_enabled" {% if config.autoplay_enabled %}checked{% endif %}>
+                            <label class="form-check-label text-white small" for="switchAutoplay">Autoplay & Rotation</label>
+                            <div class="text-muted small">Auto-advance slides on public homepage without patron interaction.</div>
+                        </div>
+
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="switchPauseHover" name="pause_on_hover" {% if config.pause_on_hover %}checked{% endif %}>
+                            <label class="form-check-label text-white small" for="switchPauseHover">Pause on Patron Hover</label>
+                            <div class="text-muted small">Halt carousel countdown while mouse pointer hovers over banner.</div>
+                        </div>
+
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="switchSwipe" name="enable_swipe_gestures" {% if config.enable_swipe_gestures %}checked{% endif %}>
+                            <label class="form-check-label text-white small" for="switchSwipe">Touch & Swipe Gestures</label>
+                            <div class="text-muted small">Enable pointer drag & mobile swipe navigation.</div>
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary border-opacity-25 my-3">
+
+                    <!-- Fallback Algorithm Strategy -->
+                    <div class="mb-3">
+                        <label class="form-label mb-1">Audience Fallback Strategy</label>
+                        <select class="form-select bms-glass-input text-white border-secondary border-opacity-50" name="fallback_strategy" id="selectFallbackStrategy">
+                            <option value="personalized" {% if config.fallback_strategy == 'personalized' %}selected{% endif %}>Personalized (Watched Genres + Discovery)</option>
+                            <option value="highest_rated" {% if config.fallback_strategy == 'highest_rated' %}selected{% endif %}>Box Office (Highest Rated Movies)</option>
+                            <option value="strict" {% if config.fallback_strategy == 'strict' %}selected{% endif %}>Strict Promo Only (No Fallback Slides)</option>
+                        </select>
+                        <small class="text-muted">Behavior when fewer promotional movies are active than Max Carousel Slots.</small>
+                    </div>
+
+                    <!-- Transition Animation Style -->
+                    <div class="mb-2">
+                        <label class="form-label mb-1">Transition Style</label>
+                        <select class="form-select bms-glass-input text-white border-secondary border-opacity-50" name="transition_style" id="selectTransitionStyle">
+                            <option value="fade" {% if config.transition_style == 'fade' %}selected{% endif %}>Cinematic Cross-Fade (Recommended)</option>
+                            <option value="slide" {% if config.transition_style == 'slide' %}selected{% endif %}>Horizontal Slide</option>
+                            <option value="zoom" {% if config.transition_style == 'zoom' %}selected{% endif %}>Scale & Dissolve</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. REAL-TIME PROMOTIONAL QUEUE (Instant Priority & Duration Editor) -->
+            <div class="bms-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="fas fa-list-ol text-warning me-2"></i>Live Priority Queue
+                        </h5>
+                        <small class="text-muted">Adjust priority ranks & slide duration on the fly.</small>
+                    </div>
+                    <span class="badge bms-badge-neutral" id="queueTotalCount">{{ promotional_movies|length }} Total</span>
+                </div>
+
+                <div id="queueListContainer">
+                    {% for item in promotional_movies %}
+                    <div class="bms-queue-item" id="queue-item-{{ item.movie.id }}" data-movie-id="{{ item.movie.id }}" data-priority="{{ item.movie.banner_priority }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <!-- Movie Title & Status -->
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bms-badge-amber font-monospace font-weight-bold" id="badge-prio-{{ item.movie.id }}">
+                                    #{{ item.movie.banner_priority }}
+                                </span>
+                                <div>
+                                    <div class="fw-bold small mb-0">{{ item.movie.name }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                        {% if item.is_live %}
+                                            <span class="text-success"><i class="fas fa-circle fa-2xs me-1"></i>Live Now</span>
+                                        {% elif item.status_label == 'SCHEDULED' %}
+                                            <span class="text-info"><i class="far fa-clock me-1"></i>Scheduled</span>
+                                        {% else %}
+                                            <span class="text-danger"><i class="fas fa-ban me-1"></i>{{ item.status_label }}</span>
+                                        {% endif %}
+                                        &bull; {{ item.movie.genres.first.name|default:"Cinema" }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions & Toggle -->
+                            <div class="d-flex align-items-center gap-1">
+                                <!-- Up / Down Priority Bumps -->
+                                <button type="button" class="btn btn-sm btn-dark py-0 px-2 text-warning" title="Bump Priority Up (+10)" onclick="bumpPriority({{ item.movie.id }}, 'up')">
+                                    <i class="fas fa-chevron-up"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-dark py-0 px-2 text-warning" title="Lower Priority (-10)" onclick="bumpPriority({{ item.movie.id }}, 'down')">
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <!-- Toggle Active -->
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" title="Remove from Carousel" onclick="toggleBanner({{ item.movie.id }})">
+                                    <i class="fas fa-power-off"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Duration Selector Pills -->
+                        <div class="d-flex align-items-center justify-content-between pt-1 border-top border-secondary border-opacity-10">
+                            <span class="text-muted" style="font-size: 0.72rem;">Display Duration:</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="pill-duration {% if item.movie.banner_duration_seconds == 3 %}active{% endif %}" onclick="setDuration({{ item.movie.id }}, 3, this)">3s</button>
+                                <button type="button" class="pill-duration {% if item.movie.banner_duration_seconds == 5 or not item.movie.banner_duration_seconds %}active{% endif %}" onclick="setDuration({{ item.movie.id }}, 5, this)">5s</button>
+                                <button type="button" class="pill-duration {% if item.movie.banner_duration_seconds == 8 %}active{% endif %}" onclick="setDuration({{ item.movie.id }}, 8, this)">8s</button>
+                                <button type="button" class="pill-duration {% if item.movie.banner_duration_seconds == 12 %}active{% endif %}" onclick="setDuration({{ item.movie.id }}, 12, this)">12s</button>
+                                <a href="{% url 'admin_movie_edit' item.movie.id %}#step-6" class="text-muted ms-1" title="Edit Full Banner Settings in Wizard">
+                                    <i class="fas fa-pen-to-square" style="font-size: 0.75rem;"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-bullhorn fa-2x mb-2 text-secondary d-block"></i>
+                        No promotional banners enabled. Use the Quick-Add tool above to insert movies.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // ==============================================================================
+    // REAL-TIME SIMULATOR & PLAYBACK ENGINE
+    // ==============================================================================
+    let simulatedSlides = {{ simulated_slides_json|safe }};
+    let currentSimIndex = 0;
+    let simTimer = null;
+    let simStartTime = 0;
+    let simSlideDurationMs = 5000;
+    let simTimeRemainingMs = 5000;
+    let simIsPaused = false;
+    let simSpeedMultiplier = 1;
+    let simRafId = null;
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    function showToast(title, message, isError = false) {
+        const toast = document.getElementById('bms-realtime-toast');
+        const titleEl = document.getElementById('bms-toast-title');
+        const msgEl = document.getElementById('bms-toast-msg');
+        if (!toast || !titleEl || !msgEl) return;
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        toast.style.borderColor = isError ? '#EF4444' : '#F59E0B';
+        toast.classList.add('show');
+
+        clearTimeout(window._toastTimeout);
+        window._toastTimeout = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3600);
+    }
+
+    function hideToast() {
+        const toast = document.getElementById('bms-realtime-toast');
+        if (toast) toast.classList.remove('show');
+    }
+
+    function updateRangeLabel(labelId, text) {
+        const el = document.getElementById(labelId);
+        if (el) el.textContent = text;
+    }
+
+    // Mount and render slides into the simulator viewport
+    function renderSimulatorSlides() {
+        const mount = document.getElementById('simSlideMount');
+        const counterEl = document.getElementById('simSlideCounter');
+        if (!mount) return;
+
+        mount.innerHTML = '';
+        if (!simulatedSlides || simulatedSlides.length === 0) {
+            mount.innerHTML = `
+                <div class="d-flex flex-column align-items-center justify-content-center h-100 text-center p-4">
+                    <i class="fas fa-film fa-3x text-secondary mb-3 opacity-50"></i>
+                    <h5 class="fw-bold">No Active Banner Slides</h5>
+                    <p class="text-muted small mb-0">Use the Quick-Add selector or adjust your Fallback Strategy to populate the hero carousel.</p>
+                </div>
+            `;
+            if (counterEl) counterEl.textContent = '0 Slides';
+            return;
+        }
+
+        if (currentSimIndex >= simulatedSlides.length) {
+            currentSimIndex = 0;
+        }
+
+        simulatedSlides.forEach((slide, idx) => {
+            const slideEl = document.createElement('div');
+            slideEl.className = `bms-sim-slide ${idx === currentSimIndex ? 'active' : ''}`;
+            slideEl.id = `sim-slide-${idx}`;
+
+            const bgUrl = slide.backdrop_url || slide.poster_url || '';
+            const posterUrl = slide.poster_url || slide.backdrop_url || '';
+            const badgeClass = slide.badge_color === 'amber' ? 'bms-badge-amber' : 'bms-badge-neutral';
+
+            slideEl.innerHTML = `
+                <div class="bms-sim-backdrop" style="background-image: url('${bgUrl}');"></div>
+                <div class="bms-sim-overlay">
+                    <div class="bms-sim-content">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge ${badgeClass} font-weight-bold small">
+                                <i class="fas ${slide.is_promotional ? 'fa-bullhorn' : 'fa-sparkles'} me-1"></i>${slide.badge_label}
+                            </span>
+                            <span class="badge bms-badge-neutral font-monospace small"><i class="far fa-clock me-1 text-warning"></i>${slide.duration}s</span>
+                            ${slide.is_promotional ? `<span class="badge bms-badge-neutral small">Rank #${slide.priority}</span>` : ''}
+                        </div>
+                        <h2 class="bms-sim-title">${slide.title}</h2>
+                        <div class="d-flex align-items-center gap-3 text-muted small mb-2">
+                            <span><i class="fas fa-star text-warning me-1"></i>${slide.rating}/5</span>
+                            <span class="badge bg-secondary bg-opacity-25 text-white">${slide.age_cert}</span>
+                            <span>${(slide.genres || []).join(' &bull; ')}</span>
+                        </div>
+                        <p class="bms-sim-subtitle text-truncate" style="max-width: 520px;">${slide.subtitle}</p>
+                        <div>
+                            <button type="button" class="bms-btn-primary btn-sm py-2 px-3">
+                                <i class="fas fa-ticket-alt me-1"></i> ${slide.cta_text}
+                            </button>
+                        </div>
+                    </div>
+                    ${posterUrl ? `<img src="${posterUrl}" alt="${slide.name}" class="bms-sim-poster d-none d-sm-block">` : ''}
+                </div>
+            `;
+            mount.appendChild(slideEl);
+        });
+
+        if (counterEl) {
+            counterEl.textContent = `Slide ${currentSimIndex + 1} of ${simulatedSlides.length}`;
+        }
+
+        // Highlight corresponding item in right-side queue
+        highlightQueueItem(simulatedSlides[currentSimIndex]?.id);
+    }
+
+    function highlightQueueItem(movieId) {
+        document.querySelectorAll('.bms-queue-item').forEach(el => el.classList.remove('sim-active'));
+        if (movieId) {
+            const target = document.getElementById(`queue-item-${movieId}`);
+            if (target) {
+                target.classList.add('sim-active');
+            }
+        }
+    }
+
+    function simStartSlideTimer() {
+        cancelAnimationFrame(simRafId);
+        clearTimeout(simTimer);
+
+        if (!simulatedSlides.length || simIsPaused) {
+            return;
+        }
+
+        const currentSlide = simulatedSlides[currentSimIndex];
+        const rawSeconds = currentSlide ? (currentSlide.duration || 5) : 5;
+        simSlideDurationMs = (rawSeconds * 1000) / simSpeedMultiplier;
+        simTimeRemainingMs = simSlideDurationMs;
+        simStartTime = performance.now();
+
+        function updateProgress(now) {
+            if (simIsPaused) return;
+
+            const elapsed = now - simStartTime;
+            const progress = Math.min(100, (elapsed / simSlideDurationMs) * 100);
+            const progressBar = document.getElementById('simProgressFill');
+            if (progressBar) {
+                progressBar.style.width = `${progress}%`;
+            }
+
+            if (elapsed >= simSlideDurationMs) {
+                simNext();
+            } else {
+                simRafId = requestAnimationFrame(updateProgress);
+            }
+        }
+        simRafId = requestAnimationFrame(updateProgress);
+    }
+
+    function simShowSlide(index) {
+        if (!simulatedSlides.length) return;
+        currentSimIndex = (index + simulatedSlides.length) % simulatedSlides.length;
+
+        document.querySelectorAll('.bms-sim-slide').forEach((el, idx) => {
+            el.classList.toggle('active', idx === currentSimIndex);
+        });
+
+        const counterEl = document.getElementById('simSlideCounter');
+        if (counterEl) {
+            counterEl.textContent = `Slide ${currentSimIndex + 1} of ${simulatedSlides.length}`;
+        }
+
+        highlightQueueItem(simulatedSlides[currentSimIndex]?.id);
+
+        const progressBar = document.getElementById('simProgressFill');
+        if (progressBar) progressBar.style.width = '0%';
+
+        simStartSlideTimer();
+    }
+
+    function simNext() {
+        simShowSlide(currentSimIndex + 1);
+    }
+
+    function simPrev() {
+        simShowSlide(currentSimIndex - 1);
+    }
+
+    function simTogglePlay() {
+        simIsPaused = !simIsPaused;
+        const icon = document.getElementById('simPlayPauseIcon');
+        const text = document.getElementById('simPlayPauseText');
+
+        if (simIsPaused) {
+            cancelAnimationFrame(simRafId);
+            if (icon) icon.className = 'fas fa-play me-1';
+            if (text) text.textContent = 'Resume';
+        } else {
+            if (icon) icon.className = 'fas fa-pause me-1';
+            if (text) text.textContent = 'Pause';
+            simStartSlideTimer();
+        }
+    }
+
+    function simToggleHover(isHovered) {
+        if (isHovered) {
+            cancelAnimationFrame(simRafId);
+            showToast('Patron Hover Simulated', 'Carousel rotation paused while cursor is over the banner.');
+        } else {
+            if (!simIsPaused) {
+                simStartSlideTimer();
+                showToast('Patron Cursor Left', 'Rotation countdown resumed.');
+            }
+        }
+    }
+
+    function setSimSpeed(multiplier, btn) {
+        simSpeedMultiplier = multiplier;
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        simStartSlideTimer();
+    }
+
+    // ==============================================================================
+    // REAL-TIME AJAX CONTROLS & API ACTIONS
+    // ==============================================================================
+    function syncTelemetryUI(telemetry) {
+        if (!telemetry) return;
+        const liveCount = document.getElementById('telemetryLiveCount');
+        const maxSlots = document.getElementById('telemetryMaxSlots');
+        const capBar = document.getElementById('telemetryCapacityBar');
+        const capPct = document.getElementById('telemetryCapacityPct');
+        const schedCount = document.getElementById('telemetryScheduledCount');
+        const expCount = document.getElementById('telemetryExpiredCount');
+        const avgDur = document.getElementById('telemetryAvgDuration');
+        const fbSlots = document.getElementById('telemetryFallbackSlots');
+
+        if (liveCount) liveCount.textContent = telemetry.live_count;
+        if (maxSlots) maxSlots.textContent = telemetry.max_slots;
+        if (capBar) capBar.style.width = `${telemetry.capacity_pct}%`;
+        if (capPct) capPct.textContent = `${telemetry.capacity_pct}%`;
+        if (schedCount) schedCount.textContent = telemetry.scheduled_count;
+        if (expCount) expCount.textContent = telemetry.expired_count;
+        if (avgDur) avgDur.textContent = `${telemetry.avg_duration}s`;
+        if (fbSlots) fbSlots.textContent = telemetry.fallback_slots_needed;
+    }
+
+    // Auto-save Global Configuration
+    function autoSaveGlobalSettings() {
+        const form = document.getElementById('globalSettingsForm');
+        if (!form) return;
+
+        const badge = document.getElementById('liveSaveBadge');
+        if (badge) {
+            badge.className = 'badge bms-badge-amber small';
+            badge.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
+        }
+
+        const payload = {
+            max_slots: document.getElementById('inputMaxSlots').value,
+            default_slide_duration: document.getElementById('inputDefaultDuration').value,
+            autoplay_enabled: document.getElementById('switchAutoplay').checked,
+            pause_on_hover: document.getElementById('switchPauseHover').checked,
+            enable_swipe_gestures: document.getElementById('switchSwipe').checked,
+            fallback_strategy: document.getElementById('selectFallbackStrategy').value,
+            transition_style: document.getElementById('selectTransitionStyle').value,
+        };
+
+        fetch("{% url 'api_save_banner_settings' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                if (badge) {
+                    badge.className = 'badge bms-badge-neutral text-success small';
+                    badge.innerHTML = '<i class="fas fa-check me-1"></i>Auto-saved';
+                }
+                showToast('Settings Saved', data.message);
+                if (data.payload) {
+                    simulatedSlides = data.payload.simulated_slides;
+                    syncTelemetryUI(data.payload.telemetry);
+                    renderSimulatorSlides();
+                    simStartSlideTimer();
+                }
+            } else {
+                showToast('Save Failed', data.message || 'Error saving settings.', true);
+            }
+        })
+        .catch(err => {
+            showToast('Network Error', err.message, true);
+        });
+    }
+
+    // Toggle Emergency Kill Switch
+    function toggleEmergencyKillSwitch(isActive) {
+        fetch("{% url 'api_save_banner_settings' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({ emergency_kill_switch: isActive })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const statusBadge = document.getElementById('telemetryStatusBadge');
+                const statusIcon = document.getElementById('telemetryStatusIcon');
+                if (statusBadge) {
+                    if (isActive) {
+                        statusBadge.className = 'badge bms-badge-crimson font-weight-bold';
+                        statusBadge.textContent = 'PROMOTIONS HALTED';
+                        if (statusIcon) statusIcon.className = 'fas fa-shield-halved text-danger';
+                        showToast('Emergency Kill Switch Active', 'All promotional banners halted on public homepage.', true);
+                    } else {
+                        statusBadge.className = 'badge bms-badge-neutral text-success font-weight-bold';
+                        statusBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>RUNNING NORMALLY';
+                        if (statusIcon) statusIcon.className = 'fas fa-shield-halved text-success';
+                        showToast('Promotions Resumed', 'Promotional carousel is live.');
+                    }
+                }
+                if (data.payload) {
+                    simulatedSlides = data.payload.simulated_slides;
+                    syncTelemetryUI(data.payload.telemetry);
+                    renderSimulatorSlides();
+                    simStartSlideTimer();
+                }
+            }
+        });
+    }
+
+    // Bump Priority (+10 / -10)
+    function bumpPriority(movieId, action) {
+        fetch("{% url 'api_update_banner_priority' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({ movie_id: movieId, action: action })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const badge = document.getElementById(`badge-prio-${movieId}`);
+                if (badge) badge.textContent = `#${data.new_priority}`;
+                showToast('Priority Updated', data.message);
+                if (data.payload) {
+                    simulatedSlides = data.payload.simulated_slides;
+                    syncTelemetryUI(data.payload.telemetry);
+                    renderSimulatorSlides();
+                    simStartSlideTimer();
+                }
+            }
+        });
+    }
+
+    // Set Slide Duration for a Movie
+    function setDuration(movieId, seconds, pillBtn) {
+        fetch("{% url 'api_update_banner_priority' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({ movie_id: movieId, duration: seconds })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const parent = pillBtn.closest('.bms-queue-item');
+                if (parent) {
+                    parent.querySelectorAll('.pill-duration').forEach(p => p.classList.remove('active'));
+                    pillBtn.classList.add('active');
+                }
+                showToast('Duration Set', `Slide display duration set to ${seconds} seconds.`);
+                if (data.payload) {
+                    simulatedSlides = data.payload.simulated_slides;
+                    syncTelemetryUI(data.payload.telemetry);
+                    renderSimulatorSlides();
+                    simStartSlideTimer();
+                }
+            }
+        });
+    }
+
+    // Toggle Movie In / Out of Carousel
+    function toggleBanner(movieId) {
+        if (!confirm('Toggle this movie banner out of the homepage promotional carousel?')) return;
+
+        fetch("{% url 'api_toggle_banner_status' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({ movie_id: movieId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const itemEl = document.getElementById(`queue-item-${movieId}`);
+                if (itemEl) {
+                    itemEl.style.transition = 'all 0.3s ease';
+                    itemEl.style.opacity = '0';
+                    itemEl.style.transform = 'scale(0.9)';
+                    setTimeout(() => itemEl.remove(), 300);
+                }
+                showToast('Banner Toggled', data.message);
+                if (data.payload) {
+                    simulatedSlides = data.payload.simulated_slides;
+                    syncTelemetryUI(data.payload.telemetry);
+                    renderSimulatorSlides();
+                    simStartSlideTimer();
+                }
+            }
+        });
+    }
+
+    // Quick-Add Movie to Carousel
+    function quickAddBanner() {
+        const select = document.getElementById('quickAddMovieSelect');
+        if (!select || !select.value) {
+            showToast('Selection Required', 'Please select a movie to add to the carousel.', true);
+            return;
+        }
+
+        const movieId = select.value;
+        fetch("{% url 'api_quick_add_banner' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({ movie_id: movieId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showToast('Movie Added to Carousel', data.message);
+                // Reload page to re-render server template queue with full metadata
+                setTimeout(() => window.location.reload(), 600);
+            } else {
+                showToast('Add Failed', data.message, true);
+            }
+        });
+    }
+
+    // Purge Carousel Cache
+    function purgeCarouselCache() {
+        const spinner = document.getElementById('purgeCacheSpinner');
+        if (spinner) spinner.classList.add('fa-spin');
+
+        fetch("{% url 'api_purge_banner_cache' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (spinner) spinner.classList.remove('fa-spin');
+            if (data.status === 'success') {
+                showToast('Cache Purged', `${data.message} (Synced at ${data.timestamp})`);
+            } else {
+                showToast('Purge Failed', data.message, true);
+            }
+        })
+        .catch(err => {
+            if (spinner) spinner.classList.remove('fa-spin');
+            showToast('Purge Error', err.message, true);
+        });
+    }
+
+    // Initialize Simulator on Page Load
+    document.addEventListener('DOMContentLoaded', function() {
+        renderSimulatorSlides();
+        simStartSlideTimer();
+    });
+</script>
+{% endblock %}

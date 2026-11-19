@@ -1,0 +1,252 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n admin_urls static admin_filters %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {% csp_nonce_attr media %}
+    <script src="{% static 'admin/js/cancel.js' %}" async {% csp_nonce_attr %}></script>
+    <style>
+        .bms-verify-card {
+            background: #141A29;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            max-width: 650px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+        .bms-verify-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin: 1rem 0;
+        }
+        .bms-code-badge {
+            font-family: 'SF Mono', 'Roboto Mono', Monaco, Consolas, monospace;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            color: #38BDF8;
+            background: #090D16;
+            border: 1.5px dashed rgba(56, 189, 248, 0.5);
+            padding: 0.65rem 1.25rem;
+            border-radius: 8px;
+            user-select: all;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
+        }
+        .bms-copy-btn {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #38BDF8;
+            padding: 0.55rem 0.95rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .bms-copy-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+            color: #FFFFFF;
+        }
+        .bms-verify-input-field {
+            font-family: 'SF Mono', 'Roboto Mono', Monaco, Consolas, monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            width: 100%;
+            max-width: 360px;
+            padding: 0.65rem 1rem;
+            background: #090D16 !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.25) !important;
+            color: #FFFFFF !important;
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            display: block;
+            margin-top: 0.5rem;
+        }
+        .bms-verify-input-field:focus {
+            border-color: #38BDF8 !important;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.3) !important;
+        }
+        .bms-verify-input-field.matched {
+            border-color: #10B981 !important;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.35) !important;
+        }
+        .bms-verify-input-field.mismatched {
+            border-color: #EF4444 !important;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.35) !important;
+        }
+        .bms-verify-status {
+            margin-top: 0.5rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            min-height: 1.4rem;
+        }
+        .bms-submit-delete-btn {
+            background: #DC2626 !important;
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
+            padding: 0.65rem 1.4rem !important;
+            border-radius: 8px !important;
+            border: none !important;
+            cursor: pointer !important;
+            font-size: 0.95rem !important;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4) !important;
+            transition: all 0.2s ease !important;
+        }
+        .bms-submit-delete-btn:disabled,
+        .bms-submit-delete-btn[disabled] {
+            opacity: 0.4 !important;
+            cursor: not-allowed !important;
+            box-shadow: none !important;
+            filter: grayscale(0.6);
+        }
+        .bms-submit-delete-btn:not(:disabled):hover {
+            background: #B91C1C !important;
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.6) !important;
+            transform: translateY(-1px);
+        }
+    </style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} delete-confirmation delete-selected-confirmation{% endblock %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+<li><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a></li>
+<li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+<li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+<li aria-current="page">{% translate 'Delete multiple objects' %}</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+{% if perms_lacking %}
+    <p>{% blocktranslate %}Deleting the selected {{ objects_name }} would result in deleting related objects, but your account doesn't have permission to delete the following types of objects:{% endblocktranslate %}</p>
+    <ul>{{ perms_lacking|truncated_unordered_list:delete_confirmation_max_display }}</ul>
+{% elif protected %}
+    <p>{% blocktranslate %}Deleting the selected {{ objects_name }} would require deleting the following protected related objects:{% endblocktranslate %}</p>
+    <ul>{{ protected|truncated_unordered_list:delete_confirmation_max_display }}</ul>
+{% else %}
+    <p style="font-size: 1.05rem; color: #F8FAFC;">
+        {% blocktranslate %}Are you sure you want to delete the selected {{ objects_name }}? All of the following objects and their related items will be deleted:{% endblocktranslate %}
+    </p>
+
+    {% include "admin/includes/object_delete_summary.html" %}
+    {% if delete_confirmation_max_display is None or delete_confirmation_max_display > 0 %}
+    <h2>{% translate "Objects" %}</h2>
+    {% for deletable_object in deletable_objects %}
+        <ul>{{ deletable_object|truncated_unordered_list:delete_confirmation_max_display }}</ul>
+    {% endfor %}
+    {% endif %}
+
+    <!-- 12-Character Human Verification Security Card -->
+    <div class="bms-verify-card">
+        <h3 style="margin-top: 0; color: #FFFFFF; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🛡️</span> Human Verification Required
+        </h3>
+        <p style="color: #94A3B8; font-size: 0.88rem; line-height: 1.45; margin-bottom: 0.75rem;">
+            This action permanently deletes user account(s). To confirm you are a human administrator and prevent accidental deletion, please type the randomly generated 12-character string below into the box:
+        </p>
+
+        <div class="bms-verify-badge-row">
+            <div class="bms-code-badge" id="bmsTargetCode">{{ verification_code }}</div>
+            <button type="button" class="bms-copy-btn" id="bmsCopyBtn">Copy Code</button>
+        </div>
+
+        <label for="verification_input" style="display: block; font-size: 0.85rem; font-weight: 700; color: #CBD5E1; margin-top: 1rem;">
+            Type the 12-character verification code here:
+        </label>
+        <input type="text"
+               name="verification_input"
+               id="verification_input"
+               class="bms-verify-input-field"
+               maxlength="12"
+               autocomplete="off"
+               spellcheck="false"
+               form="bmsDeleteForm"
+               placeholder="Enter 12 characters"
+               required>
+        <div id="bmsVerifyStatus" class="bms-verify-status" style="color: #94A3B8;">
+            Enter the 12 characters above to unlock deletion
+        </div>
+    </div>
+
+    <form method="post" id="bmsDeleteForm">{% csrf_token %}
+    <div>
+    {% for obj in queryset %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk|unlocalize }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="delete_selected">
+    <input type="hidden" name="post" value="yes">
+    <input type="submit" value="{% translate 'Yes, I’m sure' %}" class="bms-submit-delete-btn" id="bmsSubmitBtn" disabled>
+    <a role="button" href="#" class="button cancel-link">{% translate "No, take me back" %}</a>
+    </div>
+    </form>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const targetCode = (document.getElementById('bmsTargetCode')?.textContent || '').trim().toUpperCase();
+        const inputField = document.getElementById('verification_input');
+        const submitBtn = document.getElementById('bmsSubmitBtn');
+        const statusDiv = document.getElementById('bmsVerifyStatus');
+        const copyBtn = document.getElementById('bmsCopyBtn');
+
+        if (copyBtn && targetCode) {
+            copyBtn.addEventListener('click', function() {
+                navigator.clipboard.writeText(targetCode).then(function() {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => copyBtn.textContent = 'Copy Code', 2000);
+                    inputField.value = targetCode;
+                    inputField.dispatchEvent(new Event('input'));
+                }).catch(function() {
+                    inputField.value = targetCode;
+                    inputField.dispatchEvent(new Event('input'));
+                });
+            });
+        }
+
+        if (inputField && submitBtn) {
+            inputField.addEventListener('input', function() {
+                const typed = this.value.trim().toUpperCase();
+                if (typed === targetCode && targetCode.length === 12) {
+                    inputField.classList.remove('mismatched');
+                    inputField.classList.add('matched');
+                    submitBtn.disabled = false;
+                    statusDiv.style.color = '#10B981';
+                    statusDiv.innerHTML = '✓ Code verified! Deletion button unlocked.';
+                } else {
+                    inputField.classList.remove('matched');
+                    submitBtn.disabled = true;
+                    if (typed.length >= 12) {
+                        inputField.classList.add('mismatched');
+                        statusDiv.style.color = '#EF4444';
+                        statusDiv.innerHTML = '✗ Code does not match. Please enter the exact 12-character code.';
+                    } else if (typed.length > 0) {
+                        inputField.classList.remove('mismatched');
+                        statusDiv.style.color = '#94A3B8';
+                        statusDiv.innerHTML = (12 - typed.length) + ' character(s) remaining...';
+                    } else {
+                        inputField.classList.remove('mismatched');
+                        statusDiv.style.color = '#94A3B8';
+                        statusDiv.innerHTML = 'Enter the 12 characters above to unlock deletion';
+                    }
+                }
+            });
+
+            document.getElementById('bmsDeleteForm')?.addEventListener('submit', function(e) {
+                const typed = inputField.value.trim().toUpperCase();
+                if (typed !== targetCode) {
+                    e.preventDefault();
+                    alert('Please enter the exact 12-character verification code to confirm deletion.');
+                }
+            });
+        }
+    });
+    </script>
+{% endif %}
+{% endblock %}

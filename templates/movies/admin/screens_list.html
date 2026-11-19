@@ -1,0 +1,142 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Screen Configurations & Auditoriums — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Screens{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="bms-page-hero-title">Auditoriums & Screen Configurations</h2>
+            <p class="text-muted small mb-0">Screen formats, seating capacities, layout studios, and projection specifications.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_screen_add' %}" class="bms-btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i> Add Screen
+            </a>
+            <a href="{% url 'admin_cinemas' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-building me-1"></i> Venues
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bms-card p-3 mb-4">
+        <form method="GET" action="{% url 'admin_screens' %}" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label text-muted small mb-1">Search Screens</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm bms-input" placeholder="Search by screen name or cinema...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small mb-1">Filter by Theatre</label>
+                <select name="theater_id" class="form-select form-select-sm bms-input">
+                    <option value="">All Theatres</option>
+                    {% for t in theaters %}
+                    <option value="{{ t.id }}" {% if theater_id == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="bms-btn-primary btn-sm py-1 px-3 w-100">Filter</button>
+                <a href="{% url 'admin_screens' %}" class="bms-btn-outline btn-sm py-1 px-3">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Screens Table -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <table class="bms-table mb-0">
+            <thead>
+                <tr>
+                    <th>Screen / Auditorium</th>
+                    <th>Theatre Complex</th>
+                    <th>Seating Layout</th>
+                    <th>Format Spec</th>
+                    <th>Upcoming Shows</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in screens %}
+                <tr>
+                    <td class="fw-bold">
+                        <i class="fas fa-tv me-2 text-warning"></i>{{ item.screen.name }}
+                    </td>
+                    <td>
+                        <span class="text-white">{{ item.screen.theater.name }}</span>
+                        <div class="small text-muted">{{ item.screen.theater.city }}</div>
+                    </td>
+                    <td>
+                        <a href="{% url 'admin_seat_studio' item.screen.theater.id %}" class="badge bms-badge-neutral text-decoration-none" title="Launch Seat Studio">
+                            <i class="fas fa-chair me-1 text-warning"></i>{{ item.seats_count }} Seats
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge bms-badge-amber">{{ item.screen.screen_type|default:"Standard 2D/3D" }}</span>
+                    </td>
+                    <td>
+                        <span class="fw-bold">{{ item.upcoming_shows }}</span>
+                        <span class="text-muted small">shows</span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{% url 'admin_screen_toggle_status' item.screen.id %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if item.screen.is_active %}
+                            <button type="submit" class="badge bms-badge-green border-0 cursor-pointer" title="Click to Deactivate">
+                                <i class="fas fa-circle-check me-1"></i>Active
+                            </button>
+                            {% else %}
+                            <button type="submit" class="badge bg-secondary border-0 cursor-pointer" title="Click to Activate">
+                                <i class="fas fa-circle-xmark me-1"></i>Inactive
+                            </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{% url 'admin_seat_studio' item.screen.theater.id %}" class="bms-btn-outline btn-sm py-1 px-2" title="Seat Studio">
+                                <i class="fas fa-chair text-warning"></i> Studio
+                            </a>
+                            <a href="{% url 'admin_screen_edit' item.screen.id %}" class="bms-btn-outline btn-sm py-1 px-2" title="Edit Screen">
+                                <i class="fas fa-pen-to-square text-white"></i>
+                            </a>
+                            <form method="POST" action="{% url 'admin_screen_delete' item.screen.id %}" class="d-inline" onsubmit="return confirm('Are you sure you want to delete screen {{ item.screen.name }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="bms-btn-outline btn-sm py-1 px-2 text-danger" title="Delete Screen">
+                                    <i class="fas fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="fas fa-tv fa-2x mb-2 text-secondary d-block"></i>
+                        No screens match your search or filter.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center">
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ search_q }}&theater_id={{ theater_id }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            <button class="btn btn-warning active">{{ page_obj.number }}</button>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ search_q }}&theater_id={{ theater_id }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

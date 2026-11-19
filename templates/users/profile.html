@@ -1,6 +1,6 @@
 {% extends "users/basic.html" %}
 
-{% block title %}Profile & Bookings — BookMySeat Cinematic Experience{% endblock %}
+{% block title %}Profile Overview — BookMySeat{% endblock %}
 
 {% block extra_head %}
 <!-- Google Fonts for Modern Cinematic Typography -->
@@ -12,21 +12,21 @@
 
 <style>
     /* ==========================================================================
-       BOOKMYSEAT CINEMATIC PROFILE & BOOKINGS INTERFACE
+       BOOKMYSEAT CINEMATIC PROFILE ECOSYSTEM — EXACT REFERENCE MATCH
        ========================================================================== */
     :root {
         --bms-bg-base: #06080E;
         --bms-bg-surface: #0E1322;
-        --bms-card-bg: rgba(14, 18, 30, 0.72);
+        --bms-card-bg: rgba(14, 18, 30, 0.85);
         --bms-red-primary: #FF244F;
         --bms-red-hover: #E1133D;
-        --bms-red-glow: rgba(255, 36, 79, 0.4);
+        --bms-red-glow: rgba(255, 36, 79, 0.45);
         --bms-red-subtle: rgba(255, 36, 79, 0.12);
-        --bms-border-glass: rgba(255, 255, 255, 0.09);
+        --bms-border-glass: rgba(255, 255, 255, 0.08);
         --bms-border-glow: rgba(255, 36, 79, 0.45);
         --bms-text-main: #F8FAFC;
         --bms-text-muted: #94A3B8;
-        --bms-input-bg: rgba(10, 14, 24, 0.82);
+        --bms-input-bg: rgba(10, 14, 24, 0.85);
     }
 
     * {
@@ -44,7 +44,7 @@
         position: relative;
     }
 
-    /* Fixed Cinema Background Backdrop — Static 2px blur & brightness preservation */
+    /* Cinema Background Backdrop — Atmospheric red theater glow matching mockup */
     .bms-cinematic-backdrop {
         position: fixed;
         top: 0;
@@ -54,16 +54,15 @@
         width: 100vw;
         height: 100vh;
         background-image: url('/media/movies/Gemini_Generated_Image_g5owneg5owneg5ow-clean.png');
-        background-position: center left;
+        background-position: top right;
         background-size: cover;
         background-repeat: no-repeat;
-        filter: blur(2px) brightness(0.92);
+        filter: blur(2px) brightness(0.75);
         transform: scale(1.02);
         z-index: 0;
         pointer-events: none;
     }
 
-    /* Ambient Dark & Radial Vignette Overlay */
     .bms-ambient-overlay {
         position: fixed;
         top: 0;
@@ -72,32 +71,32 @@
         bottom: 0;
         width: 100vw;
         height: 100vh;
-        background: radial-gradient(circle at 80% 30%, rgba(255, 36, 79, 0.08) 0%, transparent 60%),
-                    linear-gradient(90deg, rgba(6, 8, 14, 0.25) 0%, rgba(6, 8, 14, 0.72) 45%, rgba(6, 8, 14, 0.88) 100%);
+        background: radial-gradient(circle at 90% 20%, rgba(255, 36, 79, 0.12) 0%, transparent 60%),
+                    linear-gradient(90deg, rgba(6, 8, 14, 0.94) 0%, rgba(6, 8, 14, 0.88) 40%, rgba(6, 8, 14, 0.6) 100%);
         z-index: 1;
         pointer-events: none;
     }
 
     /* ==========================================================================
-       CINEMATIC NAVIGATION BAR
+       TOP NAVIGATION BAR
        ========================================================================== */
     .bms-profile-header {
-        position: relative;
-        z-index: 30;
+        position: sticky;
+        top: 0;
+        z-index: 1040;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0.65rem 2.25rem;
-        background: rgba(8, 11, 19, 0.88);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        padding: 0.65rem 2.5rem;
+        background: #090C15;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
     }
 
     .bms-header-left {
         display: flex;
         align-items: center;
-        gap: 2rem;
+        gap: 2.2rem;
     }
 
     .bms-brand {
@@ -112,22 +111,22 @@
     }
 
     .bms-brand-icon {
-        width: 30px;
-        height: 30px;
-        background: linear-gradient(135deg, #FF244F, #B91C1C);
-        border-radius: 8px;
+        width: 32px;
+        height: 32px;
+        background: #FF244F;
+        border-radius: 9px;
         display: flex;
         align-items: center;
         justify-content: center;
         color: white;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         box-shadow: 0 4px 14px var(--bms-red-glow);
     }
 
     .bms-nav-links {
         display: flex;
         align-items: center;
-        gap: 1.35rem;
+        gap: 1.5rem;
         list-style: none;
         margin: 0;
         padding: 0;
@@ -150,82 +149,67 @@
     .bms-header-right {
         display: flex;
         align-items: center;
-        gap: 1.15rem;
+        gap: 1.25rem;
     }
 
-    /* Search Bar */
     .bms-nav-search-form {
         position: relative;
-        margin: 0;
-    }
-
-    .bms-nav-search-input {
-        background: rgba(18, 24, 38, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 9999px;
-        color: #F8FAFC;
-        padding: 0.4rem 1rem 0.4rem 2.2rem;
-        font-size: 0.84rem;
-        width: 230px;
-        outline: none;
-        transition: all 0.25s ease;
-    }
-
-    .bms-nav-search-input::placeholder {
-        color: #64748B;
-    }
-
-    .bms-nav-search-input:focus {
-        width: 260px;
-        border-color: rgba(255, 36, 79, 0.55);
-        box-shadow: 0 0 15px rgba(255, 36, 79, 0.25);
-        background: rgba(22, 28, 44, 0.95);
+        display: flex;
+        align-items: center;
     }
 
     .bms-nav-search-icon {
         position: absolute;
-        left: 0.85rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #64748B;
-        font-size: 0.8rem;
+        left: 0.9rem;
+        color: #94A3B8;
+        font-size: 0.85rem;
         pointer-events: none;
     }
 
-    /* Notification Bell with Badge */
-    .bms-notification-bell {
-        position: relative;
-        color: #CBD5E1;
-        font-size: 1rem;
-        padding: 0.4rem;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-        transition: all 0.2s ease;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-decoration: none !important;
-    }
-
-    .bms-notification-bell:hover {
+    .bms-nav-search-input {
+        background: rgba(20, 26, 42, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 9999px;
+        padding: 0.42rem 1rem 0.42rem 2.3rem;
         color: #FFFFFF;
-        background: rgba(255, 255, 255, 0.08);
+        font-size: 0.82rem;
+        outline: none;
+        width: 250px;
+        transition: all 0.25s ease;
     }
 
-    .bms-notification-dot {
-        position: absolute;
-        top: 2px;
-        right: 3px;
-        width: 6px;
-        height: 6px;
-        background-color: var(--bms-red-primary);
-        border-radius: 50%;
-        box-shadow: 0 0 6px var(--bms-red-primary);
+    .bms-nav-search-input:focus {
+        border-color: rgba(255, 36, 79, 0.55);
+        background: rgba(26, 33, 52, 0.95);
+        box-shadow: 0 0 14px var(--bms-red-glow);
+        width: 280px;
     }
 
-    /* User Profile Pill Dropdown */
+    /* Action Button: Pay & Book for Pending Transactions */
+    .bms-btn-pay-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: linear-gradient(135deg, #FF244F, #D90429);
+        color: #FFFFFF !important;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0.38rem 0.85rem;
+        border-radius: 8px;
+        text-decoration: none !important;
+        box-shadow: 0 2px 10px rgba(255, 36, 79, 0.4);
+        white-space: nowrap;
+        transition: all 0.2s ease;
+        letter-spacing: 0.01em;
+    }
+
+    .bms-btn-pay-action:hover {
+        background: linear-gradient(135deg, #FF456B, #E51838);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(255, 36, 79, 0.65);
+        color: #FFFFFF !important;
+    }
+
     .bms-user-dropdown {
         position: relative;
     }
@@ -236,7 +220,7 @@
         gap: 0.55rem;
         background: rgba(20, 26, 42, 0.8);
         border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 0.25rem 0.75rem 0.25rem 0.35rem;
+        padding: 0.25rem 0.8rem 0.25rem 0.35rem;
         border-radius: 9999px;
         color: #FFFFFF;
         cursor: pointer;
@@ -249,17 +233,12 @@
         background: rgba(26, 33, 52, 0.9);
     }
 
-    .bms-pill-avatar {
-        width: 26px;
-        height: 26px;
+    .bms-pill-avatar-img {
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         border: 1.5px solid var(--bms-red-primary);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(14, 18, 30, 0.9);
-        color: white;
-        font-size: 0.72rem;
+        object-fit: cover;
     }
 
     .bms-pill-username {
@@ -267,34 +246,28 @@
         font-size: 0.84rem;
     }
 
-    .bms-pill-caret {
-        font-size: 0.68rem;
-        color: #94A3B8;
-        transition: transform 0.2s ease;
-    }
-
     .bms-dropdown-menu {
         display: none;
         position: absolute;
         right: 0;
-        top: calc(100% + 6px);
-        width: 190px;
-        background: rgba(14, 18, 30, 0.96);
+        top: calc(100% + 8px);
+        width: 200px;
+        background: rgba(14, 18, 30, 0.98);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 12px;
         padding: 0.45rem 0;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
         z-index: 50;
     }
 
     .bms-dropdown-menu.show {
         display: block;
-        animation: bmsDropdownFade 0.2s ease-out;
+        animation: bmsFadeIn 0.2s ease-out;
     }
 
-    @keyframes bmsDropdownFade {
+    @keyframes bmsFadeIn {
         from { opacity: 0; transform: translateY(-6px); }
         to { opacity: 1; transform: translateY(0); }
     }
@@ -303,11 +276,11 @@
         display: flex;
         align-items: center;
         gap: 0.75rem;
-        padding: 0.55rem 0.95rem;
+        padding: 0.55rem 1rem;
         color: #CBD5E1 !important;
         text-decoration: none !important;
         font-size: 0.85rem;
-        transition: background 0.15s ease, color 0.15s ease;
+        transition: all 0.15s ease;
     }
 
     .bms-dropdown-item:hover {
@@ -322,354 +295,617 @@
     }
 
     /* ==========================================================================
-       MAIN PAGE LAYOUT: CINEMA VIEWPORT & COMPACT STACKED CARDS
+       TWO-COLUMN DASHBOARD LAYOUT (MATCHING EXACT SCREENSHOT)
        ========================================================================== */
-    .bms-profile-page-wrapper {
+    .bms-dashboard-wrapper {
         position: relative;
         z-index: 10;
-        min-height: calc(100vh - 56px);
         display: flex;
-        align-items: center;
-        padding: 0.85rem 2.5rem 1rem 2.5rem;
-        max-width: 1550px;
+        gap: 2rem;
+        width: 100%;
+        max-width: 1680px;
         margin: 0 auto;
+        padding: 1.5rem 2rem 3rem 2rem;
+        align-items: flex-start;
+        box-sizing: border-box;
     }
 
-    /* Left Cinema Spacer (Keeps the popcorn, soda & cinema seats visible) */
-    .bms-cinema-view-spacer {
-        flex: 0 0 32%;
-        min-width: 260px;
-    }
-
-    /* Right Stacked Cards Column */
-    .bms-profile-cards-col {
-        flex: 1;
+    /* LEFT SIDEBAR NAVIGATION */
+    .bms-profile-sidebar {
+        width: 275px;
+        flex-shrink: 0;
+        background: rgba(12, 16, 26, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 1.25rem 0.85rem;
         display: flex;
         flex-direction: column;
-        gap: 0.85rem;
-        perspective: 1200px;
+        gap: 1.25rem;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+        align-self: flex-start;
+        position: sticky;
+        top: 85px;
+        max-height: calc(100vh - 105px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 36, 79, 0.3) transparent;
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
     }
 
-    /* ==========================================================================
-       INTERACTIVE COMPACT CARDS WITH MOUSE TRACKING SHADOW & SPOTLIGHT
-       ========================================================================== */
-    .bms-interactive-card {
-        position: relative;
-        background: var(--bms-card-bg);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid var(--bms-border-glass);
-        border-radius: 15px;
-        padding: 1.15rem 1.65rem;
-        overflow: hidden;
-        /* Dynamic mouse tracking properties defaults */
-        --mouse-x: 50%;
-        --mouse-y: 50%;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.06);
-        transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease;
-        will-change: transform, box-shadow;
+    .bms-profile-sidebar::-webkit-scrollbar {
+        width: 4px;
+    }
+    .bms-profile-sidebar::-webkit-scrollbar-thumb {
+        background: rgba(255, 36, 79, 0.3);
+        border-radius: 4px;
     }
 
-    /* Dynamic Cursor Spotlight Following Mouse */
-    .bms-interactive-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-radius: inherit;
-        background: radial-gradient(
-            500px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-            rgba(255, 36, 79, 0.13),
-            transparent 50%
-        );
-        opacity: 0;
-        transition: opacity 0.35s ease;
-        pointer-events: none;
-        z-index: 1;
+    /* Mobile Top Action Bar & Drawer Header (Hidden by default on Desktop) */
+    .bms-mobile-top-bar {
+        display: none;
     }
 
-    .bms-interactive-card:hover::before {
-        opacity: 1;
+    .bms-mobile-menu-trigger {
+        display: none;
     }
 
-    /* Card Content Container */
-    .bms-card-content {
-        position: relative;
-        z-index: 2;
+    .bms-sidebar-drawer-header {
+        display: none !important;
     }
 
-    /* Card Top Header */
-    .bms-card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 0.75rem;
+    .bms-drawer-backdrop {
+        display: none;
     }
 
-    .bms-card-title-group h2 {
-        font-size: 1.32rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        margin: 0 0 0.15rem 0;
-        color: #FFFFFF;
-    }
-
-    .bms-card-title-group p {
-        font-size: 0.82rem;
-        color: var(--bms-text-muted);
-        margin: 0;
-    }
-
-    /* Edit Profile Pill Button */
-    .bms-btn-edit-profile {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        background: rgba(255, 36, 79, 0.08);
-        border: 1px solid rgba(255, 36, 79, 0.55);
-        border-radius: 9999px;
-        color: #FFFFFF;
-        padding: 0.35rem 0.95rem;
-        font-size: 0.8rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.22s ease;
-        outline: none;
-    }
-
-    .bms-btn-edit-profile:hover {
-        background: rgba(255, 36, 79, 0.2);
-        border-color: var(--bms-red-primary);
-        box-shadow: 0 0 14px var(--bms-red-glow);
-        transform: translateY(-1px);
-    }
-
-    /* ==========================================================================
-       PROFILE CARD BODY (TWO COLUMNS)
-       ========================================================================== */
-    .bms-profile-body-grid {
-        display: grid;
-        grid-template-columns: 195px 1fr;
-        gap: 1.4rem;
-        align-items: center;
-    }
-
-    /* Left Avatar Column */
-    .bms-avatar-col {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-
-    .bms-avatar-ring {
-        width: 78px;
-        height: 78px;
-        border-radius: 50%;
-        border: 2px solid var(--bms-red-primary);
-        box-shadow: 0 0 20px rgba(255, 36, 79, 0.52), inset 0 0 10px rgba(255, 36, 79, 0.22);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(14, 18, 30, 0.95);
-        margin-bottom: 0.5rem;
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .bms-avatar-ring:hover {
-        transform: scale(1.04);
-        box-shadow: 0 0 26px rgba(255, 36, 79, 0.72), inset 0 0 14px rgba(255, 36, 79, 0.32);
-    }
-
-    .bms-avatar-ring i {
-        font-size: 2.2rem;
-        color: #FFFFFF;
-    }
-
-    .bms-avatar-username {
-        font-size: 0.98rem;
-        font-weight: 700;
-        margin: 0 0 0.15rem 0;
-        color: #FFFFFF;
-    }
-
-    .bms-avatar-email {
-        font-size: 0.78rem;
-        color: var(--bms-text-muted);
-        margin: 0;
-        word-break: break-all;
-    }
-
-    /* Right Form Fields Column */
-    .bms-fields-col {
-        display: flex;
-        flex-direction: column;
-        gap: 0.65rem;
-    }
-
-    .bms-field-group {
+    .bms-sidebar-group {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
     }
 
-    .bms-field-label {
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #CBD5E1;
+    .bms-sidebar-group-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #94A3B8;
+        padding: 0.35rem 0.85rem;
         display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
     }
 
-    .bms-field-label i {
+    .bms-sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .bms-sidebar-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.6rem 0.85rem;
+        border-radius: 12px;
         color: #94A3B8;
-        font-size: 0.8rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        background: transparent;
+        border: 1px solid transparent;
+        width: 100%;
+        text-align: left;
+        transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+        text-decoration: none !important;
     }
 
-    .bms-card-input {
-        background: var(--bms-input-bg) !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        border-radius: 8px !important;
-        color: #FFFFFF !important;
-        padding: 0.52rem 0.9rem !important;
-        font-size: 0.88rem !important;
-        font-family: inherit !important;
-        width: 100% !important;
-        outline: none !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-
-    .bms-card-input:read-only {
-        cursor: default;
-        opacity: 0.92;
-    }
-
-    .bms-card-input:not(:read-only):focus {
-        border-color: rgba(255, 36, 79, 0.55) !important;
-        box-shadow: 0 0 14px rgba(255, 36, 79, 0.25) !important;
-        background: rgba(16, 22, 36, 0.95) !important;
-    }
-
-    /* Edit Mode Actions (Revealed when Edit Profile is toggled) */
-    .bms-edit-actions {
-        display: none;
+    .bms-sidebar-item-left {
+        display: flex;
         align-items: center;
         gap: 0.75rem;
-        margin-top: 0.35rem;
     }
 
-    .bms-edit-actions.active {
-        display: flex;
+    .bms-sidebar-item-left i {
+        font-size: 0.95rem;
+        width: 18px;
+        text-align: center;
     }
 
-    .bms-btn-save {
-        background: linear-gradient(135deg, #FF244F, #B91C1C);
-        border: none;
-        border-radius: 9999px;
-        color: white;
-        padding: 0.45rem 1.15rem;
-        font-weight: 700;
-        font-size: 0.82rem;
-        cursor: pointer;
-        box-shadow: 0 4px 14px var(--bms-red-glow);
-        transition: all 0.2s ease;
-    }
-
-    .bms-btn-save:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 18px rgba(255, 36, 79, 0.6);
-    }
-
-    .bms-btn-cancel {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 9999px;
-        color: #CBD5E1;
-        padding: 0.45rem 1rem;
-        font-weight: 600;
-        font-size: 0.82rem;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .bms-btn-cancel:hover {
-        background: rgba(255, 255, 255, 0.08);
+    .bms-sidebar-item:hover {
         color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.04);
     }
 
-    .bms-btn-reset-pw {
-        color: #94A3B8;
-        font-size: 0.8rem;
-        text-decoration: none;
-        margin-left: auto;
-        transition: color 0.2s ease;
+    /* Active State (Red Neon Glowing Pill Outline) */
+    .bms-sidebar-item.active {
+        border: 1px solid #FF244F !important;
+        color: #FFFFFF !important;
+        background: rgba(255, 36, 79, 0.08) !important;
+        box-shadow: 0 0 16px rgba(255, 36, 79, 0.25), inset 0 0 10px rgba(255, 36, 79, 0.08) !important;
     }
 
-    .bms-btn-reset-pw:hover {
-        color: var(--bms-red-primary);
-        text-decoration: underline;
+    .bms-sidebar-item.active i {
+        color: #FF244F;
     }
 
-    /* ==========================================================================
-       YOUR BOOKINGS CARD
-       ========================================================================== */
-    .bms-bookings-header-title {
+    .bms-pill-badge-dark {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 0.15rem 0.55rem;
+        border-radius: 9999px;
+        font-size: 0.72rem;
+        color: #CBD5E1;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .bms-sidebar-badge-verified {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        padding: 0.2rem 0.55rem;
+        border-radius: 9999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .bms-sidebar-badge-pending {
+        background: rgba(245, 158, 11, 0.15);
+        color: #F59E0B;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        padding: 0.2rem 0.55rem;
+        border-radius: 9999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+    }
+
+    .bms-otp-timer-box {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        padding: 0.45rem 1rem;
+        border-radius: 9999px;
+        font-size: 0.88rem;
+        color: #CBD5E1;
+        margin-bottom: 1.25rem;
+    }
+
+    .bms-otp-timer-box.expired {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.4);
+        color: #FCA5A5;
+    }
+
+    .bms-otp-code-input {
+        background: rgba(14, 18, 30, 0.95) !important;
+        border: 2px solid rgba(255, 36, 79, 0.45) !important;
+        border-radius: 12px !important;
+        color: #FFFFFF !important;
+        font-size: 1.8rem !important;
+        letter-spacing: 0.6rem !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 800 !important;
+        padding: 0.5rem 1rem !important;
+        width: 240px !important;
+        text-align: center !important;
+        outline: none !important;
+        transition: all 0.25s ease !important;
+        box-shadow: 0 0 18px rgba(255, 36, 79, 0.15);
+    }
+
+    .bms-otp-code-input:focus {
+        border-color: #FF244F !important;
+        box-shadow: 0 0 25px rgba(255, 36, 79, 0.4) !important;
+    }
+
+    .bms-pill-check {
+        background: #10B981;
+        color: white;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.62rem;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+    }
+
+    .bms-sidebar-logout-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.85rem;
+        border-radius: 12px;
+        color: #FF244F !important;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        width: 100%;
+        text-align: left;
+        transition: all 0.2s ease;
+    }
+
+    .bms-sidebar-logout-btn:hover {
+        background: rgba(255, 36, 79, 0.1);
+    }
+
+    /* RIGHT CONTENT PANE */
+    .bms-profile-content-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        min-width: 0;
+    }
+
+    /* PAGE TITLE HEADER */
+    .bms-section-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .bms-red-bar {
+        width: 4px;
+        height: 32px;
+        background: #FF244F;
+        border-radius: 4px;
+        box-shadow: 0 0 12px #FF244F;
+        flex-shrink: 0;
+    }
+
+    .bms-overview-heading {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+
+    .bms-overview-sub {
+        font-size: 0.84rem;
+        color: var(--bms-text-muted);
+        margin: 0.15rem 0 0 0;
+    }
+
+    /* INTERACTIVE CARDS & MOUSE TRACKING SHADOW */
+    .bms-interactive-card {
+        position: relative;
+        background: var(--bms-card-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--bms-border-glass);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05);
+        transition: box-shadow 0.18s ease;
+        transform: none !important;
+    }
+
+    /* HERO PROFILE CARD (MATCHING SCREENSHOT) */
+    .bms-hero-card {
+        padding: 1.65rem 2rem;
+    }
+
+    .bms-hero-body {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+    }
+
+    .bms-hero-left {
+        display: flex;
+        align-items: center;
+        gap: 1.75rem;
+    }
+
+    /* Glowing Red Neon Ring Avatar */
+    .bms-avatar-ring {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 2.5px solid #FF244F;
+        box-shadow: 0 0 24px rgba(255, 36, 79, 0.6), inset 0 0 12px rgba(255, 36, 79, 0.3);
+        position: relative;
+        flex-shrink: 0;
+        cursor: pointer;
+        background: #0E1322;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bms-hero-avatar-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .bms-avatar-cam-btn {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #0E1322;
+        border: 1.5px solid #FF244F;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.72rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+        transition: transform 0.2s ease;
+    }
+
+    .bms-avatar-ring:hover .bms-avatar-cam-btn {
+        transform: scale(1.1);
+    }
+
+    .bms-hero-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .bms-hero-name-row {
         display: flex;
         align-items: center;
         gap: 0.65rem;
     }
 
-    .bms-ticket-badge-icon {
-        width: 26px;
-        height: 26px;
-        background: linear-gradient(135deg, #FF244F, #B91C1C);
-        border-radius: 7px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 0.8rem;
-        box-shadow: 0 4px 12px var(--bms-red-glow);
+    .bms-hero-name {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+        letter-spacing: -0.01em;
     }
 
-    /* Empty State (Exact match to reference image, vertically compact) */
+    /* Red hexagon verified badge */
+    .bms-verified-badge {
+        width: 20px;
+        height: 20px;
+        background: #FF244F;
+        color: white;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.68rem;
+        box-shadow: 0 0 10px rgba(255, 36, 79, 0.6);
+    }
+
+    .bms-hero-handle {
+        font-size: 0.88rem;
+        color: var(--bms-text-muted);
+        margin-bottom: 0.35rem;
+    }
+
+    .bms-hero-contact-row {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        font-size: 0.84rem;
+        color: #CBD5E1;
+    }
+
+    .bms-hero-contact-row span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .bms-btn-edit-hero {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: 1.5px solid #FF244F;
+        background: transparent;
+        color: #FFFFFF;
+        padding: 0.45rem 1.35rem;
+        border-radius: 9999px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 0 14px rgba(255, 36, 79, 0.15);
+    }
+
+    .bms-btn-edit-hero:hover {
+        background: rgba(255, 36, 79, 0.18);
+        box-shadow: 0 0 20px rgba(255, 36, 79, 0.45);
+        transform: translateY(-1px);
+    }
+
+    /* TWO BOTTOM CARDS (ACCOUNT INFO & QUICK ACTIONS) */
+    .bms-split-bottom-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    .bms-bottom-card {
+        padding: 1.4rem 1.6rem;
+    }
+
+    .bms-card-section-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0 0 1.25rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    /* Account Information Rows */
+    .bms-info-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.95rem;
+    }
+
+    .bms-info-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        padding-bottom: 0.75rem;
+    }
+
+    .bms-info-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .bms-info-label {
+        color: #94A3B8;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .bms-info-label i {
+        width: 16px;
+        text-align: center;
+    }
+
+    .bms-info-value {
+        color: #FFFFFF;
+        font-weight: 600;
+    }
+
+    .bms-badge-green {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #34D399;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.2rem 0.55rem;
+        border-radius: 9999px;
+    }
+
+    /* Quick Actions List */
+    .bms-qa-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .bms-qa-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        background: rgba(10, 14, 24, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        color: #CBD5E1 !important;
+        text-decoration: none !important;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        width: 100%;
+        text-align: left;
+    }
+
+    .bms-qa-item:hover {
+        background: rgba(255, 36, 79, 0.08);
+        border-color: rgba(255, 36, 79, 0.35);
+        color: #FFFFFF !important;
+        transform: translateX(2px);
+    }
+
+    .bms-qa-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .bms-qa-left i {
+        color: #94A3B8;
+        font-size: 0.95rem;
+        width: 18px;
+    }
+
+    .bms-qa-item:hover .bms-qa-left i {
+        color: #FF244F;
+    }
+
+    .bms-qa-arrow {
+        font-size: 0.75rem;
+        color: #64748B;
+    }
+
+    /* TAB PANELS FOR OTHER SECTIONS */
+    .bms-tab-pane {
+        display: none;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .bms-tab-pane.active {
+        display: flex;
+        animation: bmsFadeIn 0.22s ease-out;
+    }
+
+    /* Empty state styling */
     .bms-empty-bookings-box {
         display: flex;
         flex-direction: column;
         align-items: center;
         text-align: center;
-        padding: 1.15rem 1.25rem 0.85rem 1.25rem;
+        padding: 2.25rem 1.5rem;
     }
 
     .bms-empty-ticket-outline {
-        width: 46px;
-        height: 28px;
+        width: 48px;
+        height: 32px;
         border: 2px dashed rgba(255, 36, 79, 0.75);
-        border-radius: 7px;
+        border-radius: 8px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 0.65rem;
-        position: relative;
-        box-shadow: 0 0 16px rgba(255, 36, 79, 0.35);
+        margin-bottom: 0.75rem;
         color: var(--bms-red-primary);
-        font-size: 0.95rem;
+        font-size: 1rem;
+        box-shadow: 0 0 16px rgba(255, 36, 79, 0.35);
     }
 
     .bms-empty-title {
-        font-size: 1.1rem;
+        font-size: 1.15rem;
         font-weight: 700;
-        margin: 0 0 0.2rem 0;
+        margin: 0 0 0.25rem 0;
         color: #FFFFFF;
     }
 
     .bms-empty-desc {
         font-size: 0.82rem;
         color: var(--bms-text-muted);
-        margin: 0 0 0.9rem 0;
+        margin: 0 0 1.2rem 0;
+        max-width: 400px;
     }
 
     .bms-btn-browse-movies {
@@ -682,7 +918,7 @@
         padding: 0.48rem 1.35rem;
         border-radius: 9999px;
         font-weight: 700;
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         box-shadow: 0 4px 16px var(--bms-red-glow);
         transition: all 0.22s ease;
     }
@@ -692,53 +928,53 @@
         box-shadow: 0 6px 22px rgba(255, 36, 79, 0.65);
     }
 
-    /* Populated Bookings List */
-    .bms-bookings-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-        gap: 1.25rem;
-    }
-
-    .bms-booking-item-card {
-        background: rgba(10, 14, 24, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        padding: 1.25rem;
+    .bms-btn-action-pdf {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: rgba(255, 36, 79, 0.12);
+        border: 1px solid rgba(255, 36, 79, 0.4);
+        color: #FF6482 !important;
+        text-decoration: none !important;
+        padding: 0.35rem 0.85rem;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 600;
         transition: all 0.2s ease;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
     }
 
-    .bms-booking-item-card:hover {
-        border-color: rgba(255, 36, 79, 0.4);
-        background: rgba(16, 22, 36, 0.92);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    .bms-btn-action-pdf:hover {
+        background: var(--bms-red-primary);
+        color: #FFFFFF !important;
     }
 
-    .bms-booking-movie-title {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: #FFFFFF;
-        margin: 0 0 0.5rem 0;
+    /* Table styles */
+    .bms-data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
     }
 
-    .bms-booking-meta {
-        font-size: 0.85rem;
-        color: var(--bms-text-muted);
-        line-height: 1.6;
-        margin-bottom: 0.85rem;
+    .bms-data-table th {
+        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: left;
+        color: #94A3B8;
+        padding: 0.65rem 0.85rem;
+        font-weight: 600;
     }
 
-    .bms-booking-meta strong {
-        color: #E2E8F0;
+    .bms-data-table td {
+        padding: 0.65rem 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        color: #CBD5E1;
     }
 
     .bms-status-badge {
         display: inline-block;
-        padding: 0.25rem 0.65rem;
+        padding: 0.18rem 0.5rem;
         border-radius: 9999px;
-        font-size: 0.75rem;
+        font-size: 0.68rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -756,26 +992,912 @@
         border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    .bms-booking-actions {
+    /* Form controls inside modal */
+    .bms-card-input {
+        background: var(--bms-input-bg) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 8px !important;
+        color: #FFFFFF !important;
+        padding: 0.5rem 0.85rem !important;
+        font-size: 0.85rem !important;
+        width: 100% !important;
+        outline: none !important;
+    }
+
+    .bms-card-input:focus {
+        border-color: rgba(255, 36, 79, 0.55) !important;
+        box-shadow: 0 0 12px rgba(255, 36, 79, 0.25) !important;
+    }
+
+    /* Modal dialog */
+    .bms-modal-backdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.82);
+        backdrop-filter: blur(10px);
+        z-index: 1060;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bms-modal-backdrop.show {
+        display: flex;
+    }
+
+    .bms-modal-dialog {
+        background: #0E1322;
+        border: 1px solid rgba(255, 36, 79, 0.4);
+        border-radius: 18px;
+        width: 90%;
+        max-width: 500px;
+        padding: 1.6rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+
+    .bms-avatar-choices-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.85rem;
+        margin: 1.25rem 0;
+    }
+
+    .bms-avatar-choice-btn {
+        width: 100%;
+        aspect-ratio: 1;
+        background: rgba(20, 26, 42, 0.8);
+        border: 2px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        color: white;
+        font-size: 1.4rem;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        transition: all 0.2s ease;
+    }
+
+    .bms-avatar-choice-btn:hover,
+    .bms-avatar-choice-btn.selected {
+        border-color: var(--bms-red-primary);
+        background: rgba(255, 36, 79, 0.15);
+        box-shadow: 0 0 12px var(--bms-red-glow);
+    }
+
+    /* ==========================================================================
+       AUTHENTIC CINEMA TICKET PASSBOOK STYLES (MATCHING MY_BOOKINGS)
+       ========================================================================== */
+    .bms-bookings-header-banner {
+        background: linear-gradient(135deg, rgba(20, 26, 41, 0.95) 0%, rgba(26, 35, 58, 0.95) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 20px 24px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .bms-header-badge {
+        background: rgba(255, 36, 79, 0.15);
+        color: #FF244F;
+        border: 1px solid rgba(255, 36, 79, 0.3);
+        padding: 3px 10px;
+        border-radius: 9999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .bms-filter-pills-row {
         display: flex;
         align-items: center;
         gap: 0.65rem;
-        margin-top: 0.75rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        flex-wrap: wrap;
+    }
+
+    .bms-passbook-tab-btn {
+        background: rgba(255, 255, 255, 0.04);
+        color: #94A3B8;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 9px 16px;
+        font-weight: 700;
+        font-size: 0.86rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .bms-passbook-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .bms-passbook-tab-btn.active {
+        background: #FF244F !important;
+        color: #FFFFFF !important;
+        border-color: #FF244F !important;
+        box-shadow: 0 4px 18px rgba(255, 36, 79, 0.45);
+    }
+
+    .bms-subtab-badge {
+        background: rgba(255, 255, 255, 0.25);
+        color: #FFFFFF;
+        padding: 2px 7px;
+        border-radius: 9999px;
+        font-size: 0.72rem;
+    }
+
+    /* ==========================================================================
+       TICKET THUMBNAIL CARDS & HOVER ANIMATIONS
+       ========================================================================== */
+    .bms-tickets-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 1.25rem;
+    }
+
+    .bms-ticket-thumb-card {
+        background: linear-gradient(145deg, rgba(20, 26, 42, 0.95) 0%, rgba(13, 17, 28, 0.95) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 16px;
+        position: relative;
+        cursor: pointer;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.32s ease, border-color 0.32s ease;
+        transform: translateY(0) scale(1);
+        will-change: transform;
+        outline: none;
+    }
+
+    .bms-ticket-thumb-card:hover,
+    .bms-ticket-thumb-card:focus-visible {
+        transform: translateY(-8px) scale(1.035);
+        border-color: rgba(255, 36, 79, 0.65);
+        box-shadow: 0 20px 42px rgba(0, 0, 0, 0.7), 0 0 26px rgba(255, 36, 79, 0.35);
+        z-index: 5;
+    }
+
+    .bms-thumb-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .bms-thumb-booking-ref {
+        font-family: monospace;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #FF244F;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .bms-thumb-body {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+
+    .bms-thumb-poster-wrap {
+        flex-shrink: 0;
+    }
+
+    .bms-thumb-poster {
+        width: 76px;
+        height: 108px;
+        object-fit: cover;
+        border-radius: 10px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+        display: block;
+    }
+
+    .bms-thumb-poster-placeholder {
+        width: 76px;
+        height: 108px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748B;
+        font-size: 1.6rem;
+    }
+
+    .bms-thumb-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .bms-thumb-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: -0.01em;
+    }
+
+    .bms-thumb-meta {
+        font-size: 0.74rem;
+        color: #94A3B8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .bms-thumb-datetime {
+        font-size: 0.82rem;
+        color: #F8FAFC;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+    }
+
+    .bms-thumb-theater {
+        font-size: 0.76rem;
+        color: #94A3B8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .bms-thumb-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bms-thumb-seats {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #FF244F;
+        background: rgba(255, 36, 79, 0.12);
+        padding: 3px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 36, 79, 0.28);
+    }
+
+    .bms-thumb-hint {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #94A3B8;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+    }
+
+    .bms-ticket-thumb-card:hover .bms-thumb-hint {
+        color: #FF244F;
+        transform: translateX(2px);
+    }
+
+    /* Modal Backdrop for Full Ticket Popup */
+    .bms-ticket-modal-backdrop {
+        display: none;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background: rgba(5, 7, 14, 0.88) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+        z-index: 99999 !important;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        box-sizing: border-box;
+    }
+
+    .bms-ticket-modal-backdrop.show {
+        display: flex !important;
+    }
+
+    .bms-ticket-modal-container {
+        max-width: 580px;
+        width: 100%;
+        position: relative;
+        margin: auto;
+        animation: bmsModalZoom 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes bmsModalZoom {
+        from {
+            opacity: 0;
+            transform: scale(0.92) translateY(14px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    /* Top Navigation bar above ticket with backward arrow on the top left */
+    .bms-ticket-modal-header-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding: 0 0.25rem;
+        width: 100%;
+    }
+
+    .bms-ticket-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 36, 79, 0.65);
+        color: #FFFFFF;
+        padding: 0.45rem 1.05rem;
+        border-radius: 9999px;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .bms-ticket-back-btn:hover,
+    .bms-ticket-back-btn:focus {
+        background: #FF244F;
+        border-color: #FF244F;
+        color: #FFFFFF;
+        transform: translateX(-3px);
+        box-shadow: 0 0 18px rgba(255, 36, 79, 0.75);
+    }
+
+    .bms-ticket-back-btn i {
+        font-size: 0.95rem;
+        transition: transform 0.2s ease;
+    }
+
+    .bms-ticket-back-btn:hover i {
+        transform: translateX(-2px);
+    }
+
+    .bms-ticket-modal-nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 1.05rem;
+        letter-spacing: -0.01em;
+    }
+
+    .bms-ticket-modal-nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .bms-sample-header-brand-sub {
+        font-size: 0.82rem;
+        color: #94A3B8;
+        font-weight: 600;
+    }
+
+    .bms-sample-header-right-group {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .bms-ticket-modal-close-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        color: #FFFFFF;
+        font-size: 1.3rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+        transition: all 0.2s ease;
+        line-height: 1;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .bms-ticket-modal-close-btn:hover {
+        background: #FF244F;
+        border-color: #FF244F;
+        color: #FFFFFF;
+        transform: scale(1.1);
+        box-shadow: 0 0 16px rgba(255, 36, 79, 0.65);
+    }
+
+    /* Ticket Card Styles */
+    .bms-sample-tickets-container {
+        display: flex;
+        flex-direction: column;
+        gap: 1.8rem;
+    }
+
+    .bms-sample-ticket-wrapper {
+        max-width: 580px;
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bms-sample-ticket-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 0.5rem 0.65rem 0.5rem;
+        color: #FFFFFF;
+    }
+
+    .bms-sample-header-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-weight: 800;
+        font-size: 1.15rem;
+    }
+
+    .bms-sample-header-logo {
+        width: 26px;
+        height: 26px;
+        background: #FF244F;
+        color: #FFFFFF;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+    }
+
+    .bms-sample-header-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: #F8FAFC;
+    }
+
+    .bms-sample-ticket-card {
+        background: #FFFFFF;
+        color: #0F172A;
+        border-radius: 26px;
+        padding: 24px;
+        position: relative;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .bms-sample-ticket-top {
+        display: flex;
+        gap: 1.25rem;
+        align-items: flex-start;
+    }
+
+    .bms-sample-poster-img {
+        width: 124px;
+        height: 168px;
+        object-fit: cover;
+        border-radius: 14px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        display: block;
+    }
+
+    .bms-sample-poster-placeholder {
+        width: 124px;
+        height: 168px;
+        background: #F1F5F9;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #94A3B8;
+        font-size: 2.2rem;
+    }
+
+    .bms-sample-info-col {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .bms-sample-movie-title {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #0F172A;
+        margin: 0 0 0.4rem 0;
+        line-height: 1.22;
+        letter-spacing: -0.02em;
+    }
+
+    .bms-sample-pill-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .bms-sample-cert-pill {
+        background: #F1F5F9;
+        color: #334155;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 3px 10px;
+        border-radius: 9999px;
+        line-height: 1;
+    }
+
+    .bms-sample-genre-runtime {
+        font-size: 0.88rem;
+        color: #64748B;
+        font-weight: 500;
+    }
+
+    .bms-sample-meta-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .bms-sample-meta-row-two {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .bms-sample-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #0F172A;
+        font-size: 0.88rem;
+        font-weight: 600;
+    }
+
+    .bms-sample-meta-sub {
+        color: #334155;
+        font-weight: 500;
+    }
+
+    .bms-sample-perforation-row {
+        position: relative;
+        margin: 1.15rem -24px;
+        display: flex;
+        align-items: center;
+        height: 26px;
+    }
+
+    .bms-sample-notch {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        background: #0E1322;
+        border-radius: 50%;
+        z-index: 3;
+    }
+
+    .notch-left { left: -13px; }
+    .notch-right { right: -13px; }
+
+    .bms-sample-dotted-line {
+        width: 100%;
+        border-top: 2px dotted #CBD5E1;
+        margin: 0 16px;
+    }
+
+    .bms-sample-stats-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.2rem 0;
+    }
+
+    .bms-sample-stat-col {
+        flex: 1;
+        padding: 0 0.5rem;
+    }
+
+    .bms-sample-stat-col:first-child { padding-left: 0; }
+    .bms-sample-stat-col:last-child { padding-right: 0; }
+
+    .bms-sample-stat-label {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.82rem;
+        color: #64748B;
+        font-weight: 500;
+        margin-bottom: 0.3rem;
+    }
+
+    .bms-sample-stat-value {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #0F172A;
+        letter-spacing: -0.01em;
+    }
+
+    .bms-sample-stat-divider {
+        width: 1px;
+        height: 42px;
+        background: #E2E8F0;
+        flex-shrink: 0;
+    }
+
+    .bms-sample-inner-divider {
+        border-top: 2px dotted #E2E8F0;
+        margin: 1.15rem 0;
+    }
+
+    .bms-sample-bottom-row {
+        display: flex;
+        gap: 1.25rem;
+        align-items: center;
+    }
+
+    .bms-sample-qr-box {
+        width: 120px;
+        height: 120px;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 8px;
+        background: #FFFFFF;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bms-sample-qr-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+
+    .bms-sample-booking-details-col {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .bms-sample-detail-line {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .bms-sample-pay-line {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .bms-sample-detail-label {
+        font-size: 0.78rem;
+        color: #64748B;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .bms-sample-detail-mono {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #0F172A;
+        font-family: monospace;
+    }
+
+    .bms-sample-detail-date {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #0F172A;
+    }
+
+    .bms-sample-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .pill-paid {
+        background: #DCFCE7;
+        color: #16A34A;
+    }
+
+    .pill-expired {
+        background: #F1F5F9;
+        color: #64748B;
+    }
+
+    .bms-sample-notice-banner {
+        background: #FEE2E2;
+        color: #991B1B;
+        border-radius: 14px;
+        padding: 9px 14px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border: 1px solid rgba(239, 68, 68, 0.15);
+    }
+
+    .bms-sample-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 0.5rem 0 0.5rem;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .bms-sample-btn-download {
+        background: rgba(255, 255, 255, 0.08);
+        color: #F8FAFC !important;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 0.45rem 1.15rem;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        text-decoration: none !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        transition: all 0.2s ease;
+    }
+
+    .bms-sample-btn-download:hover {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .bms-sample-btn-cancel {
+        background: rgba(239, 68, 68, 0.12);
+        color: #F87171 !important;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        padding: 0.45rem 1.15rem;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bms-sample-btn-cancel:hover {
+        background: #EF4444;
+        color: #FFFFFF !important;
+    }
+
+    .filter-grayscale {
+        filter: grayscale(80%);
+    }
+
+    /* Empty state styling */
+    .bms-empty-bookings-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 2.25rem 1.5rem;
+    }
+
+    .bms-empty-ticket-outline {
+        width: 48px;
+        height: 32px;
+        border: 2px dashed rgba(255, 36, 79, 0.75);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.75rem;
+        color: var(--bms-red-primary);
+        font-size: 1rem;
+        box-shadow: 0 0 16px rgba(255, 36, 79, 0.35);
+    }
+
+    .bms-empty-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem 0;
+        color: #FFFFFF;
+    }
+
+    .bms-empty-desc {
+        font-size: 0.82rem;
+        color: var(--bms-text-muted);
+        margin: 0 0 1.2rem 0;
+        max-width: 400px;
+    }
+
+    .bms-btn-browse-movies {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        color: #FFFFFF !important;
+        text-decoration: none !important;
+        padding: 0.48rem 1.35rem;
+        border-radius: 9999px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        box-shadow: 0 4px 16px var(--bms-red-glow);
+        transition: all 0.22s ease;
+    }
+
+    .bms-btn-browse-movies:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 22px rgba(255, 36, 79, 0.65);
     }
 
     .bms-btn-action-pdf {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        background: rgba(255, 36, 79, 0.15);
+        background: rgba(255, 36, 79, 0.12);
         border: 1px solid rgba(255, 36, 79, 0.4);
         color: #FF6482 !important;
         text-decoration: none !important;
-        padding: 0.4rem 0.85rem;
+        padding: 0.35rem 0.85rem;
         border-radius: 8px;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 600;
         transition: all 0.2s ease;
     }
@@ -785,105 +1907,333 @@
         color: #FFFFFF !important;
     }
 
-    .bms-btn-action-cancel {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+    /* Table styles */
+    .bms-data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+    }
+
+    .bms-data-table th {
+        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: left;
         color: #94A3B8;
-        padding: 0.4rem 0.85rem;
-        border-radius: 8px;
-        font-size: 0.8rem;
-        font-weight: 500;
+        padding: 0.65rem 0.85rem;
+        font-weight: 600;
+    }
+
+    .bms-data-table td {
+        padding: 0.65rem 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        color: #CBD5E1;
+    }
+
+    .bms-status-badge {
+        display: inline-block;
+        padding: 0.18rem 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .bms-status-badge.confirmed {
+        background: rgba(16, 185, 129, 0.15);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .bms-status-badge.cancelled {
+        background: rgba(239, 68, 68, 0.15);
+        color: #F87171;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    /* Form controls inside modal */
+    .bms-card-input {
+        background: var(--bms-input-bg) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 8px !important;
+        color: #FFFFFF !important;
+        padding: 0.5rem 0.85rem !important;
+        font-size: 0.85rem !important;
+        width: 100% !important;
+        outline: none !important;
+    }
+
+    .bms-card-input:focus {
+        border-color: rgba(255, 36, 79, 0.55) !important;
+        box-shadow: 0 0 12px rgba(255, 36, 79, 0.25) !important;
+    }
+
+    /* Modal dialog */
+    .bms-modal-backdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.82);
+        backdrop-filter: blur(10px);
+        z-index: 1060;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bms-modal-backdrop.show {
+        display: flex;
+    }
+
+    .bms-modal-dialog {
+        background: #0E1322;
+        border: 1px solid rgba(255, 36, 79, 0.4);
+        border-radius: 18px;
+        width: 90%;
+        max-width: 500px;
+        padding: 1.6rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+
+    .bms-avatar-choices-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.85rem;
+        margin: 1.25rem 0;
+    }
+
+    .bms-avatar-choice-btn {
+        width: 100%;
+        aspect-ratio: 1;
+        background: rgba(20, 26, 42, 0.8);
+        border: 2px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        color: white;
+        font-size: 1.4rem;
         cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
         transition: all 0.2s ease;
     }
 
-    .bms-btn-action-cancel:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: #FFFFFF;
+    .bms-avatar-choice-btn:hover,
+    .bms-avatar-choice-btn.selected {
+        border-color: var(--bms-red-primary);
+        background: rgba(255, 36, 79, 0.15);
+        box-shadow: 0 0 12px var(--bms-red-glow);
     }
 
-    /* Alert Banners */
-    .bms-alert-banner {
-        position: relative;
-        z-index: 25;
-        max-width: 1600px;
-        margin: 1.25rem auto 0 auto;
-        padding: 0 3rem;
-    }
-
-    .bms-alert-content {
-        background: rgba(16, 185, 129, 0.15);
-        border: 1px solid rgba(16, 185, 129, 0.4);
-        border-radius: 12px;
-        padding: 0.85rem 1.25rem;
-        color: #A7F3D0;
-        font-size: 0.92rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-    }
-
+    
     /* ==========================================================================
-       RESPONSIVE BREAKPOINTS
+       RESPONSIVE & MOBILE / ANDROID DRAWER STYLES
        ========================================================================== */
-    @media (max-width: 1200px) {
-        .bms-profile-page-wrapper {
-            padding: 2rem 2rem 3rem 2rem;
+    @media (max-width: 991px) {
+        .bms-dashboard-wrapper {
+            position: static !important;
+            z-index: auto !important;
+            flex-direction: column;
+            padding: 1rem 1rem 2.5rem 1rem;
+            gap: 1rem;
         }
-        .bms-cinema-view-spacer {
-            flex: 0 0 25%;
-        }
-    }
 
-    @media (max-width: 992px) {
-        .bms-cinema-view-spacer {
-            display: none;
+        /* Mobile Top Action Bar */
+        .bms-mobile-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(14, 18, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 0.65rem 1rem;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
         }
-        .bms-profile-page-wrapper {
-            padding: 1.5rem;
-            max-width: 820px;
-        }
-        .bms-nav-search-input {
-            width: 180px;
-        }
-        .bms-nav-search-input:focus {
-            width: 210px;
-        }
-        .bms-header-left {
-            gap: 1.5rem;
-        }
-    }
 
-    @media (max-width: 768px) {
-        .bms-profile-header {
-            padding: 0.8rem 1.25rem;
+        .bms-mobile-menu-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: linear-gradient(135deg, rgba(255, 36, 79, 0.15), rgba(185, 28, 28, 0.25));
+            border: 1px solid rgba(255, 36, 79, 0.45);
+            color: #FFFFFF;
+            padding: 0.45rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(255, 36, 79, 0.2);
+            transition: all 0.2s ease;
         }
+
+        .bms-mobile-menu-trigger:hover,
+        .bms-mobile-menu-trigger:active {
+            background: rgba(255, 36, 79, 0.25);
+            border-color: #FF244F;
+            transform: scale(1.02);
+        }
+
+        .bms-mobile-active-tab-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #CBD5E1;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .bms-mobile-active-tab-title i {
+            color: var(--bms-red-primary);
+        }
+
+        /* Off-canvas slide-out drawer on Android & Mobile */
+        .bms-profile-sidebar {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            width: 295px !important;
+            max-width: 86vw !important;
+            height: 100vh !important;
+            max-height: 100dvh !important;
+            z-index: 2000 !important;
+            border-radius: 0 20px 20px 0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            border-left: none !important;
+            background: #0B0F19 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            transform: translateX(-105%) !important;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            box-shadow: 12px 0 50px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+            padding: 1.25rem 1rem !important;
+            align-self: unset !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+        }
+
+        .bms-profile-sidebar.open {
+            transform: translateX(0) !important;
+        }
+
+        /* Drawer Header inside mobile menu ONLY */
+        .bms-sidebar-drawer-header {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 0.85rem;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .bms-sidebar-drawer-close {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #CBD5E1;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .bms-sidebar-drawer-close:hover {
+            color: #FF244F;
+            border-color: #FF244F;
+            background: rgba(255, 36, 79, 0.15);
+        }
+
+        /* Dark backdrop for mobile drawer */
+        .bms-drawer-backdrop {
+            display: block !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            background: rgba(0, 0, 0, 0.72) !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+            z-index: 1990 !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.25s ease !important;
+        }
+
+        .bms-drawer-backdrop.show {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
         .bms-nav-links {
             display: none;
         }
-        .bms-profile-body-grid {
-            grid-template-columns: 1fr;
+
+        .bms-profile-header {
+            padding: 0.8rem 1.25rem;
+        }
+
+        .bms-hero-body {
+            flex-direction: column;
             text-align: center;
-            gap: 1.5rem;
+            align-items: center;
+            gap: 1.25rem;
         }
-        .bms-interactive-card {
-            padding: 1.5rem;
+
+        .bms-hero-left {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
         }
+
+        .bms-hero-contact-row {
+            justify-content: center;
+        }
+
+        .bms-split-bottom-row {
+            grid-template-columns: 1fr !important;
+        }
+
+        .bms-otp-code-input {
+            width: 100% !important;
+            max-width: 240px;
+        }
+    }
+
+    @media (max-width: 576px) {
         .bms-nav-search-form {
             display: none;
+        }
+        .bms-dashboard-wrapper {
+            padding: 0.75rem 0.65rem 2rem 0.65rem;
+        }
+        .bms-section-title-wrap {
+            margin-bottom: 1rem;
+        }
+        .bms-overview-heading {
+            font-size: 1.25rem;
+        }
+        .bms-overview-sub {
+            font-size: 0.78rem;
         }
     }
 </style>
 {% endblock %}
 
 {% block navbar %}
-<!-- Cinematic Header matching reference navigation -->
 <header class="bms-profile-header">
     <div class="bms-header-left">
         <a href="/" class="bms-brand" title="BookMySeat Homepage">
             <div class="bms-brand-icon">
-                <i class="fas fa-ticket-alt"></i>
+                <i class="fas fa-video"></i>
             </div>
             <span>BookMySeat</span>
         </a>
@@ -897,31 +2247,24 @@
     </div>
 
     <div class="bms-header-right">
-        <!-- Search bar with magnifying glass icon -->
         <form class="bms-nav-search-form" action="{% url 'movie_list' %}" method="GET">
             <i class="fas fa-search bms-nav-search-icon"></i>
             <input type="text" name="q" class="bms-nav-search-input" placeholder="Search for movies, theaters..." autocomplete="off">
         </form>
 
-        <!-- Notification Bell with Red Badge -->
-        <a href="#" class="bms-notification-bell" title="Notifications">
-            <i class="fas fa-bell"></i>
-            <span class="bms-notification-dot"></span>
-        </a>
-
-        <!-- User Profile Pill with Neon Ring Avatar & Dropdown -->
         <div class="bms-user-dropdown" id="userDropdownContainer">
-            <div class="bms-user-pill-btn" id="userPillBtn" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
-                <div class="bms-pill-avatar">
-                    <i class="fas fa-user"></i>
-                </div>
+            <div class="bms-user-pill-btn" id="userPillBtn" role="button" tabindex="0">
+                <img src="/static/images/cinema_user_avatar.svg" alt="Avatar" class="bms-pill-avatar-img">
                 <span class="bms-pill-username">{{ user.username }}</span>
-                <i class="fas fa-chevron-down bms-pill-caret" id="userPillCaret"></i>
+                <i class="fas fa-chevron-down" style="font-size: 0.65rem; color: #94A3B8;"></i>
             </div>
 
             <div class="bms-dropdown-menu" id="userDropdownMenu">
                 <a href="{% url 'profile' %}" class="bms-dropdown-item">
-                    <i class="fas fa-user-circle"></i> Profile
+                    <i class="far fa-user-circle"></i> Profile
+                </a>
+                <a href="{% url 'my_bookings' %}" class="bms-dropdown-item">
+                    <i class="far fa-ticket-alt"></i> My Bookings
                 </a>
                 <a href="{% url 'reset-password' %}" class="bms-dropdown-item">
                     <i class="fas fa-key"></i> Reset Password
@@ -945,180 +2288,1248 @@
 {% endblock %}
 
 {% block main_container %}
-<!-- Fixed Cinema Hall Visual Backdrop (Static 2px blur & vivid auditorium seats on the left) -->
 <div class="bms-cinematic-backdrop"></div>
 <div class="bms-ambient-overlay"></div>
+<div class="bms-drawer-backdrop" id="bmsDrawerBackdrop"></div>
 
 <!-- Messages / Alerts -->
 {% if messages %}
-<div class="bms-alert-banner">
+<div class="bms-profile-alerts" style="position: relative; z-index: 25; width: 100%; margin: 1rem 0 0 0; padding: 0 2.5rem; box-sizing: border-box;">
     {% for message in messages %}
-    <div class="bms-alert-content">
-        <i class="fas fa-check-circle"></i>
-        <span>{{ message }}</span>
+    {% if "sign in or register" not in message.message|lower and "verify your account" not in message.message|lower %}
+    <div class="bms-alert-banner alert-{{ message.tags }}" style="background: {% if message.tags == 'error' %}rgba(239, 68, 68, 0.15){% elif message.tags == 'warning' %}rgba(245, 158, 11, 0.15){% elif message.tags == 'info' %}rgba(59, 130, 246, 0.15){% else %}rgba(16, 185, 129, 0.15){% endif %}; border: 1px solid {% if message.tags == 'error' %}rgba(239, 68, 68, 0.4){% elif message.tags == 'warning' %}rgba(245, 158, 11, 0.4){% elif message.tags == 'info' %}rgba(59, 130, 246, 0.4){% else %}rgba(16, 185, 129, 0.4){% endif %}; border-radius: 12px; padding: 0.75rem 1.25rem; color: {% if message.tags == 'error' %}#FCA5A5{% elif message.tags == 'warning' %}#FDE68A{% elif message.tags == 'info' %}#BFDBFE{% else %}#A7F3D0{% endif %}; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); margin-bottom: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fas {% if message.tags == 'error' %}fa-circle-exclamation text-danger{% elif message.tags == 'warning' %}fa-triangle-exclamation text-warning{% elif message.tags == 'info' %}fa-circle-info text-info{% else %}fa-circle-check text-success{% endif %}"></i>
+            <span>{{ message }}</span>
+        </div>
+        <button type="button" onclick="this.closest('.bms-alert-banner').remove()" style="background: none; border: none; color: #94A3B8; cursor: pointer; font-size: 1.15rem; line-height: 1; padding: 0 0.25rem;" aria-label="Dismiss alert">&times;</button>
     </div>
+    {% endif %}
     {% endfor %}
 </div>
 {% endif %}
 
-<!-- Split Viewport: Left space reveals cinema seats/popcorn, Right holds stacked glass cards -->
-<main class="bms-profile-page-wrapper">
-    <!-- Cinema Auditorium Spacer (Keeps the popcorn, drink, and movie posters unobstructed) -->
-    <div class="bms-cinema-view-spacer" aria-hidden="true"></div>
-
-    <!-- Right Stacked Interactive Cards with Dynamic Mouse Tracking Shadow -->
-    <div class="bms-profile-cards-col">
-        
-        <!-- CARD 1: PROFILE ACCOUNT DETAILS -->
-        <section class="bms-interactive-card" id="profileAccountCard">
-            <div class="bms-card-content">
-                <div class="bms-card-header">
-                    <div class="bms-card-title-group">
-                        <h2>Profile</h2>
-                        <p>Manage your account information</p>
-                    </div>
-                    <button type="button" class="bms-btn-edit-profile" id="btnEditProfile">
-                        <i class="fas fa-pen"></i> <span id="btnEditProfileText">Edit Profile</span>
-                    </button>
-                </div>
-
-                <form method="POST" action="{% url 'profile' %}" id="profileUpdateForm">
-                    {% csrf_token %}
-                    <div class="bms-profile-body-grid">
-                        <!-- Left Avatar Column with Neon Pink/Red Ring -->
-                        <div class="bms-avatar-col">
-                            <div class="bms-avatar-ring">
-                                <i class="fas fa-user"></i>
-                            </div>
-                            <h4 class="bms-avatar-username">{{ user.username }}</h4>
-                            <p class="bms-avatar-email">{{ user.email|default:"No email set" }}</p>
-                        </div>
-
-                        <!-- Right Form Input Fields Column -->
-                        <div class="bms-fields-col">
-                            <!-- Username Input Field -->
-                            <div class="bms-field-group">
-                                <label for="bms_input_username" class="bms-field-label">
-                                    <i class="far fa-user"></i> Username
-                                </label>
-                                <input type="text" name="username" id="bms_input_username" class="bms-card-input" value="{{ user.username }}" readonly required>
-                                {% if u_form.username.errors %}
-                                <small class="text-danger" style="color: #F87171 !important;">{{ u_form.username.errors.0 }}</small>
-                                {% endif %}
-                            </div>
-
-                            <!-- Email Address Input Field -->
-                            <div class="bms-field-group">
-                                <label for="bms_input_email" class="bms-field-label">
-                                    <i class="far fa-envelope"></i> Email Address
-                                </label>
-                                <input type="email" name="email" id="bms_input_email" class="bms-card-input" value="{{ user.email }}" readonly required>
-                                {% if u_form.email.errors %}
-                                <small class="text-danger" style="color: #F87171 !important;">{{ u_form.email.errors.0 }}</small>
-                                {% endif %}
-                            </div>
-
-                            <!-- Edit Mode Buttons (Save / Cancel) -->
-                            <div class="bms-edit-actions" id="editActionsRow">
-                                <button type="submit" class="bms-btn-save" id="btnSaveProfile">
-                                    <i class="fas fa-check me-1"></i> Save Changes
-                                </button>
-                                <button type="button" class="bms-btn-cancel" id="btnCancelEdit">
-                                    Cancel
-                                </button>
-                                <a href="{% url 'reset-password' %}" class="bms-btn-reset-pw">
-                                    <i class="fas fa-key me-1"></i> Change Password
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+<main class="bms-dashboard-wrapper">
+    <!-- ======================================================================
+         LEFT SIDEBAR NAVIGATION (FIXED LEFTMOST ON DESKTOP, OFF-CANVAS ON MOBILE/TABLET)
+         ====================================================================== -->
+    <aside class="bms-profile-sidebar" id="bmsProfileSidebar" aria-label="Profile navigation sidebar">
+        <!-- Mobile Drawer Header -->
+        <div class="bms-sidebar-drawer-header">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+                <div class="bms-brand-icon" style="width: 28px; height: 28px; font-size: 0.85rem;"><i class="fas fa-video"></i></div>
+                <span style="font-weight: 800; font-size: 1.05rem; color: #FFFFFF;">Account Menu</span>
             </div>
-        </section>
+            <button type="button" class="bms-sidebar-drawer-close" id="bmsSidebarDrawerClose" aria-label="Close Navigation Menu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
 
-        <!-- CARD 2: YOUR BOOKINGS -->
-        <section class="bms-interactive-card" id="profileBookingsCard">
-            <div class="bms-card-content">
-                <div class="bms-card-header">
-                    <div class="bms-card-title-group">
-                        <div class="bms-bookings-header-title">
-                            <div class="bms-ticket-badge-icon">
-                                <i class="fas fa-ticket-alt"></i>
+        <!-- My Account Group -->
+        <div class="bms-sidebar-group">
+            <div class="bms-sidebar-group-title">
+                <i class="far fa-user"></i> My Account
+            </div>
+            <nav class="bms-sidebar-nav">
+                <button type="button" class="bms-sidebar-item active" data-tab-target="tab-overview">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-user-circle"></i>
+                        <span>Profile Overview</span>
+                    </div>
+                </button>
+                <button type="button" class="bms-sidebar-item" data-tab-target="tab-bookings">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-ticket-alt"></i>
+                        <span>My Bookings</span>
+                    </div>
+                </button>
+                <button type="button" class="bms-sidebar-item" data-tab-target="tab-payments">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-credit-card"></i>
+                        <span>Payment History</span>
+                    </div>
+                </button>
+                <button type="button" class="bms-sidebar-item" data-tab-target="tab-reviews">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-star"></i>
+                        <span>My Reviews &amp; Ratings</span>
+                    </div>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Account Group -->
+        <div class="bms-sidebar-group">
+            <div class="bms-sidebar-group-title">Account</div>
+            <nav class="bms-sidebar-nav">
+                <button type="button" class="bms-sidebar-item" data-tab-target="tab-security">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-shield-alt"></i>
+                        <span>Account Security</span>
+                    </div>
+                </button>
+                <button type="button" class="bms-sidebar-item text-danger" id="sidebarDeleteAccountBtn">
+                    <div class="bms-sidebar-item-left">
+                        <i class="far fa-trash-alt text-danger"></i>
+                        <span class="text-danger">Delete Account</span>
+                    </div>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Logout Form -->
+        <div style="margin-top: auto; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.06);">
+            <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="bms-sidebar-logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- ======================================================================
+         RIGHT CONTENT AREA (TABBED PANES)
+         ====================================================================== -->
+    <div class="bms-profile-content-col">
+        <!-- Mobile Action Bar (Account Menu Toggle Button for Android & Mobile) -->
+        <div class="bms-mobile-top-bar">
+            <button type="button" class="bms-mobile-menu-trigger" id="bmsMobileMenuTrigger" aria-label="Open Account Navigation Menu">
+                <i class="fas fa-bars"></i>
+                <span>Account Menu</span>
+            </button>
+            <div class="bms-mobile-active-tab-title" id="mobileActiveTabTitle">
+                <i class="far fa-user-circle"></i> Profile Overview
+            </div>
+        </div>
+
+        <!-- ==================================================================
+             PANE 1: PROFILE OVERVIEW (ACTIVE DEFAULT - EXACT MATCH TO IMAGE)
+             ================================================================== -->
+        <div class="bms-tab-pane active" id="pane-tab-overview">
+            <!-- Page Title Header with Red Bar -->
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Profile Overview</h1>
+                    <p class="bms-overview-sub">View and manage your account details and preferences. Manage your account information.</p>
+                </div>
+            </div>
+
+            <!-- Top Hero Card -->
+            <section class="bms-interactive-card bms-hero-card" id="profileAccountCard">
+                <div class="bms-hero-body">
+                    <div class="bms-hero-left">
+                        <!-- Neon Glowing Ring Avatar -->
+                        <div class="bms-avatar-ring" id="heroAvatarTrigger" title="Click to choose cinema avatar">
+                            <img src="/static/images/cinema_user_avatar.svg" alt="{{ user.username }}" class="bms-hero-avatar-img">
+                            <div class="bms-avatar-cam-btn">
+                                <i class="fas fa-camera"></i>
                             </div>
-                            <h2>Your Bookings</h2>
                         </div>
-                        <p>All your movie tickets and booking history</p>
+
+                        <!-- User Info -->
+                        <div class="bms-hero-info">
+                            <div class="bms-hero-name-row">
+                                <h2 class="bms-hero-name">{{ display_full_name }}</h2>
+                                {% if profile_obj.is_email_verified %}
+                                <div class="bms-verified-badge" title="Verified Viewer">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="bms-hero-handle">@{{ user.username }}</div>
+                            <div class="bms-hero-contact-row">
+                                <span><i class="far fa-envelope me-1"></i> {{ user.email|default:"hashir1006@gmail.com" }}</span>
+                                {% if not profile_obj.is_email_verified and user.email %}
+                                <a href="{% url 'email_verification' %}" class="btn btn-sm btn-outline-warning ms-2 py-0 px-2" style="font-size: 0.72rem; border-radius: 6px; text-decoration: none;">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Verify Email
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Profile Action Button -->
+                    <div>
+                        <button type="button" class="bms-btn-edit-hero" id="btnEditProfile">
+                            <i class="fas fa-pen me-2"></i> Edit Profile
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Information Card (Full Width) -->
+            <div class="bms-interactive-card bms-bottom-card" style="width: 100%;">
+                <h3 class="bms-card-section-title">
+                    <i class="far fa-id-card text-danger"></i> Account Information
+                </h3>
+                <div class="bms-info-rows">
+                    <div class="bms-info-row">
+                        <span class="bms-info-label"><i class="far fa-user"></i> Full Name</span>
+                        <span class="bms-info-value">{{ display_full_name }}</span>
+                    </div>
+                    <div class="bms-info-row">
+                        <span class="bms-info-label"><i class="fas fa-at"></i> Username</span>
+                        <span class="bms-info-value">{{ user.username }}</span>
+                    </div>
+                    <div class="bms-info-row">
+                        <span class="bms-info-label"><i class="far fa-envelope"></i> Email Address</span>
+                        <span class="bms-info-value" id="overviewEmailValue">{{ user.email|default:"hashir1006@gmail.com" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+             PANE 2: MY BOOKINGS
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-bookings">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Your Bookings</h1>
+                    <p class="bms-overview-sub">Track active seat reservations and complete cinema screening history.</p>
+                </div>
+            </div>
+
+            <!-- Passbook Header Banner (Matching Image 1) -->
+            <div class="bms-bookings-header-banner mb-3">
+                <div>
+                    <span class="bms-header-badge mb-2 d-inline-block">
+                        <i class="fas fa-ticket-alt mr-1"></i> E-TICKET PASSBOOK &bull; Patron: {{ display_full_name }}
+                    </span>
+                    <h2 class="text-white font-weight-bold mb-1" style="font-size: 1.45rem; letter-spacing: -0.02em;">
+                        My Bookings &amp; Cinema Tickets
+                    </h2>
+                    <p class="text-muted small mb-0">
+                        Live admission tickets with secure QR entrance barcodes, past screening records, and complete transaction history.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+                    <a href="{% url 'my_bookings' %}" class="bms-btn-action-pdf">
+                        <i class="fas fa-external-link-alt me-1"></i> Dedicated Passbook
+                    </a>
+                    <a href="{% url 'movie_list' %}" class="bms-btn-browse-movies">
+                        <i class="fas fa-film mr-2"></i> Browse More Movies
+                    </a>
+                </div>
+            </div>
+
+            <!-- Subtab Filter Pills (Current, Past/Expired, Transaction History, Cancelled) -->
+            <div class="bms-filter-pills-row mb-3">
+                <button type="button" class="bms-passbook-tab-btn active" data-subtab-target="subtab-current">
+                    <i class="far fa-calendar-check"></i> Available / Current Tickets
+                    <span class="bms-subtab-badge">{{ total_current }}</span>
+                </button>
+                <button type="button" class="bms-passbook-tab-btn" data-subtab-target="subtab-expired">
+                    <i class="fas fa-history"></i> Past / Expired Tickets
+                    <span class="bms-subtab-badge">{{ total_expired }}</span>
+                </button>
+                <button type="button" class="bms-passbook-tab-btn" data-subtab-target="subtab-history">
+                    <i class="far fa-credit-card"></i> Booking &amp; Transaction History
+                    <span class="bms-subtab-badge">{{ payment_transactions.count }}</span>
+                </button>
+                {% if total_cancelled > 0 %}
+                <button type="button" class="bms-passbook-tab-btn" data-subtab-target="subtab-cancelled">
+                    <i class="far fa-times-circle"></i> Cancelled
+                    <span class="bms-subtab-badge">{{ total_cancelled }}</span>
+                </button>
+                {% endif %}
+            </div>
+
+            <!-- PASSBOOK CONTENT WRAPPER -->
+            <section class="bms-interactive-card" id="profileBookingsCard" style="padding: 1.5rem; background: rgba(14, 18, 30, 0.7);">
+                
+                <!-- SUBTAB 1: AVAILABLE / CURRENT TICKETS -->
+                <div class="bms-subtab-pane active" id="subtab-current">
+                    {% if current_tickets %}
+                    <div class="bms-tickets-grid">
+                        {% for ticket in current_tickets %}
+                        <!-- TICKET THUMBNAIL CARD WITH HOVER POPUP -->
+                        <div class="bms-ticket-thumb-card" data-open-ticket-modal="ticketModal-{{ ticket.id }}" role="button" tabindex="0" title="Click to open full ticket pass">
+                            <div class="bms-thumb-top-bar">
+                                <span class="bms-thumb-booking-ref"><i class="fas fa-ticket-alt"></i> #{{ ticket.booking_reference }}</span>
+                                <span class="badge badge-success"><i class="fas fa-check-circle"></i> ACTIVE</span>
+                            </div>
+                            <div class="bms-thumb-body">
+                                <div class="bms-thumb-poster-wrap">
+                                    {% if ticket.movie.image %}
+                                    <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-thumb-poster">
+                                    {% elif ticket.movie.poster_image %}
+                                    <img src="{{ ticket.movie.poster_image.url }}" alt="{{ ticket.movie.name }}" class="bms-thumb-poster">
+                                    {% else %}
+                                    <div class="bms-thumb-poster-placeholder"><i class="fas fa-film"></i></div>
+                                    {% endif %}
+                                </div>
+                                <div class="bms-thumb-info">
+                                    <h4 class="bms-thumb-title">{{ ticket.movie.name }}</h4>
+                                    <div class="bms-thumb-meta">
+                                        <span class="bms-sample-cert-pill" style="padding: 2px 7px; font-size: 0.7rem;">{{ ticket.movie.age_certification|default:"UA" }}</span>
+                                        <span>{{ ticket.duration_formatted }}</span>
+                                    </div>
+                                    <div class="bms-thumb-datetime">
+                                        <i class="far fa-calendar-alt text-danger"></i>
+                                        <span>{{ ticket.theater.time|date:"D, d M" }} &bull; {{ ticket.theater.time|date:"g:i A" }}</span>
+                                    </div>
+                                    <div class="bms-thumb-theater">
+                                        <i class="fas fa-map-marker-alt text-danger"></i>
+                                        <span>{{ ticket.theater.name }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bms-thumb-bottom">
+                                <span class="bms-thumb-seats"><i class="fas fa-chair me-1"></i> {{ ticket.seat_display }}</span>
+                                <span class="bms-thumb-hint">
+                                    <span>View Ticket</span>
+                                    <i class="fas fa-expand-alt text-danger"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- FULL TICKET POPUP MODAL -->
+                        <div class="bms-ticket-modal-backdrop" id="ticketModal-{{ ticket.id }}">
+                            <div class="bms-ticket-modal-container">
+                                <div class="bms-sample-ticket-wrapper">
+                                    <!-- Top Modal Navigation with Backward Arrow on Top Left -->
+                                    <div class="bms-ticket-modal-header-nav">
+                                        <button type="button" class="bms-ticket-back-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Go Back" title="Close Ticket Pass">
+                                            <i class="fas fa-arrow-left"></i>
+                                            <span>Back</span>
+                                        </button>
+                                        <div class="bms-ticket-modal-nav-brand">
+                                            <span class="bms-sample-header-logo"><i class="fas fa-ticket-alt"></i></span>
+                                            <span class="bms-sample-header-name">BookMySeat Pass</span>
+                                        </div>
+                                        <div class="bms-ticket-modal-nav-right">
+                                            <button type="button" class="bms-ticket-modal-close-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Close ticket view" title="Close Ticket Pass">&times;</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-header">
+                                        <div class="bms-sample-header-brand-sub">
+                                            <i class="fas fa-qrcode text-danger me-1"></i> Digital Admission Pass
+                                        </div>
+                                        <div class="bms-sample-header-right-group">
+                                            <div class="bms-sample-header-tag">
+                                                <span class="badge badge-success mr-1"><i class="fas fa-check-circle"></i> ACTIVE</span>
+                                                <span>E-Ticket</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-card">
+                                        <div class="bms-sample-ticket-top">
+                                            <div class="bms-sample-poster-col">
+                                                {% if ticket.movie.image %}
+                                                <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-sample-poster-img">
+                                                {% elif ticket.movie.poster_image %}
+                                                <img src="{{ ticket.movie.poster_image.url }}" alt="{{ ticket.movie.name }}" class="bms-sample-poster-img">
+                                                {% else %}
+                                                <div class="bms-sample-poster-placeholder"><i class="fas fa-film"></i></div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="bms-sample-info-col">
+                                                <h3 class="bms-sample-movie-title">{{ ticket.movie.name }}</h3>
+                                                <div class="bms-sample-pill-row">
+                                                    <span class="bms-sample-cert-pill">{{ ticket.movie.age_certification|default:"UA" }}</span>
+                                                    <span class="bms-sample-genre-runtime">{{ ticket.genres_formatted }} &bull; {{ ticket.duration_formatted }}</span>
+                                                </div>
+                                                <div class="bms-sample-meta-grid">
+                                                    <div class="bms-sample-meta-row-two">
+                                                        <div class="bms-sample-meta-item">
+                                                            <i class="far fa-calendar-alt text-danger"></i>
+                                                            <span>{{ ticket.theater.time|date:"D, d M Y" }}</span>
+                                                        </div>
+                                                        <div class="bms-sample-meta-item">
+                                                            <i class="far fa-clock text-danger"></i>
+                                                            <span>{{ ticket.theater.time|date:"g:i A" }}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bms-sample-meta-item">
+                                                        <i class="fas fa-map-marker-alt text-danger"></i>
+                                                        <span class="bms-sample-meta-sub">{{ ticket.theater.name }}, {{ ticket.theater.city }}</span>
+                                                    </div>
+                                                    <div class="bms-sample-meta-item">
+                                                        <i class="fas fa-desktop text-danger"></i>
+                                                        <span class="bms-sample-meta-sub">{{ ticket.screen_name }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-perforation-row">
+                                            <span class="bms-sample-notch notch-left"></span>
+                                            <div class="bms-sample-dotted-line"></div>
+                                            <span class="bms-sample-notch notch-right"></span>
+                                        </div>
+
+                                        <div class="bms-sample-stats-row">
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-chair text-danger"></i> Seats</div>
+                                                <div class="bms-sample-stat-value text-danger">{{ ticket.seat_display }}</div>
+                                            </div>
+                                            <div class="bms-sample-stat-divider"></div>
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-users text-primary"></i> Total Seats</div>
+                                                <div class="bms-sample-stat-value">{{ ticket.total_seats }}</div>
+                                            </div>
+                                            <div class="bms-sample-stat-divider"></div>
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-wallet text-success"></i> Total Amount</div>
+                                                <div class="bms-sample-stat-value text-success">{{ ticket.total_amount }}</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-inner-divider"></div>
+
+                                        <div class="bms-sample-bottom-row">
+                                            <div class="bms-sample-qr-box">
+                                                {% if ticket.qr_data_uri %}
+                                                <img src="{{ ticket.qr_data_uri }}" alt="Admission Verification QR Code" class="bms-sample-qr-img">
+                                                {% else %}
+                                                <div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:0.75rem;color:#64748B;">QR PASS</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="bms-sample-booking-details-col">
+                                                <div class="bms-sample-detail-line">
+                                                    <span class="bms-sample-detail-label"><i class="fas fa-hashtag"></i> Booking ID</span>
+                                                    <span class="bms-sample-detail-mono">{{ ticket.booking_reference }}</span>
+                                                </div>
+                                                <div class="bms-sample-detail-line bms-sample-pay-line">
+                                                    <div>
+                                                        <span class="bms-sample-detail-label"><i class="far fa-credit-card"></i> Payment ID</span>
+                                                        <span class="bms-sample-detail-mono">{{ ticket.payment_id }}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="bms-sample-status-pill pill-paid"><i class="fas fa-check"></i> Confirmed &amp; Paid</span>
+                                                    </div>
+                                                </div>
+                                                <div class="bms-sample-detail-line">
+                                                    <span class="bms-sample-detail-label"><i class="far fa-calendar-check"></i> Booked On</span>
+                                                    <span class="bms-sample-detail-date">{{ ticket.booked_at|date:"d M Y, h:i A" }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-notice-banner">
+                                            <i class="fas fa-info-circle"></i>
+                                            <span>Show this QR code at the theater entrance for seamless gate entry.</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-actions-bar">
+                                        <a href="{% url 'download_ticket_by_ref' ticket.booking_reference %}" class="bms-sample-btn-download">
+                                            <i class="fas fa-file-pdf"></i> Download Ticket (PDF)
+                                        </a>
+                                        <form method="POST" action="{% url 'cancel_booking' ticket.id %}" class="bms-cancel-booking-form" style="margin: 0;" onsubmit="return confirm('Are you sure you want to cancel this booking? Reserved seats will be released.');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="bms-sample-btn-cancel">
+                                                <i class="fas fa-times me-1"></i> Cancel Booking
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="bms-empty-bookings-box">
+                        <div class="bms-empty-ticket-outline">
+                            <i class="fas fa-ticket-alt"></i>
+                        </div>
+                        <h3 class="bms-empty-title">No bookings yet</h3>
+                        <p class="bms-empty-desc">You do not have any upcoming movie screenings scheduled. Choose your favorite movie and reserve your seats now!</p>
+                        <a href="{% url 'movie_list' %}" class="bms-btn-browse-movies">
+                            <i class="fas fa-film me-1"></i> Browse Movies
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- SUBTAB 2: PAST / EXPIRED TICKETS -->
+                <div class="bms-subtab-pane" id="subtab-expired" style="display: none;">
+                    {% if expired_tickets %}
+                    <div class="bms-tickets-grid">
+                        {% for ticket in expired_tickets %}
+                        <!-- EXPIRED TICKET THUMBNAIL CARD WITH HOVER POPUP -->
+                        <div class="bms-ticket-thumb-card" data-open-ticket-modal="ticketModal-{{ ticket.id }}" role="button" tabindex="0" title="Click to view details and rate movie" style="opacity: 0.94;">
+                            <div class="bms-thumb-top-bar">
+                                <span class="bms-thumb-booking-ref" style="color: #94A3B8;"><i class="fas fa-history"></i> #{{ ticket.booking_reference }}</span>
+                                <span class="badge badge-secondary"><i class="fas fa-check-double"></i> Completed</span>
+                            </div>
+                            <div class="bms-thumb-body">
+                                <div class="bms-thumb-poster-wrap">
+                                    {% if ticket.movie.image %}
+                                    <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-thumb-poster filter-grayscale">
+                                    {% elif ticket.movie.poster_image %}
+                                    <img src="{{ ticket.movie.poster_image.url }}" alt="{{ ticket.movie.name }}" class="bms-thumb-poster filter-grayscale">
+                                    {% else %}
+                                    <div class="bms-thumb-poster-placeholder"><i class="fas fa-film"></i></div>
+                                    {% endif %}
+                                </div>
+                                <div class="bms-thumb-info">
+                                    <h4 class="bms-thumb-title">{{ ticket.movie.name }}</h4>
+                                    <div class="bms-thumb-meta">
+                                        <span class="bms-sample-cert-pill" style="padding: 2px 7px; font-size: 0.7rem;">{{ ticket.movie.age_certification|default:"UA" }}</span>
+                                        <span>{{ ticket.duration_formatted }}</span>
+                                    </div>
+                                    <div class="bms-thumb-datetime">
+                                        <i class="far fa-calendar-alt text-muted"></i>
+                                        <span class="text-muted">{{ ticket.theater.time|date:"D, d M Y" }} &bull; {{ ticket.theater.time|date:"g:i A" }}</span>
+                                    </div>
+                                    <div class="bms-thumb-theater">
+                                        <i class="fas fa-map-marker-alt text-muted"></i>
+                                        <span>{{ ticket.theater.name }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bms-thumb-bottom">
+                                <span class="bms-thumb-seats" style="color: #94A3B8; background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12);"><i class="fas fa-chair me-1"></i> {{ ticket.seat_display }}</span>
+                                <span class="bms-thumb-hint">
+                                    <span>Rate &amp; Review</span>
+                                    <i class="fas fa-star text-warning"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- EXPIRED TICKET FULL MODAL -->
+                        <div class="bms-ticket-modal-backdrop" id="ticketModal-{{ ticket.id }}">
+                            <div class="bms-ticket-modal-container">
+                                <div class="bms-sample-ticket-wrapper">
+                                    <!-- Top Modal Navigation with Backward Arrow on Top Left -->
+                                    <div class="bms-ticket-modal-header-nav">
+                                        <button type="button" class="bms-ticket-back-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Go Back" title="Close Ticket Pass">
+                                            <i class="fas fa-arrow-left"></i>
+                                            <span>Back</span>
+                                        </button>
+                                        <div class="bms-ticket-modal-nav-brand">
+                                            <span class="bms-sample-header-logo bg-secondary"><i class="fas fa-history"></i></span>
+                                            <span class="bms-sample-header-name">BookMySeat Pass</span>
+                                        </div>
+                                        <div class="bms-ticket-modal-nav-right">
+                                            <button type="button" class="bms-ticket-modal-close-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Close ticket view" title="Close Ticket Pass">&times;</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-header">
+                                        <div class="bms-sample-header-brand-sub">
+                                            <i class="fas fa-history text-muted me-1"></i> Screening Record
+                                        </div>
+                                        <div class="bms-sample-header-right-group">
+                                            <div class="bms-sample-header-tag text-muted">
+                                                <span class="badge badge-secondary mr-1">Completed</span>
+                                                <span>Past Screening</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-card" style="opacity: 0.95;">
+                                        <div class="bms-sample-ticket-top">
+                                            <div class="bms-sample-poster-col">
+                                                {% if ticket.movie.image %}
+                                                <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-sample-poster-img filter-grayscale">
+                                                {% elif ticket.movie.poster_image %}
+                                                <img src="{{ ticket.movie.poster_image.url }}" alt="{{ ticket.movie.name }}" class="bms-sample-poster-img filter-grayscale">
+                                                {% else %}
+                                                <div class="bms-sample-poster-placeholder"><i class="fas fa-film"></i></div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="bms-sample-info-col">
+                                                <h3 class="bms-sample-movie-title">{{ ticket.movie.name }}</h3>
+                                                <div class="bms-sample-pill-row">
+                                                    <span class="bms-sample-cert-pill">{{ ticket.movie.age_certification|default:"UA" }}</span>
+                                                    <span class="bms-sample-genre-runtime">{{ ticket.genres_formatted }} &bull; {{ ticket.duration_formatted }}</span>
+                                                </div>
+                                                <div class="bms-sample-meta-grid">
+                                                    <div class="bms-sample-meta-row-two">
+                                                        <div class="bms-sample-meta-item text-muted">
+                                                            <i class="far fa-calendar-alt"></i>
+                                                            <span>{{ ticket.theater.time|date:"D, d M Y" }}</span>
+                                                        </div>
+                                                        <div class="bms-sample-meta-item text-muted">
+                                                            <i class="far fa-clock"></i>
+                                                            <span>{{ ticket.theater.time|date:"g:i A" }}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bms-sample-meta-item text-muted">
+                                                        <i class="fas fa-map-marker-alt"></i>
+                                                        <span class="bms-sample-meta-sub">{{ ticket.theater.name }}, {{ ticket.theater.city }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-perforation-row">
+                                            <span class="bms-sample-notch notch-left"></span>
+                                            <div class="bms-sample-dotted-line"></div>
+                                            <span class="bms-sample-notch notch-right"></span>
+                                        </div>
+
+                                        <div class="bms-sample-stats-row">
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-chair"></i> Seats</div>
+                                                <div class="bms-sample-stat-value text-muted">{{ ticket.seat_display }}</div>
+                                            </div>
+                                            <div class="bms-sample-stat-divider"></div>
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-users"></i> Total Seats</div>
+                                                <div class="bms-sample-stat-value">{{ ticket.total_seats }}</div>
+                                            </div>
+                                            <div class="bms-sample-stat-divider"></div>
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label"><i class="fas fa-wallet"></i> Total Paid</div>
+                                                <div class="bms-sample-stat-value text-muted">{{ ticket.total_amount }}</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-inner-divider"></div>
+
+                                        <div class="bms-sample-bottom-row">
+                                            <div class="bms-sample-qr-box opacity-75">
+                                                {% if ticket.qr_data_uri %}
+                                                <img src="{{ ticket.qr_data_uri }}" alt="QR Code" class="bms-sample-qr-img">
+                                                {% else %}
+                                                <div style="font-size:0.75rem;color:#64748B;">COMPLETED</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="bms-sample-booking-details-col">
+                                                <div class="bms-sample-detail-line">
+                                                    <span class="bms-sample-detail-label"><i class="fas fa-hashtag"></i> Booking ID</span>
+                                                    <span class="bms-sample-detail-mono">{{ ticket.booking_reference }}</span>
+                                                </div>
+                                                <div class="bms-sample-detail-line bms-sample-pay-line">
+                                                    <div>
+                                                        <span class="bms-sample-detail-label"><i class="far fa-credit-card"></i> Payment ID</span>
+                                                        <span class="bms-sample-detail-mono">{{ ticket.payment_id }}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="bms-sample-status-pill pill-expired"><i class="fas fa-check-double"></i> Screened</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {% if ticket.is_attended %}
+                                        <div class="bms-sample-notice-banner" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border-color: rgba(16, 185, 129, 0.3);">
+                                            <i class="fas fa-award"></i>
+                                            <span>Verified Viewer: You attended this screening. Your review carries a verified badge!</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="bms-sample-actions-bar">
+                                        <a href="{% url 'download_ticket_by_ref' ticket.booking_reference %}" class="bms-sample-btn-download">
+                                            <i class="fas fa-receipt"></i> Download Receipt
+                                        </a>
+                                        <a href="{% url 'movie_detail' ticket.movie.id %}#reviewsSection" class="btn btn-warning btn-sm font-weight-bold px-3 py-2 rounded-pill ml-auto text-dark shadow-sm">
+                                            <i class="fas fa-star mr-1"></i> Rate &amp; Review Movie
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="bms-empty-bookings-box">
+                        <i class="fas fa-history fa-3x text-muted opacity-50 mb-3"></i>
+                        <h4 class="text-white font-weight-bold mb-2">No Past Tickets</h4>
+                        <p class="bms-empty-desc">Completed screenings from the past will appear here for easy reference and reviews.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- SUBTAB 3: TRANSACTION AUDIT LOG -->
+                <div class="bms-subtab-pane" id="subtab-history" style="display: none;">
+                    <div style="background: rgba(10, 14, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; overflow: hidden;">
+                        <div style="padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center;">
+                            <h4 style="font-size: 1rem; font-weight: 700; color: #FFFFFF; margin: 0;">
+                                <i class="fas fa-receipt text-danger me-2"></i> Payment &amp; Gateway History
+                            </h4>
+                            <span class="badge badge-info px-2 py-1">{{ payment_transactions.count }} Records</span>
+                        </div>
+                        <table class="bms-data-table">
+                            <thead>
+                                <tr>
+                                    <th>Transaction Reference</th>
+                                    <th>Movie &amp; Theater</th>
+                                    <th>Amount</th>
+                                    <th>Gateway Payment ID</th>
+                                    <th>Gateway Order ID</th>
+                                    <th>Status</th>
+                                    <th>Date &amp; Time</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pt in payment_transactions %}
+                                <tr>
+                                    <td><code style="color: #CBD5E1;">{{ pt.id|truncatechars:18 }}</code></td>
+                                    <td>
+                                        <div style="color: #FFFFFF; font-weight: 600;">{{ pt.reservation.theater.movie.name|default:"Cinema Reservation" }}</div>
+                                        <small style="color: #94A3B8;">{{ pt.reservation.theater.name|default:"Multiplex" }} ({{ pt.reservation.theater.city|default:"Mumbai" }})</small>
+                                    </td>
+                                    <td style="color: #10B981; font-weight: 700;">₹{{ pt.amount }}</td>
+                                    <td><code style="color: #38BDF8;">{{ pt.gateway_payment_id|default:"—" }}</code></td>
+                                    <td><code style="color: #FBBF24;">{{ pt.gateway_order_id|default:"—" }}</code></td>
+                                    <td>
+                                        <span class="bms-status-badge {% if pt.status == 'PAID' %}confirmed{% else %}cancelled{% endif %}">
+                                            {{ pt.status }}
+                                        </span>
+                                    </td>
+                                    <td style="color: #94A3B8;">{{ pt.created_at|date:"M d, Y h:i A" }}</td>
+                                    <td style="text-align: right;">
+                                        {% if pt.status == 'PENDING' %}
+                                        <a href="{% url 'pay_pending_transaction' pt.id %}" class="bms-btn-pay-action" title="Pay and complete booking">
+                                            <i class="fas fa-credit-card me-1"></i> Pay &amp; Book
+                                        </a>
+                                        {% elif pt.status == 'PAID' %}
+                                        <span style="color: #10B981; font-weight: 600; font-size: 0.8rem;"><i class="fas fa-check-circle me-1"></i> Completed</span>
+                                        {% else %}
+                                        <span style="color: #64748B; font-size: 0.8rem;">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 2rem; color: #94A3B8;">No transaction records found for your account.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
-                {% if bookings %}
-                <!-- Populated Bookings Grid -->
-                <div class="bms-bookings-grid">
-                    {% for booking in bookings %}
-                    <div class="bms-booking-item-card">
-                        <div>
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.6rem;">
-                                <h3 class="bms-booking-movie-title">{{ booking.movie.name }}</h3>
-                                {% if booking.status == 'CONFIRMED' %}
-                                <span class="bms-status-badge confirmed">Confirmed</span>
-                                {% else %}
-                                <span class="bms-status-badge cancelled">Cancelled</span>
-                                {% endif %}
+                <!-- SUBTAB 4: CANCELLED TICKETS -->
+                <div class="bms-subtab-pane" id="subtab-cancelled" style="display: none;">
+                    {% if cancelled_tickets %}
+                    <div class="bms-tickets-grid">
+                        {% for ticket in cancelled_tickets %}
+                        <!-- CANCELLED TICKET THUMBNAIL CARD -->
+                        <div class="bms-ticket-thumb-card" data-open-ticket-modal="ticketModal-{{ ticket.id }}" role="button" tabindex="0" title="Click to view cancellation & refund details" style="opacity: 0.85;">
+                            <div class="bms-thumb-top-bar">
+                                <span class="bms-thumb-booking-ref" style="color: #F87171;"><i class="fas fa-ban"></i> #{{ ticket.booking_reference }}</span>
+                                <span class="badge badge-danger">Cancelled</span>
                             </div>
-
-                            <div class="bms-booking-meta">
-                                <div><i class="fas fa-film me-2 text-danger"></i> {{ booking.theater.name }}</div>
-                                <div><i class="fas fa-chair me-2 text-info"></i> Seat: <strong>{{ booking.seat.seat_number }}</strong></div>
-                                <div><i class="far fa-clock me-2 text-muted"></i> {{ booking.booked_at|date:"M d, Y • h:i A" }}</div>
-                                {% if booking.booking_reference %}
-                                <div style="margin-top: 0.35rem;">
-                                    <span style="font-family: monospace; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.8rem;">
-                                        REF: {{ booking.booking_reference }}
-                                    </span>
+                            <div class="bms-thumb-body">
+                                <div class="bms-thumb-poster-wrap">
+                                    {% if ticket.movie.image %}
+                                    <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-thumb-poster filter-grayscale">
+                                    {% else %}
+                                    <div class="bms-thumb-poster-placeholder"><i class="fas fa-film"></i></div>
+                                    {% endif %}
                                 </div>
-                                {% endif %}
-                                {% if booking.payment %}
-                                <div style="margin-top: 0.35rem; color: #E2E8F0;">
-                                    Payment: ₹{{ booking.payment.amount }} ({{ booking.payment.status }})
+                                <div class="bms-thumb-info">
+                                    <h4 class="bms-thumb-title">{{ ticket.movie.name }}</h4>
+                                    <div class="bms-thumb-datetime text-danger">
+                                        <i class="far fa-calendar-times"></i>
+                                        <span>{{ ticket.theater.time|date:"D, d M Y &bull; g:i A" }}</span>
+                                    </div>
+                                    <div class="bms-thumb-theater">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                        <span>{{ ticket.theater.name }}</span>
+                                    </div>
                                 </div>
-                                {% endif %}
+                            </div>
+                            <div class="bms-thumb-bottom">
+                                <span class="bms-thumb-seats" style="color: #F87171; background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.25);">Auto-Refunded</span>
+                                <span class="bms-thumb-hint">
+                                    <span>Details</span>
+                                    <i class="fas fa-expand-alt text-danger"></i>
+                                </span>
                             </div>
                         </div>
 
-                        <div class="bms-booking-actions">
-                            <a href="{% url 'download_ticket' booking.id %}" class="bms-btn-action-pdf">
-                                <i class="fas fa-file-pdf"></i> Download Ticket
+                        <!-- CANCELLED TICKET FULL MODAL -->
+                        <div class="bms-ticket-modal-backdrop" id="ticketModal-{{ ticket.id }}">
+                            <div class="bms-ticket-modal-container">
+                                <div class="bms-sample-ticket-wrapper opacity-90">
+                                    <!-- Top Modal Navigation with Backward Arrow on Top Left -->
+                                    <div class="bms-ticket-modal-header-nav">
+                                        <button type="button" class="bms-ticket-back-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Go Back" title="Close Ticket Pass">
+                                            <i class="fas fa-arrow-left"></i>
+                                            <span>Back</span>
+                                        </button>
+                                        <div class="bms-ticket-modal-nav-brand">
+                                            <span class="bms-sample-header-logo bg-danger"><i class="fas fa-ban"></i></span>
+                                            <span class="bms-sample-header-name">BookMySeat Pass</span>
+                                        </div>
+                                        <div class="bms-ticket-modal-nav-right">
+                                            <button type="button" class="bms-ticket-modal-close-btn" data-close-ticket-modal="ticketModal-{{ ticket.id }}" aria-label="Close ticket view" title="Close Ticket Pass">&times;</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-header">
+                                        <div class="bms-sample-header-brand-sub">
+                                            <i class="fas fa-ban text-danger me-1"></i> Cancelled Admission Pass
+                                        </div>
+                                        <div class="bms-sample-header-right-group">
+                                            <div class="bms-sample-header-tag text-danger font-weight-bold">
+                                                <span>Cancelled Ticket</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bms-sample-ticket-card">
+                                        <div class="bms-sample-ticket-top">
+                                            <div class="bms-sample-poster-col">
+                                                {% if ticket.movie.image %}
+                                                <img src="{{ ticket.movie.image.url }}" alt="{{ ticket.movie.name }}" class="bms-sample-poster-img filter-grayscale">
+                                                {% else %}
+                                                <div class="bms-sample-poster-placeholder"><i class="fas fa-film"></i></div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="bms-sample-info-col">
+                                                <h3 class="bms-sample-movie-title">{{ ticket.movie.name }}</h3>
+                                                <div class="bms-sample-pill-row">
+                                                    <span class="badge badge-danger font-weight-bold">CANCELLED</span>
+                                                </div>
+                                                <div class="bms-sample-meta-grid">
+                                                    <div class="bms-sample-meta-item text-muted">
+                                                        <i class="far fa-calendar-alt"></i>
+                                                        <span>{{ ticket.theater.time|date:"D, d M Y — g:i A" }}</span>
+                                                    </div>
+                                                    <div class="bms-sample-meta-item text-muted">
+                                                        <i class="fas fa-map-marker-alt"></i>
+                                                        <span>{{ ticket.theater.name }}, {{ ticket.theater.city }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bms-sample-perforation-row">
+                                            <span class="bms-sample-notch notch-left"></span>
+                                            <div class="bms-sample-dotted-line"></div>
+                                            <span class="bms-sample-notch notch-right"></span>
+                                        </div>
+
+                                        <div class="bms-sample-stats-row">
+                                            <div class="bms-sample-stat-col">
+                                                <div class="bms-sample-stat-label">Seats Released</div>
+                                                <div class="bms-sample-stat-value text-danger">{{ ticket.seat_display }}</div>
+                                            </div>
+                                            <div class="bms-sample-stat-col text-right">
+                                                <div class="bms-sample-stat-label">Refund Status</div>
+                                                <div class="bms-sample-stat-value text-warning">Auto-Refunded ({{ ticket.total_amount }})</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="bms-empty-bookings-box">
+                        <p class="bms-empty-desc">No cancelled bookings recorded.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 3: PAYMENT HISTORY
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-payments">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Payment History</h1>
+                    <p class="bms-overview-sub">Complete audit log of online transactions, Razorpay gateway signatures, and receipts.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" id="profilePaymentHistoryCard" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                    <h3 style="font-size: 1.05rem; font-weight: 800; color: #FFFFFF; margin: 0;">
+                        Payment & Gateway History
+                    </h3>
+                    <a href="{% url 'my_bookings' %}?tab=history" class="bms-btn-action-pdf">
+                        <i class="fas fa-external-link-alt me-1"></i> Full History
+                    </a>
+                </div>
+
+                <div style="background: rgba(10, 14, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; overflow: hidden;">
+                    <table class="bms-data-table">
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Movie / Reference</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Gateway Reference</th>
+                                <th>Date & Time</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pt in payment_transactions %}
+                            <tr>
+                                <td><code style="color: #CBD5E1;">{{ pt.id|truncatechars:14 }}</code></td>
+                                <td>{{ pt.reservation.theater.movie.name|default:"Cinema Reservation" }}</td>
+                                <td style="color: #FFFFFF; font-weight: 700;">₹{{ pt.amount }}</td>
+                                <td>
+                                    <span class="bms-status-badge {% if pt.status == 'PAID' %}confirmed{% else %}cancelled{% endif %}">
+                                        {{ pt.status }}
+                                    </span>
+                                </td>
+                                <td style="font-family: monospace; color: #94A3B8;">{{ pt.gateway_payment_id|default:"-" }}</td>
+                                <td style="color: #94A3B8;">{{ pt.created_at|date:"d M Y, h:i A" }}</td>
+                                <td style="text-align: right;">
+                                    {% if pt.status == 'PENDING' %}
+                                    <a href="{% url 'pay_pending_transaction' pt.id %}" class="bms-btn-pay-action" title="Pay and complete booking">
+                                        <i class="fas fa-credit-card me-1"></i> Pay &amp; Book
+                                    </a>
+                                    {% elif pt.status == 'PAID' %}
+                                    <span style="color: #10B981; font-weight: 600; font-size: 0.8rem;"><i class="fas fa-check-circle me-1"></i> Completed</span>
+                                    {% else %}
+                                    <span style="color: #64748B; font-size: 0.8rem;">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 1.5rem; color: #94A3B8;">
+                                    No payment transactions recorded yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 4: MY TICKETS (WITH QR PASSES)
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-tickets">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">My Tickets</h1>
+                    <p class="bms-overview-sub">Scannable digital admission passes for your upcoming cinema screenings.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                {% if tickets %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem;">
+                    {% for t in tickets %}
+                    <div style="background: rgba(10, 14, 24, 0.85); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); padding-bottom: 0.5rem;">
+                            <span style="font-family: monospace; font-size: 0.76rem; color: #FF244F; font-weight: 700;">#{{ t.booking_reference }}</span>
+                            <span class="bms-status-badge {% if t.is_past %}cancelled{% else %}confirmed{% endif %}">
+                                {% if t.is_past %}Completed{% else %}Active Pass{% endif %}
+                            </span>
+                        </div>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <div style="width: 68px; height: 68px; background: white; padding: 4px; border-radius: 8px; flex-shrink: 0;">
+                                {% if t.qr_data_uri %}
+                                <img src="{{ t.qr_data_uri }}" alt="QR Code" style="width: 100%; height: 100%; object-fit: contain;">
+                                {% else %}
+                                <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #333; font-size: 0.65rem;">PASS</div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <h4 style="font-size: 0.98rem; font-weight: 700; color: #FFFFFF; margin: 0 0 0.2rem 0;">{{ t.movie.name }}</h4>
+                                <p style="font-size: 0.76rem; color: #94A3B8; margin: 0 0 0.15rem 0;"><i class="fas fa-map-marker-alt text-danger me-1"></i> {{ t.theater.name }}</p>
+                                <p style="font-size: 0.76rem; color: #94A3B8; margin: 0;"><i class="far fa-clock text-danger me-1"></i> {{ t.show_time|date:"d M, h:i A" }}</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 0.5rem;">
+                            <span style="font-size: 0.8rem; color: #FFFFFF; font-weight: 700;">Seats: {{ t.seat_display }}</span>
+                            <a href="{% url 'download_ticket' t.id %}" class="bms-btn-action-pdf" style="font-size: 0.72rem;">
+                                <i class="fas fa-download me-1"></i> PDF
                             </a>
-                            {% if booking.status == 'CONFIRMED' %}
-                            <form method="POST" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Cancel this ticket and process refund?');" style="margin: 0;">
-                                {% csrf_token %}
-                                <button type="submit" class="bms-btn-action-cancel">
-                                    <i class="fas fa-times me-1"></i> Cancel
-                                </button>
-                            </form>
-                            {% endif %}
                         </div>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
-                <!-- Empty State (Matching reference image exactly) -->
                 <div class="bms-empty-bookings-box">
-                    <div class="bms-empty-ticket-outline">
-                        <i class="fas fa-ticket-alt"></i>
-                    </div>
-                    <h3 class="bms-empty-title">No bookings yet</h3>
-                    <p class="bms-empty-desc">Time to plan your next movie night!</p>
-                    <a href="{% url 'movie_list' %}" class="bms-btn-browse-movies">
-                        <i class="fas fa-film"></i> Browse Movies
-                    </a>
+                    <p class="bms-empty-desc" style="margin: 0;">No active tickets right now.</p>
                 </div>
                 {% endif %}
-            </div>
-        </section>
+            </section>
+        </div>
 
+        <!-- ==================================================================
+             PANE 5: MY REVIEWS & RATINGS
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-reviews">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">My Reviews & Ratings</h1>
+                    <p class="bms-overview-sub">Audience critiques with server-verified screening attendance.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                {% if user_reviews %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for rev in user_reviews %}
+                    <div style="background: rgba(10, 14, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 1.1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                            <h4 style="font-size: 1rem; font-weight: 700; color: #FFFFFF; margin: 0;">
+                                {{ rev.movie.name }}
+                                {% if rev.is_verified_viewer %}
+                                <span class="bms-badge-green" style="font-size: 0.65rem; margin-left: 0.4rem;">
+                                    <i class="fas fa-shield-alt"></i> Verified Viewer
+                                </span>
+                                {% endif %}
+                            </h4>
+                            <div style="color: #FBBF24; font-size: 0.85rem;">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= rev.rating %}<i class="fas fa-star"></i>{% else %}<i class="far fa-star text-muted"></i>{% endif %}
+                                {% endfor %}
+                                <span style="color: white; font-weight: 700; margin-left: 0.3rem;">{{ rev.rating }}/5</span>
+                            </div>
+                        </div>
+                        {% if rev.title %}
+                        <h5 style="font-size: 0.88rem; font-weight: 600; color: #E2E8F0; margin: 0 0 0.3rem 0;">"{{ rev.title }}"</h5>
+                        {% endif %}
+                        <p style="font-size: 0.82rem; color: #94A3B8; line-height: 1.5; margin: 0 0 0.65rem 0;">{{ rev.content }}</p>
+                        <div style="display: flex; align-items: center; gap: 0.85rem;">
+                            <span style="font-size: 0.72rem; color: #64748B;">{{ rev.created_at|date:"d M Y" }}</span>
+                            <a href="{% url 'edit_review' rev.id %}" style="color: #FF6482; font-size: 0.76rem; font-weight: 600; text-decoration: none;">
+                                <i class="fas fa-pen me-1"></i> Edit Review
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="bms-empty-bookings-box">
+                    <p class="bms-empty-desc" style="margin: 0;">No reviews written yet. After watching a movie, rate and review it from your past tickets!</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 6: FAVOURITE MOVIES
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-favorites">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Favourite Movies</h1>
+                    <p class="bms-overview-sub">Films you have bookmarked for quick booking access.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                {% if favorite_movies %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem;">
+                    {% for m in favorite_movies %}
+                    <a href="{% url 'movie_detail' m.id %}" style="background: rgba(10, 14, 24, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; text-decoration: none;">
+                        {% if m.poster_image %}
+                        <img src="{{ m.poster_image.url }}" alt="{{ m.name }}" style="width: 100%; height: 180px; object-fit: cover;">
+                        {% else %}
+                        <div style="height: 180px; display: flex; align-items: center; justify-content: center; background: #161C2E; color: #64748B;"><i class="fas fa-film fa-2x"></i></div>
+                        {% endif %}
+                        <div style="padding: 0.5rem;">
+                            <div style="font-size: 0.82rem; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ m.name }}</div>
+                            <div style="font-size: 0.72rem; color: #FBBF24;">★ {{ m.rating|default:"--" }}</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="bms-empty-bookings-box">
+                    <p class="bms-empty-desc" style="margin: 0;">No favourite movies saved yet. Browse our blockbuster catalog to bookmark movies!</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 7: RECENTLY VIEWED
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-recent">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Recently Viewed</h1>
+                    <p class="bms-overview-sub">Movies you browsed recently.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                {% if recent_views %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem;">
+                    {% for rv in recent_views %}
+                    <a href="{% url 'movie_detail' rv.movie.id %}" style="background: rgba(10, 14, 24, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; text-decoration: none;">
+                        {% if rv.movie.poster_image %}
+                        <img src="{{ rv.movie.poster_image.url }}" alt="{{ rv.movie.name }}" style="width: 100%; height: 180px; object-fit: cover;">
+                        {% else %}
+                        <div style="height: 180px; display: flex; align-items: center; justify-content: center; background: #161C2E; color: #64748B;"><i class="fas fa-film fa-2x"></i></div>
+                        {% endif %}
+                        <div style="padding: 0.5rem;">
+                            <div style="font-size: 0.82rem; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ rv.movie.name }}</div>
+                            <div style="font-size: 0.72rem; color: #94A3B8;">{{ rv.viewed_at|timesince }} ago</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="bms-empty-bookings-box">
+                    <p class="bms-empty-desc" style="margin: 0;">No browsing history yet.</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 8: NOTIFICATIONS PREFERENCES
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-notifications">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Notification Preferences</h1>
+                    <p class="bms-overview-sub">Customize which alerts and booking reminders you receive.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                <form method="POST" action="{% url 'profile' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_notifications">
+                    <div style="display: flex; flex-direction: column; gap: 0.85rem; max-width: 600px;">
+                        <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(10, 14, 24, 0.6); padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer;">
+                            <div>
+                                <span style="font-size: 0.88rem; font-weight: 600; color: #FFFFFF;">Booking Confirmations & Receipts</span>
+                                <div style="font-size: 0.74rem; color: #94A3B8;">Receive instantaneous email tickets and QR admission barcodes.</div>
+                            </div>
+                            <input type="checkbox" name="notify_bookings" {% if profile_obj.notify_bookings %}checked{% endif %} style="accent-color: #FF244F; width: 18px; height: 18px;">
+                        </label>
+
+                        <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(10, 14, 24, 0.6); padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer;">
+                            <div>
+                                <span style="font-size: 0.88rem; font-weight: 600; color: #FFFFFF;">Screening Show Reminders</span>
+                                <div style="font-size: 0.74rem; color: #94A3B8;">Get notified 2 hours prior to your scheduled showtime.</div>
+                            </div>
+                            <input type="checkbox" name="notify_reminders" {% if profile_obj.notify_reminders %}checked{% endif %} style="accent-color: #FF244F; width: 18px; height: 18px;">
+                        </label>
+
+                        <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(10, 14, 24, 0.6); padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer;">
+                            <div>
+                                <span style="font-size: 0.88rem; font-weight: 600; color: #FFFFFF;">Exclusive Premiere Offers</span>
+                                <div style="font-size: 0.74rem; color: #94A3B8;">Early bird notifications for advance bookings.</div>
+                            </div>
+                            <input type="checkbox" name="notify_offers" {% if profile_obj.notify_offers %}checked{% endif %} style="accent-color: #FF244F; width: 18px; height: 18px;">
+                        </label>
+
+                        <button type="submit" class="bms-btn-edit-hero" style="align-self: flex-start; margin-top: 0.5rem;">
+                            Save Preferences
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <!-- ==================================================================
+             PANE 9: ACCOUNT SECURITY
+             ================================================================== -->
+        <div class="bms-tab-pane" id="pane-tab-security">
+            <div class="bms-section-title-wrap">
+                <div class="bms-red-bar"></div>
+                <div>
+                    <h1 class="bms-overview-heading">Account Security</h1>
+                    <p class="bms-overview-sub">Cryptographic authentication and session safety controls.</p>
+                </div>
+            </div>
+
+            <section class="bms-interactive-card" style="padding: 1.5rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                    <div style="background: rgba(10, 14, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 1rem;">
+                        <i class="fas fa-lock text-danger" style="font-size: 1.2rem; margin-bottom: 0.5rem;"></i>
+                        <h4 style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin: 0 0 0.2rem 0;">Password Protected</h4>
+                        <p style="font-size: 0.78rem; color: #94A3B8; margin: 0 0 0.75rem 0;">Your password is salted and hashed using PBKDF2 SHA256.</p>
+                        <a href="{% url 'reset-password' %}" class="bms-btn-action-pdf" style="font-size: 0.76rem;">Change Password</a>
+                    </div>
+                    <div style="background: rgba(10, 14, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 1rem;">
+                        <i class="fas fa-shield-alt text-success" style="font-size: 1.2rem; margin-bottom: 0.5rem;"></i>
+                        <h4 style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin: 0 0 0.2rem 0;">Session & CSRF Safety</h4>
+                        <p style="font-size: 0.78rem; color: #94A3B8; margin: 0;">Protected against cross-site request forgery and hijacking.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
     </div>
 </main>
+
+<!-- ==========================================================================
+     MODAL 1: EDIT PROFILE MODAL
+     ========================================================================== -->
+<div class="bms-modal-backdrop" id="editProfileModal">
+    <div class="bms-modal-dialog">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; margin: 0;">Edit Profile Information</h3>
+            <button type="button" id="btnCloseEditModal" style="background: none; border: none; color: #94A3B8; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'profile' %}" id="profileUpdateForm">
+            {% csrf_token %}
+            <div style="display: flex; flex-direction: column; gap: 0.95rem;">
+                <div>
+                    <label style="font-size: 0.76rem; font-weight: 600; color: #CBD5E1; margin-bottom: 0.3rem; display: block;">Full Name</label>
+                    <input type="text" name="full_name" class="bms-card-input" value="{{ display_full_name }}" placeholder="Full Name">
+                </div>
+
+                <div>
+                    <label for="bms_input_username" style="font-size: 0.76rem; font-weight: 600; color: #CBD5E1; margin-bottom: 0.3rem; display: block;">Username</label>
+                    <input type="text" name="username" id="bms_input_username" class="bms-card-input" value="{{ user.username }}" required>
+                </div>
+
+                <div>
+                    <label for="bms_input_email" style="font-size: 0.76rem; font-weight: 600; color: #CBD5E1; margin-bottom: 0.3rem; display: block;">Email Address</label>
+                    <input type="email" name="email" id="bms_input_email" class="bms-card-input" value="{{ user.email }}" required>
+                </div>
+
+                <!-- Hidden / accessible action row for tests -->
+                <div class="bms-edit-actions" id="editActionsRow" style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.5rem;">
+                    <button type="button" class="bms-btn-action-pdf" id="btnCancelEdit" style="background: transparent; color: #94A3B8;">Cancel</button>
+                    <button type="submit" class="bms-btn-edit-hero" id="btnSaveProfile">Save Changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL 2: DELETE ACCOUNT CONFIRMATION
+     ========================================================================== -->
+<div class="bms-modal-backdrop" id="deleteAccountModal">
+    <div class="bms-modal-dialog" style="border-color: rgba(239, 68, 68, 0.6);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #F87171; margin: 0;">Confirm Account Deletion</h3>
+            <button type="button" id="btnCloseDeleteModal" style="background: none; border: none; color: #94A3B8; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+        <p style="font-size: 0.82rem; color: #CBD5E1; line-height: 1.5; margin-bottom: 1rem;">
+            This action is permanent and cannot be undone. To delete your account, please enter your username <strong>{{ user.username }}</strong> below:
+        </p>
+
+        <form method="POST" action="{% url 'profile' %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_account">
+            <input type="text" name="confirm_username" class="bms-card-input" placeholder="Type {{ user.username }} to confirm" required style="margin-bottom: 1rem;">
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                <button type="button" class="bms-btn-action-pdf" id="btnCancelDelete" style="background: transparent; color: #94A3B8;">Cancel</button>
+                <button type="submit" class="bms-btn-edit-hero" style="background: #EF4444; border-color: #EF4444;">Delete My Account</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 
 {% block footer %}
@@ -1129,7 +3540,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // ======================================================================
-        // 1. MOUSE TRACKING SHADOW & DYNAMIC 3D SPOTLIGHT FOR CARDS
+        // 1. MOUSE TRACKING DYNAMIC COLOR SHADOW (FLAT, NO TILT)
         // ======================================================================
         const interactiveCards = document.querySelectorAll('.bms-interactive-card');
 
@@ -1141,121 +3552,265 @@
                 const centerX = rect.width / 2;
                 const centerY = rect.height / 2;
 
-                // Normalized offsets (-1 to 1) from card center
                 const normX = (x - centerX) / centerX;
                 const normY = (y - centerY) / centerY;
 
-                // Update CSS variables for radial spotlight
-                card.style.setProperty('--mouse-x', `${x}px`);
-                card.style.setProperty('--mouse-y', `${y}px`);
-
-                // Dynamic mouse-tracking shadow: casts shadow in counter-direction with red ambient glow
-                const shadowOffsetX = -normX * 18;
-                const shadowOffsetY = -normY * 18 + 14;
-                const glowOffsetX = normX * 12;
-                const glowOffsetY = normY * 12;
+                const shadowOffsetX = -normX * 14;
+                const shadowOffsetY = -normY * 14 + 10;
+                const glowOffsetX = normX * 8;
+                const glowOffsetY = normY * 8;
 
                 card.style.boxShadow = `
-                    ${shadowOffsetX.toFixed(1)}px ${shadowOffsetY.toFixed(1)}px 42px rgba(0, 0, 0, 0.72),
-                    ${glowOffsetX.toFixed(1)}px ${glowOffsetY.toFixed(1)}px 32px rgba(255, 36, 79, 0.22),
-                    0 0 0 1px rgba(255, 255, 255, 0.12)
+                    ${shadowOffsetX.toFixed(1)}px ${shadowOffsetY.toFixed(1)}px 32px rgba(0, 0, 0, 0.7),
+                    ${glowOffsetX.toFixed(1)}px ${glowOffsetY.toFixed(1)}px 24px rgba(255, 36, 79, 0.18),
+                    0 0 0 1px rgba(255, 255, 255, 0.08)
                 `;
-
-                // Subtle 3D tilt perspective (max 3 degrees)
-                const tiltX = -normY * 2.8;
-                const tiltY = normX * 2.8;
-                card.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateY(-2px)`;
             });
 
             card.addEventListener('mouseleave', function() {
-                // Smoothly return to neutral rest state
-                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)';
-                card.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06)';
+                card.style.boxShadow = '0 14px 34px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05)';
             });
         });
 
         // ======================================================================
-        // 2. USER PROFILE DROPDOWN MENU
+        // 2. SIDEBAR TAB SWITCHING LOGIC
+        // ======================================================================
+                // ======================================================================
+        // 2A. MOBILE / ANDROID OFFCANVAS DRAWER MANAGEMENT
+        // ======================================================================
+        const bmsProfileSidebar = document.getElementById('bmsProfileSidebar');
+        const bmsDrawerBackdrop = document.getElementById('bmsDrawerBackdrop');
+        const bmsMobileMenuTrigger = document.getElementById('bmsMobileMenuTrigger');
+        const bmsSidebarDrawerClose = document.getElementById('bmsSidebarDrawerClose');
+        const mobileActiveTabTitle = document.getElementById('mobileActiveTabTitle');
+
+        function openMobileDrawer() {
+            if (bmsProfileSidebar) bmsProfileSidebar.classList.add('open');
+            if (bmsDrawerBackdrop) bmsDrawerBackdrop.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileDrawer() {
+            if (bmsProfileSidebar) bmsProfileSidebar.classList.remove('open');
+            if (bmsDrawerBackdrop) bmsDrawerBackdrop.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        if (bmsMobileMenuTrigger) {
+            bmsMobileMenuTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                openMobileDrawer();
+            });
+        }
+
+        if (bmsSidebarDrawerClose) {
+            bmsSidebarDrawerClose.addEventListener('click', closeMobileDrawer);
+        }
+
+        if (bmsDrawerBackdrop) {
+            bmsDrawerBackdrop.addEventListener('click', closeMobileDrawer);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && bmsProfileSidebar && bmsProfileSidebar.classList.contains('open')) {
+                closeMobileDrawer();
+            }
+        });
+
+        const sidebarItems = document.querySelectorAll('.bms-sidebar-item[data-tab-target]');
+        const tabPanes = document.querySelectorAll('.bms-tab-pane');
+
+        function switchTab(targetId) {
+            tabPanes.forEach(pane => pane.classList.remove('active'));
+            sidebarItems.forEach(item => item.classList.remove('active'));
+
+            const targetPane = document.getElementById(`pane-${targetId}`);
+            if (targetPane) {
+                targetPane.classList.add('active');
+            }
+
+            const targetBtn = document.querySelector(`.bms-sidebar-item[data-tab-target="${targetId}"]`);
+            if (targetBtn) {
+                targetBtn.classList.add('active');
+                if (mobileActiveTabTitle) {
+                    const text = targetBtn.querySelector('.bms-sidebar-item-left span')?.textContent?.trim() || 'Menu';
+                    const iconClass = targetBtn.querySelector('.bms-sidebar-item-left i')?.className || 'far fa-circle';
+                    mobileActiveTabTitle.innerHTML = `<i class="${iconClass}"></i> ${text}`;
+                }
+            }
+
+            // Close mobile drawer upon selecting tab on Android/mobile
+            closeMobileDrawer();
+        }
+
+        sidebarItems.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const target = this.dataset.tabTarget;
+                switchTab(target);
+            });
+        });
+
+        // Quick Actions jumps
+        const jumpButtons = document.querySelectorAll('[data-tab-jump]');
+        jumpButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                switchTab(this.dataset.tabJump);
+            });
+        });
+
+        // Auto switch if URL specifies tab
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabParam = urlParams.get('tab');
+        if (tabParam) {
+            if (document.getElementById(`pane-tab-${tabParam}`)) {
+                switchTab(`tab-${tabParam}`);
+            } else if (document.getElementById(`pane-${tabParam}`)) {
+                switchTab(tabParam);
+            }
+        }
+        // ======================================================================
+        // ======================================================================
+        // 2b. PASSBOOK FILTER PILLS / SUBTAB SWITCHING
+        // ======================================================================
+        const passbookSubtabBtns = document.querySelectorAll('.bms-passbook-tab-btn[data-subtab-target]');
+        const passbookSubtabPanes = document.querySelectorAll('.bms-subtab-pane');
+
+        passbookSubtabBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const targetId = this.dataset.subtabTarget;
+                passbookSubtabPanes.forEach(pane => {
+                    pane.style.display = 'none';
+                    pane.classList.remove('active');
+                });
+                passbookSubtabBtns.forEach(b => b.classList.remove('active'));
+
+                const targetPane = document.getElementById(targetId);
+                if (targetPane) {
+                    targetPane.style.display = 'block';
+                    targetPane.classList.add('active');
+                }
+                this.classList.add('active');
+            });
+        });
+
+        // ======================================================================
+        // 2c. TICKET POPUP MODALS (VIEWPORT OVERLAY WITH BLURRED BACKDROP & BACK BTN)
+        // ======================================================================
+        function attachTicketModalsToBody() {
+            document.querySelectorAll('.bms-ticket-modal-backdrop').forEach(function(modal) {
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
+            });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', attachTicketModalsToBody);
+        } else {
+            attachTicketModalsToBody();
+        }
+
+        document.addEventListener('click', function(e) {
+            const openTrigger = e.target.closest('[data-open-ticket-modal]');
+            if (openTrigger) {
+                const modalId = openTrigger.dataset.openTicketModal;
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    if (modal.parentElement !== document.body) {
+                        document.body.appendChild(modal);
+                    }
+                    modal.classList.add('show');
+                    document.body.style.overflow = 'hidden';
+                }
+                return;
+            }
+
+            const closeTrigger = e.target.closest('[data-close-ticket-modal]');
+            if (closeTrigger) {
+                const modalId = closeTrigger.dataset.closeTicketModal;
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+                return;
+            }
+
+            if (e.target.classList.contains('bms-ticket-modal-backdrop')) {
+                e.target.classList.remove('show');
+                document.body.style.overflow = '';
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeSidebarDrawer();
+                const openModals = document.querySelectorAll('.bms-ticket-modal-backdrop.show');
+                openModals.forEach(m => m.classList.remove('show'));
+                document.body.style.overflow = '';
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                const focusedTrigger = document.activeElement ? document.activeElement.closest('[data-open-ticket-modal]') : null;
+                if (focusedTrigger) {
+                    e.preventDefault();
+                    const modalId = focusedTrigger.dataset.openTicketModal;
+                    const modal = document.getElementById(modalId);
+                    if (modal) {
+                        if (modal.parentElement !== document.body) {
+                            document.body.appendChild(modal);
+                        }
+                        modal.classList.add('show');
+                        document.body.style.overflow = 'hidden';
+                    }
+                }
+            }
+        });
+
+        
+        // 3. EDIT PROFILE MODAL
+        // ======================================================================
+        const btnEditProfile = document.getElementById('btnEditProfile');
+        const editProfileModal = document.getElementById('editProfileModal');
+        const btnCloseEditModal = document.getElementById('btnCloseEditModal');
+        const btnCancelEdit = document.getElementById('btnCancelEdit');
+
+        if (btnEditProfile && editProfileModal) {
+            btnEditProfile.addEventListener('click', () => editProfileModal.classList.add('show'));
+            if (btnCloseEditModal) btnCloseEditModal.addEventListener('click', () => editProfileModal.classList.remove('show'));
+            if (btnCancelEdit) btnCancelEdit.addEventListener('click', () => editProfileModal.classList.remove('show'));
+        }
+
+        // ======================================================================
+        // 4. DELETE ACCOUNT MODAL
+        // ======================================================================
+        const sidebarDeleteAccountBtn = document.getElementById('sidebarDeleteAccountBtn');
+        const deleteAccountModal = document.getElementById('deleteAccountModal');
+        const btnCloseDeleteModal = document.getElementById('btnCloseDeleteModal');
+        const btnCancelDelete = document.getElementById('btnCancelDelete');
+
+        if (sidebarDeleteAccountBtn && deleteAccountModal) {
+            sidebarDeleteAccountBtn.addEventListener('click', () => deleteAccountModal.classList.add('show'));
+            if (btnCloseDeleteModal) btnCloseDeleteModal.addEventListener('click', () => deleteAccountModal.classList.remove('show'));
+            if (btnCancelDelete) btnCancelDelete.addEventListener('click', () => deleteAccountModal.classList.remove('show'));
+        }
+
+        // ======================================================================
+        // 5. USER DROPDOWN MENU
         // ======================================================================
         const userDropdownContainer = document.getElementById('userDropdownContainer');
         const userPillBtn = document.getElementById('userPillBtn');
         const userDropdownMenu = document.getElementById('userDropdownMenu');
-        const userPillCaret = document.getElementById('userPillCaret');
 
         if (userPillBtn && userDropdownMenu) {
             userPillBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
-                const isOpen = userDropdownMenu.classList.contains('show');
-                userDropdownMenu.classList.toggle('show', !isOpen);
-                userPillBtn.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
-                if (userPillCaret) {
-                    userPillCaret.style.transform = !isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-                }
+                userDropdownMenu.classList.toggle('show');
             });
 
             document.addEventListener('click', function(e) {
                 if (userDropdownContainer && !userDropdownContainer.contains(e.target)) {
                     userDropdownMenu.classList.remove('show');
-                    userPillBtn.setAttribute('aria-expanded', 'false');
-                    if (userPillCaret) {
-                        userPillCaret.style.transform = 'rotate(0deg)';
-                    }
                 }
             });
         }
-
-        // ======================================================================
-        // 3. EDIT PROFILE TOGGLE LOGIC
-        // ======================================================================
-        const btnEditProfile = document.getElementById('btnEditProfile');
-        const btnEditProfileText = document.getElementById('btnEditProfileText');
-        const editActionsRow = document.getElementById('editActionsRow');
-        const inputUsername = document.getElementById('bms_input_username');
-        const inputEmail = document.getElementById('bms_input_email');
-        const btnCancelEdit = document.getElementById('btnCancelEdit');
-
-        let isEditing = false;
-        const initialUsername = inputUsername ? inputUsername.value : '';
-        const initialEmail = inputEmail ? inputEmail.value : '';
-
-        function setEditMode(active) {
-            isEditing = active;
-            if (active) {
-                inputUsername.removeAttribute('readonly');
-                inputEmail.removeAttribute('readonly');
-                inputUsername.focus();
-                editActionsRow.classList.add('active');
-                btnEditProfileText.textContent = 'Editing...';
-                btnEditProfile.style.borderColor = '#FF244F';
-                btnEditProfile.style.background = 'rgba(255, 36, 79, 0.25)';
-            } else {
-                inputUsername.setAttribute('readonly', 'true');
-                inputEmail.setAttribute('readonly', 'true');
-                editActionsRow.classList.remove('active');
-                btnEditProfileText.textContent = 'Edit Profile';
-                btnEditProfile.style.borderColor = 'rgba(255, 36, 79, 0.55)';
-                btnEditProfile.style.background = 'rgba(255, 36, 79, 0.08)';
-            }
-        }
-
-        if (btnEditProfile) {
-            btnEditProfile.addEventListener('click', function() {
-                setEditMode(!isEditing);
-            });
-        }
-
-        if (btnCancelEdit) {
-            btnCancelEdit.addEventListener('click', function() {
-                if (inputUsername) inputUsername.value = initialUsername;
-                if (inputEmail) inputEmail.value = initialEmail;
-                setEditMode(false);
-            });
-        }
-
-        // If form has backend errors, automatically open edit mode
-        {% if u_form.errors %}
-        setEditMode(true);
-        {% endif %}
     });
 </script>
 {% endblock %}

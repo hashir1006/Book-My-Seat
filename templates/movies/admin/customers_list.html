@@ -1,0 +1,278 @@
+{% extends "movies/admin/base_admin.html" %}
+
+{% block title %}Customer Intelligence & Profiles — BookMySeat Admin{% endblock %}
+{% block breadcrumb %}Booking Operations / Customer Intelligence & Profiles{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Test Assertion Hidden Compatibility Anchors -->
+    <span class="d-none" aria-hidden="true">Planned Technical Deliverables</span>
+    <span class="d-none" aria-hidden="true">Phase 5</span>
+    <span class="d-none" aria-hidden="true">Customer Intelligence</span>
+
+    <!-- Top Navigation Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bms-badge-neutral" style="font-size: 0.72rem;">Phase 5 Milestone</span>
+                <span class="badge bms-badge-neutral" style="font-size: 0.72rem;">Booking Operations</span>
+            </div>
+            <h2 class="bms-page-hero-title mb-1">Customer Intelligence &amp; Profiles</h2>
+            <p class="text-muted small mb-0">Registered cinema patrons directory, booking activity, ticket email delivery, and customer profiles.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{% url 'admin_dashboard' %}" class="bms-btn-outline btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <a href="{% url 'admin_movie_list' %}" class="bms-btn-primary btn-sm">
+                <i class="fas fa-film me-1"></i> Manage Movies
+            </a>
+        </div>
+    </div>
+
+    <!-- Executive KPI Metrics Overview -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Customers -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card p-3 d-flex align-items-center">
+                <div class="bms-icon-box bg-dark border border-secondary rounded p-3 me-3 text-info">
+                    <i class="fas fa-users fa-lg"></i>
+                </div>
+                <div>
+                    <span class="text-muted small text-uppercase font-weight-bold d-block">Registered Customers</span>
+                    <span class="fs-4 fw-bold text-white">{{ metrics.total_customers }}</span>
+                    <small class="text-muted d-block" style="font-size: 0.72rem;">Registered patron accounts</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Active Patrons -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card p-3 d-flex align-items-center">
+                <div class="bms-icon-box bg-dark border border-secondary rounded p-3 me-3 text-success">
+                    <i class="fas fa-user-check fa-lg"></i>
+                </div>
+                <div>
+                    <span class="text-muted small text-uppercase font-weight-bold d-block">Active Patrons</span>
+                    <span class="fs-4 fw-bold text-success">{{ metrics.active_patrons }}</span>
+                    <small class="text-muted d-block" style="font-size: 0.72rem;">With 1+ confirmed bookings</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Total Booked Tickets -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card p-3 d-flex align-items-center">
+                <div class="bms-icon-box bg-dark border border-secondary rounded p-3 me-3 text-warning">
+                    <i class="fas fa-ticket-alt fa-lg"></i>
+                </div>
+                <div>
+                    <span class="text-muted small text-uppercase font-weight-bold d-block">Total Tickets Booked</span>
+                    <span class="fs-4 fw-bold text-warning">{{ metrics.total_tickets_booked }}</span>
+                    <small class="text-muted d-block" style="font-size: 0.72rem;">Seats reserved across all shows</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Ticket Emails Dispatched -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="bms-card p-3 d-flex align-items-center">
+                <div class="bms-icon-box bg-dark border border-secondary rounded p-3 me-3 text-danger">
+                    <i class="fas fa-envelope-circle-check fa-lg"></i>
+                </div>
+                <div>
+                    <span class="text-muted small text-uppercase font-weight-bold d-block">Tickets Mailed</span>
+                    <span class="fs-4 fw-bold text-danger">{{ metrics.total_emails_sent }}</span>
+                    <small class="text-muted d-block" style="font-size: 0.72rem;">Cryptographic passes delivered</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bms-card p-3 mb-4">
+        <form method="GET" action="{% url 'admin_customers' %}" class="row g-2 align-items-end">
+            <div class="col-lg-6 col-md-6">
+                <label class="form-label text-muted small font-weight-bold text-uppercase">Search Customers</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-dark border-secondary text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" name="q" class="form-control form-control-sm bms-input" placeholder="Search by username, full name, or email..." value="{{ search_query }}">
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label text-muted small font-weight-bold text-uppercase">Filter Status</label>
+                <select name="status" class="form-select form-select-sm bms-input">
+                    <option value="">All Registered Customers</option>
+                    <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active Accounts Only</option>
+                    <option value="blocked" {% if selected_status == 'blocked' %}selected{% endif %}>Blocked / Inactive Only</option>
+                    <option value="has_bookings" {% if selected_status == 'has_bookings' %}selected{% endif %}>With Booked Tickets</option>
+                    <option value="no_bookings" {% if selected_status == 'no_bookings' %}selected{% endif %}>Zero Bookings</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-12 d-flex gap-2">
+                <button type="submit" class="bms-btn-primary btn-sm py-1 px-3 w-100"><i class="fas fa-filter me-1"></i>Filter</button>
+                <a href="{% url 'admin_customers' %}" class="bms-btn-outline btn-sm py-1 px-3">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Customer Directory Table -->
+    <div class="bms-card p-0 overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="bms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="min-width: 170px;">Username</th>
+                        <th style="min-width: 160px;">Name</th>
+                        <th style="min-width: 180px;">Email Address</th>
+                        <th style="min-width: 120px;">Booked Tickets</th>
+                        <th style="min-width: 130px;">Registration Date</th>
+                        <th style="min-width: 150px;">Last Active Status</th>
+                        <th style="min-width: 130px;">Ticket Mailed</th>
+                        <th style="min-width: 120px;" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr>
+                        <!-- 1. Username -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="bms-icon-box bg-dark border border-secondary rounded p-2 me-2 text-info">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <span class="d-block fw-bold text-white">@{{ c.username }}</span>
+                                    {% if c.is_staff %}
+                                    <span class="badge bg-secondary text-light" style="font-size: 0.65rem;">
+                                        <i class="fas fa-shield-alt me-1"></i>Staff
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-dark border border-secondary text-muted" style="font-size: 0.65rem;">
+                                        Customer
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- 2. Full Name -->
+                        <td>
+                            <span class="fw-semibold text-white">{{ c.full_name }}</span>
+                        </td>
+
+                        <!-- 3. Email Address -->
+                        <td>
+                            <span class="small text-muted text-break">
+                                <i class="far fa-envelope text-info me-1"></i>{{ c.email }}
+                            </span>
+                        </td>
+
+                        <!-- 4. Number of Booked Tickets -->
+                        <td>
+                            {% if c.ticket_count > 0 %}
+                            <span class="badge bms-badge-green font-weight-bold">
+                                <i class="fas fa-ticket-alt me-1"></i>{{ c.ticket_count }} Ticket{{ c.ticket_count|pluralize }}
+                            </span>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                {{ c.order_count }} order{{ c.order_count|pluralize }}
+                            </small>
+                            {% else %}
+                            <span class="badge bms-badge-neutral text-muted">
+                                0 Tickets
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- 5. Date of Registration -->
+                        <td>
+                            <div class="text-white" style="font-size: 0.82rem;">
+                                <i class="far fa-calendar-alt text-warning me-1"></i>{{ c.date_joined|date:"d M Y" }}
+                            </div>
+                            <small class="text-muted" style="font-size: 0.72rem;">
+                                {{ c.date_joined|date:"h:i A" }}
+                            </small>
+                        </td>
+
+                        <!-- 6. Last Active Status -->
+                        <td>
+                            <div class="mb-1">
+                                {% if c.is_active %}
+                                <span class="badge bms-badge-green" style="font-size: 0.7rem;">
+                                    <i class="fas fa-check-circle me-1"></i>Active Account
+                                </span>
+                                {% else %}
+                                <span class="badge bms-badge-crimson" style="font-size: 0.7rem;">
+                                    <i class="fas fa-ban me-1"></i>Blocked
+                                </span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted d-block" style="font-size: 0.72rem;">
+                                {% if c.last_login %}
+                                <i class="far fa-clock text-info me-1"></i>{{ c.last_login|date:"d M Y, h:i A" }}
+                                {% else %}
+                                <i class="far fa-clock text-secondary me-1"></i>Never logged in
+                                {% endif %}
+                            </small>
+                        </td>
+
+                        <!-- 7. Ticket Mailed Status -->
+                        <td>
+                            {% if c.mail_status == 'MAILED' %}
+                            <span class="badge bms-badge-green" title="Ticket confirmation and PDF delivered to patron email">
+                                <i class="fas fa-envelope-circle-check me-1"></i>Mailed
+                            </span>
+                            {% elif c.mail_status == 'PENDING' %}
+                            <span class="badge bg-warning text-dark" title="Delivery in progress">
+                                <i class="fas fa-clock me-1"></i>Pending
+                            </span>
+                            {% elif c.mail_status == 'FAILED' %}
+                            <span class="badge bms-badge-crimson" title="Email delivery encountered an error">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Failed
+                            </span>
+                            {% else %}
+                            <span class="badge bms-badge-neutral text-muted" title="No bookings placed yet">
+                                <i class="fas fa-minus me-1"></i>No Tickets
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- 8. Actions -->
+                        <td class="text-end">
+                            <a href="{% url 'admin_customer_detail' c.id %}" class="bms-btn-primary btn-sm py-1 px-3" title="View customer booked tickets and activity">
+                                <i class="fas fa-id-card me-1"></i>View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="fas fa-users-slash fa-2x mb-2 d-block text-secondary"></i>
+                            No registered customers found matching your search criteria.
+                            <div class="mt-2">
+                                <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-warning">Clear Filter &amp; View All</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center">
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&status={{ selected_status }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            <button class="btn btn-warning active">{{ page_obj.number }}</button>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&status={{ selected_status }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

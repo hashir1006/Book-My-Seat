@@ -46,14 +46,20 @@
         overflow-x: hidden;
     }
 
+    html {
+        scroll-padding-top: 76px;
+        scroll-behavior: smooth;
+    }
+
     /* ==========================================================================
        1. DUAL NAVBAR (MATCHING BOOKMYSHOW MUMBAI)
        ========================================================================== */
     .bms-sticky-header {
         position: sticky;
         top: 0;
-        z-index: 100;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+        z-index: 1040 !important;
+        background: #0A0E1A !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
     }
 
     /* Main Navigation Bar (Top Row) */
@@ -277,106 +283,174 @@
         color: #FFFFFF;
     }
 
-    /* Secondary Nav (Categories Bar) */
-    .bms-navbar-sub {
-        background: var(--bms-nav-sub-bg);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        padding: 0.55rem 2.5rem;
-        display: flex;
-        justify-content: space-between;
+    /* Direct Navbar Logout Button */
+    .bms-btn-logout-direct {
+        display: inline-flex;
         align-items: center;
+        gap: 0.45rem;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #FCA5A5 !important;
+        padding: 0.38rem 0.95rem;
+        border-radius: 9999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .bms-btn-logout-direct:hover {
+        background: var(--bms-red-primary);
+        border-color: var(--bms-red-primary);
+        color: #FFFFFF !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+
+    /* User Account Dropdown Menu */
+    .bms-user-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        width: 220px;
+        background: #141A29;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+        padding: 0.5rem 0;
+        display: none;
+        z-index: 1050;
+    }
+
+    .bms-user-dropdown-menu.show {
+        display: block;
+        animation: bmsDropdownFade 0.2s ease-out;
+    }
+
+    @keyframes bmsDropdownFade {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bms-user-dropdown-header {
+        padding: 0.6rem 1rem 0.5rem 1rem;
+    }
+
+    .bms-dropdown-label {
+        display: block;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--bms-text-muted);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .bms-dropdown-username {
+        display: block;
+        font-size: 0.95rem;
+        color: #FFFFFF;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .bms-dropdown-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        margin: 0.35rem 0;
+    }
+
+    .bms-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.55rem 1rem;
+        color: var(--bms-text-secondary) !important;
         font-size: 0.84rem;
         font-weight: 500;
-    }
-
-    .bms-sub-links-left {
-        display: flex;
-        align-items: center;
-        gap: 1.75rem;
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .bms-sub-links-left a {
-        color: var(--bms-text-secondary) !important;
         text-decoration: none !important;
-        transition: color 0.2s ease;
-        position: relative;
-        padding: 0.2rem 0;
+        transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .bms-sub-links-left a:hover,
-    .bms-sub-links-left a.active {
+    .bms-dropdown-item:hover {
+        background: rgba(255, 255, 255, 0.06);
         color: #FFFFFF !important;
     }
 
-    .bms-sub-links-left a.active::after {
-        content: '';
-        position: absolute;
-        bottom: -0.55rem;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background-color: var(--bms-red-primary);
-        border-radius: 2px;
-    }
-
-    .bms-sub-links-right {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .bms-sub-links-right a {
-        color: var(--bms-text-muted) !important;
-        text-decoration: none !important;
-        font-size: 0.78rem;
-        transition: color 0.2s ease;
-    }
-
-    .bms-sub-links-right a:hover {
-        color: var(--bms-text-secondary) !important;
+    .bms-logout-btn:hover {
+        background: rgba(239, 68, 68, 0.15) !important;
+        color: #FF6482 !important;
     }
 
     /* ==========================================================================
        2. HERO PROMOTIONAL CAROUSEL
        ========================================================================== */
     .bms-hero-section {
+        width: 100%;
         max-width: 1440px;
         margin: 1.5rem auto 2.5rem auto;
         padding: 0 2rem;
+        box-sizing: border-box;
+        display: block;
     }
 
     .bms-hero-carousel-card {
+        width: 100%;
         position: relative;
-        border-radius: 18px;
+        border-radius: 20px;
         overflow: hidden;
-        height: 380px;
-        background: #0D111D;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-        border: 1px solid var(--bms-border-glass);
+        height: 400px;
+        background: #0B0E17;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-sizing: border-box;
+        touch-action: pan-y;
+        user-select: none;
+        cursor: grab;
+    }
+
+    .bms-hero-carousel-card:active {
+        cursor: grabbing;
     }
 
     .bms-hero-slide {
-        display: none;
+        display: block;
         position: absolute;
         top: 0;
         left: 0;
         width: 100%;
         height: 100%;
-        background-size: cover;
-        background-position: center;
+        box-sizing: border-box;
         opacity: 0;
-        transition: opacity 0.6s ease;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translate3d(100%, 0, 0);
+        will-change: transform, opacity;
+    }
+        
+    .bms-hero-slide.active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0);
+        z-index: 2;
     }
 
-    .bms-hero-slide.active {
-        display: block;
-        opacity: 1;
+    .bms-hero-backdrop {
+        position: absolute;
+        top: -15px;
+        left: -15px;
+        right: -15px;
+        bottom: -15px;
+        width: calc(100% + 30px);
+        height: calc(100% + 30px);
+        background-size: cover;
+        background-position: center 25%;
+        filter: blur(8px) brightness(0.65);
+        transform: scale(1.04);
     }
 
     /* Cinematic Gradient Vignette over Banner */
@@ -386,28 +460,40 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: linear-gradient(90deg, rgba(11, 14, 23, 0.95) 0%, rgba(11, 14, 23, 0.65) 45%, rgba(11, 14, 23, 0.2) 100%),
-                    linear-gradient(0deg, rgba(11, 14, 23, 0.9) 0%, transparent 40%);
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, rgba(11, 14, 23, 0.92) 0%, rgba(11, 14, 23, 0.72) 50%, rgba(11, 14, 23, 0.35) 85%, rgba(11, 14, 23, 0.75) 100%),
+                    linear-gradient(0deg, rgba(11, 14, 23, 0.85) 0%, transparent 45%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2.25rem 4.5rem;
+        z-index: 3;
+        gap: 2rem;
+    }
+
+    .bms-hero-content-left {
+        flex: 1;
+        max-width: 680px;
         display: flex;
         flex-direction: column;
-        justify-content: flex-end;
-        padding: 3rem 3.5rem;
+        justify-content: center;
     }
 
     .bms-hero-badge {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
         background: rgba(255, 36, 79, 0.18);
         border: 1px solid rgba(255, 36, 79, 0.45);
         color: #FF6482;
-        padding: 0.35rem 0.85rem;
+        padding: 0.35rem 0.9rem;
         border-radius: 9999px;
         font-size: 0.78rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.65rem;
         width: fit-content;
     }
 
@@ -417,16 +503,82 @@
         margin: 0 0 0.5rem 0;
         color: #FFFFFF;
         letter-spacing: -0.02em;
-        max-width: 650px;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+        line-height: 1.18;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .bms-hero-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 0.65rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: #E2E8F0;
+    }
+
+    .bms-hero-rating {
+        display: inline-flex;
+        align-items: center;
+        color: #FBBF24;
+        font-weight: 700;
+        background: rgba(251, 191, 36, 0.12);
+        padding: 0.18rem 0.55rem;
+        border-radius: 6px;
+        border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .bms-hero-cert {
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #CBD5E1;
+    }
+
+    .bms-hero-dur,
+    .bms-hero-lang {
+        color: #94A3B8;
+        font-size: 0.84rem;
     }
 
     .bms-hero-desc {
-        color: var(--bms-text-secondary);
-        font-size: 1rem;
-        margin: 0 0 1.5rem 0;
-        max-width: 540px;
+        color: #CBD5E1;
+        font-size: 0.95rem;
+        margin: 0 0 1rem 0;
+        max-width: 580px;
         line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .bms-hero-genres {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .bms-hero-genre-chip {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #F1F5F9;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+    }
+
+    .bms-hero-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex-wrap: wrap;
     }
 
     .bms-hero-btn {
@@ -436,10 +588,10 @@
         background: linear-gradient(135deg, #FF244F, #B91C1C);
         color: #FFFFFF !important;
         text-decoration: none !important;
-        padding: 0.75rem 1.85rem;
+        padding: 0.72rem 1.85rem;
         border-radius: 9999px;
         font-weight: 700;
-        font-size: 0.95rem;
+        font-size: 0.92rem;
         box-shadow: 0 6px 20px var(--bms-red-glow);
         transition: all 0.22s ease;
         width: fit-content;
@@ -448,6 +600,80 @@
     .bms-hero-btn:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 26px rgba(255, 36, 79, 0.65);
+    }
+
+    .bms-hero-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(8px);
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        text-decoration: none !important;
+        padding: 0.72rem 1.5rem;
+        border-radius: 9999px;
+        font-weight: 600;
+        font-size: 0.92rem;
+        transition: all 0.22s ease;
+        width: fit-content;
+    }
+
+    .bms-hero-btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.4);
+        transform: translateY(-2px);
+    }
+
+    /* Poster Card Right Column */
+    .bms-hero-poster-col {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .bms-hero-poster-wrapper {
+        position: relative;
+        width: 190px;
+        height: 280px;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.15);
+        transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+        text-decoration: none !important;
+        display: block;
+    }
+
+    .bms-hero-poster-wrapper:hover {
+        transform: translateY(-6px) scale(1.03);
+        box-shadow: 0 20px 44px rgba(255, 36, 79, 0.4), 0 0 0 2px var(--bms-red-primary);
+    }
+
+    .bms-hero-poster-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .bms-hero-poster-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(14, 18, 30, 0.85) 0%, transparent 60%);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 1rem;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        color: #FFFFFF;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .bms-hero-poster-wrapper:hover .bms-hero-poster-overlay {
+        opacity: 1;
     }
 
     /* Carousel Nav Arrows */
@@ -479,13 +705,66 @@
     .bms-carousel-arrow.prev { left: 1.25rem; }
     .bms-carousel-arrow.next { right: 1.25rem; }
 
+    /* Carousel Indicator Dots */
+    .bms-hero-indicators {
+        position: absolute;
+        bottom: 1.1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        z-index: 10;
+        background: rgba(14, 18, 30, 0.65);
+        backdrop-filter: blur(8px);
+        padding: 0.35rem 0.75rem;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .bms-hero-indicator-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.3);
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        padding: 0;
+    }
+
+    .bms-hero-indicator-dot.active {
+        width: 26px;
+        background: var(--bms-red-primary);
+        box-shadow: 0 0 10px rgba(255, 36, 79, 0.7);
+    }
+
+    @media (max-width: 992px) {
+        .bms-hero-carousel-card { height: 420px; }
+        .bms-hero-poster-col {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .bms-hero-poster-wrapper {
+            width: 130px;
+            height: 190px;
+            border-radius: 12px;
+        }
+        .bms-hero-overlay { padding: 2rem 2.5rem; gap: 1.5rem; }
+        .bms-hero-title { font-size: 1.85rem; }
+    }
+
     /* ==========================================================================
        3. RECOMMENDED MOVIES SECTION (BOOKMYSHOW CARD ARCHITECTURE)
        ========================================================================== */
     .bms-main-content {
+        width: 100%;
         max-width: 1440px;
         margin: 0 auto;
         padding: 0 2rem 4rem 2rem;
+        box-sizing: border-box;
     }
 
     .bms-section-header {
@@ -523,6 +802,787 @@
     .bms-see-all-link:hover {
         color: var(--bms-red-hover) !important;
         transform: translateX(3px);
+    }
+
+    /* Sort & Filter Trigger Button and Group */
+    .bms-header-actions-group {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .bms-sort-filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(255, 36, 79, 0.12);
+        border: 1px solid rgba(255, 36, 79, 0.4);
+        color: #FFFFFF;
+        padding: 0.42rem 1rem;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.22s ease;
+        position: relative;
+    }
+
+    .bms-sort-filter-btn:hover {
+        background: rgba(255, 36, 79, 0.25);
+        border-color: var(--bms-red-primary);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(255, 36, 79, 0.35);
+    }
+
+    .bms-active-filter-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #FF244F;
+        box-shadow: 0 0 8px #FF244F;
+    }
+
+    /* Active Selected Filters Strip ("Selected Feature Above") */
+    .bms-selected-filters-strip {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        background: rgba(18, 22, 34, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 0.65rem 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .bms-selected-filters-label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #CBD5E1;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+    }
+
+    .bms-selected-chips-list {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        flex: 1;
+    }
+
+    .bms-filter-chip {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255, 36, 79, 0.16);
+        border: 1px solid rgba(255, 36, 79, 0.35);
+        color: #F87171;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bms-filter-chip:hover {
+        background: rgba(255, 36, 79, 0.3);
+        border-color: #FF244F;
+        color: #FFFFFF;
+    }
+
+    .bms-clear-all-filters-btn {
+        background: none;
+        border: none;
+        color: #94A3B8;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .bms-clear-all-filters-btn:hover {
+        color: #FF4D6D;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .bms-live-counter-pill {
+        margin-left: auto;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #10B981;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        padding: 0.2rem 0.7rem;
+        border-radius: 9999px;
+        white-space: nowrap;
+    }
+
+    /* ======================================================================
+       CATALOGUE PAGINATION CONTROLS (SUPPORT LARGE DATASETS & SORTING)
+       ====================================================================== */
+    .bms-pagination-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.85rem;
+        margin: 2.25rem 0 1rem 0;
+        padding: 1.25rem;
+        background: rgba(14, 19, 34, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .bms-pagination-info {
+        font-size: 0.85rem;
+        color: #94A3B8;
+        font-weight: 500;
+    }
+
+    .bms-pagination-info span {
+        color: #FFFFFF;
+        font-weight: 700;
+    }
+
+    .bms-pagination-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bms-pagination-list {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .bms-page-item {
+        display: inline-flex;
+    }
+
+    .bms-page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        height: 40px;
+        padding: 0 0.85rem;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #E2E8F0;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none !important;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        user-select: none;
+    }
+
+    .bms-page-link:hover {
+        background: rgba(255, 36, 79, 0.15);
+        border-color: rgba(255, 36, 79, 0.5);
+        color: #FFFFFF;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 14px rgba(255, 36, 79, 0.25);
+    }
+
+    .bms-page-item.active .bms-page-link {
+        background: #FF244F !important;
+        border-color: #FF244F !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 0 18px rgba(255, 36, 79, 0.6) !important;
+        cursor: default;
+        transform: none;
+    }
+
+    .bms-page-item.disabled .bms-page-link {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: rgba(255, 255, 255, 0.05);
+        color: #64748B;
+        cursor: not-allowed;
+        pointer-events: none;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .bms-page-prev, .bms-page-next {
+        font-size: 0.82rem;
+        padding: 0 1rem;
+    }
+
+    .bms-page-ellipsis {
+        min-width: 32px;
+        color: #64748B;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    /* ======================================================================
+       SORT & FILTER MODAL / DRAWER STYLES
+       ====================================================================== */
+    .bms-sort-filter-backdrop {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(4, 6, 12, 0.82);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        animation: bmsFadeIn 0.22s ease-out;
+    }
+
+    @keyframes bmsFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .bms-sort-filter-dialog {
+        width: 100%;
+        max-width: 820px;
+        max-height: 88vh;
+        background: linear-gradient(180deg, #131726 0%, #0B0E17 100%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(255, 36, 79, 0.12);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: bmsScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        box-sizing: border-box;
+    }
+
+    @keyframes bmsScaleIn {
+        from { transform: scale(0.96) translateY(12px); opacity: 0; }
+        to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .bms-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.25rem 1.75rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .bms-dialog-title-wrap h3 {
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: -0.01em;
+    }
+
+    .bms-dialog-subtitle {
+        font-size: 0.8rem;
+        color: #94A3B8;
+        display: block;
+        margin-top: 0.15rem;
+    }
+
+    .bms-dialog-header-right {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .bms-dialog-badge {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #10B981;
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+    }
+
+    .bms-dialog-close-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #E2E8F0;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bms-dialog-close-btn:hover {
+        background: var(--bms-red-primary);
+        border-color: var(--bms-red-primary);
+        color: #FFFFFF;
+        transform: rotate(90deg);
+    }
+
+    .bms-dialog-body {
+        padding: 1.5rem 1.75rem;
+        overflow-y: auto;
+        flex: 1;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 36, 79, 0.3) rgba(255, 255, 255, 0.04);
+    }
+
+    .bms-dialog-body::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .bms-dialog-body::-webkit-scrollbar-thumb {
+        background: rgba(255, 36, 79, 0.35);
+        border-radius: 9999px;
+    }
+
+    .bms-field-label {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #F1F5F9;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .bms-input-icon-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .bms-leading-icon {
+        position: absolute;
+        left: 1rem;
+        color: #94A3B8;
+        font-size: 0.9rem;
+        pointer-events: none;
+    }
+
+    .bms-dialog-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        color: #FFFFFF;
+        font-size: 0.9rem;
+        padding: 0.65rem 1rem 0.65rem 2.6rem;
+        outline: none;
+        transition: all 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .bms-dialog-input:focus {
+        border-color: var(--bms-red-primary);
+        background: rgba(255, 255, 255, 0.09);
+        box-shadow: 0 0 0 3px rgba(255, 36, 79, 0.2);
+    }
+
+    .bms-input-clear-btn {
+        position: absolute;
+        right: 0.85rem;
+        background: none;
+        border: none;
+        color: #94A3B8;
+        cursor: pointer;
+        padding: 0.25rem;
+        font-size: 0.85rem;
+    }
+
+    .bms-input-clear-btn:hover { color: #FFFFFF; }
+
+    /* Pill Selector Grid for Sorting */
+    .bms-pill-selector-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        margin-top: 0.4rem;
+    }
+
+    .bms-pill-radio {
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .bms-pill-radio input {
+        display: none;
+    }
+
+    .bms-pill-radio span {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 9999px;
+        color: #CBD5E1;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.42rem 1rem;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+
+    .bms-pill-radio:hover span {
+        border-color: rgba(255, 255, 255, 0.25);
+        color: #FFFFFF;
+    }
+
+    .bms-pill-radio input:checked + span {
+        background: var(--bms-red-primary);
+        border-color: var(--bms-red-primary);
+        color: #FFFFFF;
+        box-shadow: 0 4px 14px var(--bms-red-glow);
+    }
+
+    /* Grids & Boxes */
+    .bms-two-col-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    .bms-three-col-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .bms-section-box {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bms-mini-select {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        color: #FFFFFF;
+        font-size: 0.78rem;
+        padding: 0.25rem 0.6rem;
+        outline: none;
+        max-width: 140px;
+    }
+
+    .bms-mini-select option {
+        background: #121624;
+        color: #FFFFFF;
+    }
+
+    .bms-dialog-select {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        color: #FFFFFF;
+        font-size: 0.85rem;
+        padding: 0.55rem 0.8rem;
+        outline: none;
+    }
+
+    .bms-dialog-select option {
+        background: #121624;
+        color: #FFFFFF;
+    }
+
+    /* Sub-search Feature Inside Large Option Sets */
+    .bms-subsearch-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .bms-subsearch-box i.fa-search {
+        position: absolute;
+        left: 0.75rem;
+        color: #94A3B8;
+        font-size: 0.78rem;
+        pointer-events: none;
+    }
+
+    .bms-subsearch-field {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        color: #FFFFFF;
+        font-size: 0.8rem;
+        padding: 0.42rem 0.75rem 0.42rem 2.1rem;
+        outline: none;
+        transition: all 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .bms-subsearch-field:focus {
+        border-color: var(--bms-red-primary);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .bms-subsearch-clear {
+        position: absolute;
+        right: 0.6rem;
+        background: none;
+        border: none;
+        color: #94A3B8;
+        font-size: 0.75rem;
+        cursor: pointer;
+    }
+
+    .bms-item-count-pill {
+        font-size: 0.72rem;
+        color: #94A3B8;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 0.15rem 0.5rem;
+        border-radius: 9999px;
+    }
+
+    /* Scrollable Option Lists */
+    .bms-scrollable-options-pane,
+    .bms-checkbox-options-list {
+        max-height: 155px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding-right: 0.4rem;
+        margin-top: 0.35rem;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+
+    .bms-scrollable-options-pane::-webkit-scrollbar,
+    .bms-checkbox-options-list::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .bms-scrollable-options-pane::-webkit-scrollbar-thumb,
+    .bms-checkbox-options-list::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 4px;
+    }
+
+    .bms-custom-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        cursor: pointer;
+        padding: 0.35rem 0.5rem;
+        border-radius: 8px;
+        transition: background 0.15s ease;
+        margin: 0;
+        user-select: none;
+    }
+
+    .bms-custom-checkbox:hover {
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .bms-custom-checkbox input {
+        display: none;
+    }
+
+    .bms-checkbox-indicator {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1.5px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.04);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.18s ease;
+    }
+
+    .bms-custom-checkbox input:checked + .bms-checkbox-indicator {
+        background: var(--bms-red-primary);
+        border-color: var(--bms-red-primary);
+        box-shadow: 0 0 8px rgba(255, 36, 79, 0.5);
+    }
+
+    .bms-custom-checkbox input:checked + .bms-checkbox-indicator::after {
+        content: "\f00c";
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        font-size: 0.62rem;
+        color: #FFFFFF;
+    }
+
+    .bms-checkbox-text {
+        font-size: 0.82rem;
+        color: #E2E8F0;
+        font-weight: 500;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .bms-custom-checkbox input:checked ~ .bms-checkbox-text {
+        color: #FFFFFF;
+        font-weight: 700;
+    }
+
+    .bms-no-options-found {
+        padding: 1rem;
+        text-align: center;
+        color: #94A3B8;
+        font-size: 0.78rem;
+    }
+
+    /* Toggle Switch */
+    .bms-toggle-box {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 0.85rem 1.15rem;
+    }
+
+    .bms-switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .bms-switch input { opacity: 0; width: 0; height: 0; }
+
+    .bms-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: rgba(255, 255, 255, 0.15);
+        transition: .3s;
+        border-radius: 24px;
+    }
+
+    .bms-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+    }
+
+    .bms-switch input:checked + .bms-slider {
+        background-color: var(--bms-red-primary);
+        box-shadow: 0 0 10px rgba(255, 36, 79, 0.5);
+    }
+
+    .bms-switch input:checked + .bms-slider:before {
+        transform: translateX(20px);
+    }
+
+    /* Dialog Footer */
+    .bms-dialog-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.15rem 1.75rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(14, 18, 30, 0.95);
+        gap: 1rem;
+    }
+
+    .bms-btn-dialog-secondary {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #E2E8F0;
+        border-radius: 9999px;
+        padding: 0.65rem 1.4rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bms-btn-dialog-secondary:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #FFFFFF;
+    }
+
+    .bms-btn-dialog-primary {
+        background: linear-gradient(135deg, #FF244F, #B91C1C);
+        border: none;
+        color: #FFFFFF;
+        border-radius: 9999px;
+        padding: 0.65rem 2rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.22s ease;
+        box-shadow: 0 4px 18px var(--bms-red-glow);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .bms-btn-dialog-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(255, 36, 79, 0.6);
+    }
+
+    /* Modal Responsive rules */
+    @media (max-width: 768px) {
+        .bms-sort-filter-backdrop {
+            padding: 0;
+            align-items: flex-end;
+        }
+
+        .bms-sort-filter-dialog {
+            max-width: 100%;
+            height: 92vh;
+            max-height: 92vh;
+            border-radius: 20px 20px 0 0;
+            border-bottom: none;
+        }
+
+        .bms-two-col-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .bms-three-col-grid {
+            grid-template-columns: 1fr;
+            gap: 0.85rem;
+        }
+
+        .bms-dialog-header,
+        .bms-dialog-body,
+        .bms-dialog-footer {
+            padding-left: 1.15rem;
+            padding-right: 1.15rem;
+        }
     }
 
     /* Filter Pills */
@@ -984,8 +2044,44 @@
     }
 
     /* ==========================================================================
-       RESPONSIVE BREAKPOINTS
+       RESPONSIVE BREAKPOINTS (ALL TIERS: 4K/TV, PC, TABLET, IPHONE, ANDROID)
        ========================================================================== */
+    /* 1. Large Displays & 4K TVs (>= 1920px, >= 2560px) */
+    @media (min-width: 1920px) {
+        .bms-movies-grid {
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1.5rem;
+        }
+        .bms-hero-carousel-card {
+            height: 460px;
+        }
+        .bms-hero-title {
+            font-size: 2.75rem;
+        }
+        .bms-section-container {
+            max-width: 1650px;
+            margin: 0 auto;
+        }
+    }
+
+    @media (min-width: 2560px) {
+        .bms-movies-grid {
+            grid-template-columns: repeat(6, 1fr);
+            gap: 2rem;
+        }
+        .bms-hero-carousel-card {
+            height: 520px;
+        }
+        .bms-hero-title {
+            font-size: 3.25rem;
+        }
+        .bms-section-container {
+            max-width: 2100px;
+            margin: 0 auto;
+        }
+    }
+
+    /* 2. Laptops & Tablets (992px to 1200px) */
     @media (max-width: 1200px) {
         .bms-movies-grid {
             grid-template-columns: repeat(4, 1fr);
@@ -998,12 +2094,7 @@
     @media (max-width: 992px) {
         .bms-navbar-main {
             padding: 0.75rem 1.5rem;
-        }
-        .bms-navbar-sub {
-            padding: 0.55rem 1.5rem;
-        }
-        .bms-sub-links-right {
-            display: none;
+            gap: 1.25rem;
         }
         .bms-movies-grid {
             grid-template-columns: repeat(3, 1fr);
@@ -1019,41 +2110,320 @@
         }
     }
 
+    /* 3. Mobile Phones & Small Tablets (<= 768px: Android, iPhone, iPad Mini) */
     @media (max-width: 768px) {
         .bms-navbar-main {
+            display: grid !important;
+            grid-template-columns: auto 1fr;
+            grid-template-areas:
+                "brand actions"
+                "search search";
+            gap: 0.65rem 0.75rem;
             padding: 0.65rem 1rem;
-            gap: 1rem;
+            align-items: center;
         }
-        .bms-navbar-sub {
-            display: none;
+
+        .bms-nav-left {
+            display: contents !important;
         }
-        .bms-search-input {
+
+        .bms-brand-logo {
+            grid-area: brand;
+        }
+
+        .bms-nav-right {
+            grid-area: actions;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 0.55rem;
             width: 100%;
         }
+
+        .bms-search-container {
+            grid-area: search;
+            width: 100%;
+        }
+
+        .bms-search-input {
+            width: 100%;
+            padding: 0.5rem 1rem 0.5rem 2.4rem !important;
+        }
+
         .bms-movies-grid {
             grid-template-columns: repeat(2, 1fr);
             gap: 1rem;
         }
+
         .bms-events-grid {
             grid-template-columns: repeat(2, 1fr);
         }
+
         .bms-hero-carousel-card {
-            height: 300px;
+            height: 440px;
+            border-radius: 18px;
         }
+
         .bms-hero-overlay {
-            padding: 2rem;
+            padding: 1.25rem 1rem 3rem 1rem;
+            background: linear-gradient(90deg, rgba(11, 14, 23, 0.92) 0%, rgba(11, 14, 23, 0.75) 55%, rgba(11, 14, 23, 0.35) 100%),
+                        linear-gradient(0deg, rgba(11, 14, 23, 0.9) 0%, transparent 45%);
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
         }
+
+        .bms-hero-content-left {
+            flex: 1;
+            min-width: 0;
+            max-width: calc(100% - 118px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .bms-hero-poster-col {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .bms-hero-poster-wrapper {
+            width: 105px;
+            height: 155px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.9), 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+            display: block;
+            transition: transform 0.25s ease;
+        }
+
+        .bms-hero-poster-wrapper:active {
+            transform: scale(0.97);
+        }
+
+        .bms-hero-poster-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .bms-hero-poster-overlay {
+            display: none !important;
+        }
+
+        .bms-hero-badge {
+            font-size: 0.72rem;
+            padding: 0.28rem 0.75rem;
+            margin-bottom: 0.45rem;
+        }
+
         .bms-hero-title {
-            font-size: 1.5rem;
+            font-size: 1.6rem;
+            line-height: 1.2;
+            margin-bottom: 0.45rem;
         }
+
+        .bms-hero-meta {
+            gap: 0.5rem;
+            margin-bottom: 0.65rem;
+            font-size: 0.82rem;
+        }
+
+        .bms-hero-desc {
+            font-size: 0.84rem;
+            line-height: 1.45;
+            margin-bottom: 0.85rem;
+            -webkit-line-clamp: 2;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            color: #CBD5E1;
+        }
+
+        .bms-hero-genres {
+            gap: 0.35rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .bms-hero-genre-chip {
+            font-size: 0.72rem;
+            padding: 0.2rem 0.6rem;
+        }
+
+        .bms-hero-actions {
+            gap: 0.65rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .bms-hero-btn {
+            padding: 0.65rem 1.4rem;
+            font-size: 0.88rem;
+        }
+
+        .bms-hero-btn-secondary {
+            padding: 0.65rem 1.2rem;
+            font-size: 0.88rem;
+        }
+
+        .bms-carousel-arrow {
+            top: auto;
+            bottom: 0.75rem;
+            transform: none;
+            width: 34px;
+            height: 34px;
+            font-size: 0.8rem;
+            background: rgba(14, 18, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .bms-carousel-arrow:hover {
+            transform: scale(1.08);
+        }
+
+        .bms-carousel-arrow.prev {
+            left: 1rem;
+        }
+
+        .bms-carousel-arrow.next {
+            right: 1rem;
+        }
+
+        .bms-hero-indicators {
+            bottom: 1.15rem;
+        }
+
         .bms-premiere-strip {
             flex-direction: column;
             gap: 1.25rem;
             text-align: center;
-            padding: 1.5rem;
+            padding: 1.25rem;
         }
+
         .bms-premiere-left {
             flex-direction: column;
+        }
+    }
+
+    /* 4. Extra Small Phones (<= 480px: iPhone SE, Galaxy A, Pixel 7a) */
+    @media (max-width: 480px) {
+        .bms-brand-logo {
+            font-size: 1.15rem;
+        }
+
+        .bms-brand-icon {
+            width: 30px;
+            height: 30px;
+            font-size: 0.85rem;
+        }
+
+        .bms-user-pill-btn span {
+            max-width: 75px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bms-city-btn span#currentCityText {
+            max-width: 65px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bms-hero-carousel-card {
+            height: 450px;
+        }
+
+        .bms-hero-overlay {
+            padding: 1.15rem 0.85rem 3rem 0.85rem;
+            gap: 0.65rem;
+        }
+
+        .bms-hero-content-left {
+            max-width: calc(100% - 100px);
+        }
+
+        .bms-hero-poster-wrapper {
+            width: 90px;
+            height: 135px;
+            border-radius: 10px;
+        }
+
+        .bms-hero-title {
+            font-size: 1.35rem;
+            line-height: 1.2;
+            margin-bottom: 0.35rem;
+        }
+
+        .bms-hero-badge {
+            font-size: 0.68rem;
+            padding: 0.22rem 0.65rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .bms-hero-meta {
+            font-size: 0.78rem;
+            gap: 0.35rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .bms-hero-desc {
+            font-size: 0.8rem;
+            line-height: 1.38;
+            margin-bottom: 0.6rem;
+            -webkit-line-clamp: 2;
+        }
+
+        .bms-hero-genres {
+            gap: 0.25rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .bms-hero-genre-chip {
+            font-size: 0.68rem;
+            padding: 0.15rem 0.5rem;
+        }
+
+        .bms-hero-actions {
+            gap: 0.45rem;
+        }
+
+        .bms-hero-btn {
+            font-size: 0.8rem;
+            padding: 0.52rem 0.95rem;
+            gap: 0.4rem;
+        }
+
+        .bms-hero-btn-secondary {
+            font-size: 0.8rem;
+            padding: 0.52rem 0.85rem;
+            gap: 0.35rem;
+        }
+
+        .bms-movies-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .bms-movie-card-body {
+            padding: 0.65rem 0.5rem;
+        }
+
+        .bms-movie-card-title {
+            font-size: 0.85rem;
+        }
+
+        .bms-movie-genre {
+            font-size: 0.72rem;
+        }
+
+        .bms-footer-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
         }
     }
 </style>
@@ -1075,7 +2445,7 @@
             <!-- Search Form -->
             <form class="bms-search-container" action="{% url 'movie_list' %}" method="GET">
                 <i class="fas fa-search bms-search-icon"></i>
-                <input type="text" name="q" class="bms-search-input" placeholder="Search for Movies, Events, Plays, Sports and Activities" autocomplete="off">
+                <input type="text" name="q" class="bms-search-input" placeholder="Search for Movies, Theaters and Screenings" autocomplete="off">
             </form>
         </div>
 
@@ -1101,18 +2471,45 @@
                         <span class="bms-city-pill" data-city="Pune">Pune</span>
                         <span class="bms-city-pill" data-city="Kolkata">Kolkata</span>
                     </div>
+                    
                 </div>
             </div>
 
             <!-- Authentication State -->
             {% if user.is_authenticated %}
-            <div class="bms-user-dropdown" style="position: relative;" id="homeUserDropdown">
-                <a href="{% url 'profile' %}" class="bms-user-pill-btn">
-                    <div class="bms-pill-avatar-img">
-                        <i class="fas fa-user"></i>
+            <div class="bms-nav-auth-group" style="display: flex; align-items: center; gap: 0.65rem;">
+                <div class="bms-user-dropdown" style="position: relative;" id="homeUserDropdown">
+                    <button type="button" class="bms-user-pill-btn" id="userDropdownTrigger" aria-label="User Account Menu" aria-expanded="false">
+                        <div class="bms-pill-avatar-img">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <span style="font-size: 0.88rem; font-weight: 600;">{{ user.username }}</span>
+                        <i class="fas fa-chevron-down" style="font-size: 0.68rem; margin-left: 0.2rem; opacity: 0.8;"></i>
+                    </button>
+
+                    <div class="bms-user-dropdown-menu" id="userMenuDropdown">
+                        <div class="bms-user-dropdown-header">
+                            <span class="bms-dropdown-label">Signed in as</span>
+                            <strong class="bms-dropdown-username">{{ user.username }}</strong>
+                        </div>
+                        <div class="bms-dropdown-divider"></div>
+                        <a href="{% url 'profile' %}" class="bms-dropdown-item">
+                            <i class="fas fa-user-circle text-danger"></i> My Profile &amp; Bookings
+                        </a>
+                        {% if user.is_staff %}
+                        <a href="/admin/" class="bms-dropdown-item">
+                            <i class="fas fa-shield-alt text-warning"></i> Dashboard
+                        </a>
+                        {% endif %}
+                        <div class="bms-dropdown-divider"></div>
+                        <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" class="bms-dropdown-item bms-logout-btn" style="width: 100%; border: none; background: none; text-align: left; cursor: pointer;">
+                                <i class="fas fa-sign-out-alt text-danger"></i> Sign Out
+                            </button>
+                        </form>
                     </div>
-                    <span style="font-size: 0.88rem; font-weight: 600;">{{ user.username }}</span>
-                </a>
+                </div>
             </div>
             {% else %}
             <a href="{% url 'login' %}" class="bms-btn-signin">
@@ -1123,24 +2520,7 @@
     </nav>
 
     <!-- 2. Sub Navigation Bar (Categories) -->
-    <nav class="bms-navbar-sub">
-        <ul class="bms-sub-links-left">
-            <li><a href="{% url 'movie_list' %}" class="active">Movies</a></li>
-            <li><a href="{% url 'movie_list' %}">Stream</a></li>
-            <li><a href="{% url 'movie_list' %}">Events</a></li>
-            <li><a href="{% url 'movie_list' %}">Plays</a></li>
-            <li><a href="{% url 'movie_list' %}">Sports</a></li>
-            <li><a href="{% url 'movie_list' %}">Activities</a></li>
-            <li><a href="{% url 'movie_list' %}">Buzz</a></li>
-        </ul>
-
-        <ul class="bms-sub-links-right">
-            <li><a href="{% url 'movie_list' %}">ListYourShow</a></li>
-            <li><a href="{% url 'movie_list' %}">Corporates</a></li>
-            <li><a href="{% url 'movie_list' %}">Offers</a></li>
-            <li><a href="{% url 'movie_list' %}">Gift Cards</a></li>
-        </ul>
-    </nav>
+    
 </div>
 {% endblock %}
 
@@ -1149,42 +2529,76 @@
      HERO CAROUSEL SECTION
      ========================================================================== -->
 <section class="bms-hero-section">
-    <div class="bms-hero-carousel-card">
-        <!-- Slide 1: Dune Part Two -->
-        <div class="bms-hero-slide active" style="background-image: url('https://assets-in.bmscdn.com/promotions/cms/creatives/1728390794440_bandlanddesktop.jpg');">
-            <div class="bms-hero-overlay">
-                <div class="bms-hero-badge"><i class="fas fa-film me-1"></i> IMAX 3D Experience</div>
-                <h1 class="bms-hero-title">Experience Blockbusters in True IMAX</h1>
-                <p class="bms-hero-desc">Reserve your front-row seats in Mumbai with laser projection & Dolby Atmos audio.</p>
-                <a href="{% url 'movie_list' %}" class="bms-hero-btn">
-                    <i class="fas fa-ticket-alt"></i> Book Tickets Now
-                </a>
+    <div class="bms-hero-carousel-card" id="heroCarouselCard"
+         data-autoplay="{{ carousel_config.autoplay_enabled|default_if_none:True|yesno:'true,false' }}"
+         data-pause-hover="{{ carousel_config.pause_on_hover|default_if_none:True|yesno:'true,false' }}"
+         data-enable-swipe="{{ carousel_config.enable_swipe_gestures|default_if_none:True|yesno:'true,false' }}"
+         data-transition="{{ carousel_config.transition_style|default:'fade' }}">
+        {% if banner_movies %}
+            {% for movie in banner_movies %}
+            <div class="bms-hero-slide {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}" data-duration="{{ movie.banner_duration_seconds|default:5 }}">
+                <div class="bms-hero-backdrop" style="background-image: url('{% if movie.banner_image %}{{ movie.banner_image.url }}{% else %}{{ movie.image.url }}{% endif %}');"></div>
+                <div class="bms-hero-overlay">
+                    <div class="bms-hero-content-left">
+                        <div class="bms-hero-badge">
+                            {% if movie.is_promotional_banner %}
+                                <i class="fas fa-bullhorn me-1" style="color: #F59E0B;"></i> Featured Premiere &bull; {{ movie.genres.first.name|default:"Special Screening" }}
+                            {% elif user.is_authenticated and watched_genres %}
+                                <i class="fas fa-sparkles me-1"></i> Recommended For You &bull; {{ movie.genres.first.name|default:"Blockbuster" }}
+                            {% else %}
+                                <i class="fas fa-fire me-1"></i> Trending in {{ movie.genres.first.name|default:"Cinemas" }}
+                            {% endif %}
+                        </div>
+                        <h1 class="bms-hero-title">{% if movie.banner_title %}{{ movie.banner_title }}{% else %}{{ movie.name }}{% endif %}</h1>
+                        <div class="bms-hero-meta">
+                            <span class="bms-hero-rating"><i class="fas fa-star text-warning me-1"></i>{{ movie.average_rating|default:"4.5" }}/5</span>
+                            {% if movie.age_certification %}<span class="bms-hero-cert">{{ movie.age_certification }}</span>{% endif %}
+                            {% if movie.duration_minutes %}<span class="bms-hero-dur"><i class="far fa-clock me-1"></i>{{ movie.duration_minutes }}m</span>{% endif %}
+                            {% if movie.languages.all %}<span class="bms-hero-lang"><i class="fas fa-language me-1"></i>{{ movie.languages.all|slice:":2"|join:", " }}</span>{% endif %}
+                        </div>
+                        <p class="bms-hero-desc">{% if movie.banner_subtitle %}{{ movie.banner_subtitle }}{% else %}{{ movie.synopsis|default:movie.description|truncatewords:24 }}{% endif %}</p>
+                        <div class="bms-hero-genres">
+                            {% for g in movie.genres.all %}
+                            <span class="bms-hero-genre-chip">{{ g.name }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="bms-hero-actions">
+                            <a href="{% if movie.banner_cta_url %}{{ movie.banner_cta_url }}{% else %}{% url 'movie_detail' movie.id %}{% endif %}" class="bms-hero-btn">
+                                <i class="fas fa-ticket-alt"></i> {{ movie.banner_cta_text|default:"Book Tickets Now" }}
+                            </a>
+                            {% if movie.trailer_url and movie.is_trailer_enabled %}
+                            <a href="{% url 'movie_detail' movie.id %}#trailer" class="bms-hero-btn-secondary">
+                                <i class="fas fa-play"></i> Watch Trailer
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="bms-hero-poster-col">
+                        <a href="{% url 'movie_detail' movie.id %}" class="bms-hero-poster-wrapper" title="Book tickets for {{ movie.name }}">
+                            <img src="{{ movie.image.url }}" alt="{{ movie.name }}" class="bms-hero-poster-img" loading="eager" />
+                            <div class="bms-hero-poster-overlay">
+                                <span><i class="fas fa-ticket-alt me-1"></i> Book Now</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <!-- Slide 2: Playcard Promo -->
-        <div class="bms-hero-slide" style="background-image: url('https://assets-in.bmscdn.com/promotions/cms/creatives/1726036566435_playcardnewweb.jpg');">
-            <div class="bms-hero-overlay">
-                <div class="bms-hero-badge"><i class="fas fa-star me-1"></i> Exclusive Premiere</div>
-                <h2 class="bms-hero-title">Bandland Music Festival Mumbai 2026</h2>
-                <p class="bms-hero-desc">Live musical acts, food stalls, and immersive stages at Mahalaxmi Racecourse.</p>
-                <a href="{% url 'movie_list' %}" class="bms-hero-btn">
-                    <i class="fas fa-calendar-alt"></i> Explore Event Passes
-                </a>
+            {% endfor %}
+        {% else %}
+            <!-- Graceful Fallback Slide -->
+            <div class="bms-hero-slide active">
+                <div class="bms-hero-overlay">
+                    <div class="bms-hero-content-left">
+                        <div class="bms-hero-badge"><i class="fas fa-film me-1"></i> BookMySeat Premiere</div>
+                        <h1 class="bms-hero-title">Experience Blockbusters in True IMAX</h1>
+                        <p class="bms-hero-desc">Reserve your front-row seats in Mumbai with laser projection & Dolby Atmos audio.</p>
+                        <a href="{% url 'movie_list' %}" class="bms-hero-btn">
+                            <i class="fas fa-ticket-alt"></i> Explore All Movies
+                        </a>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <!-- Slide 3: Sorcar Magic Promo -->
-        <div class="bms-hero-slide" style="background-image: url('https://assets-in.bmscdn.com/promotions/cms/creatives/1729172081740_sorcar1240x300.jpg');">
-            <div class="bms-hero-overlay">
-                <div class="bms-hero-badge"><i class="fas fa-magic me-1"></i> Live Theatre & Magic</div>
-                <h2 class="bms-hero-title">The World of Illusions Live in Town</h2>
-                <p class="bms-hero-desc">An unforgettable evening of grand illusions and visual storytelling.</p>
-                <a href="{% url 'movie_list' %}" class="bms-hero-btn">
-                    <i class="fas fa-ticket-alt"></i> Reserve Seats
-                </a>
-            </div>
-        </div>
+        {% endif %}
 
         <!-- Carousel Navigation Controls -->
         <button type="button" class="bms-carousel-arrow prev" id="heroPrevBtn" aria-label="Previous Slide">
@@ -1193,6 +2607,15 @@
         <button type="button" class="bms-carousel-arrow next" id="heroNextBtn" aria-label="Next Slide">
             <i class="fas fa-chevron-right"></i>
         </button>
+
+        <!-- Carousel Indicators -->
+        {% if banner_movies and banner_movies|length > 1 %}
+        <div class="bms-hero-indicators" id="heroIndicators">
+            {% for movie in banner_movies %}
+            <button type="button" class="bms-hero-indicator-dot {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}" aria-label="Slide {{ forloop.counter }}"></button>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
 </section>
 
@@ -1201,32 +2624,63 @@
      ========================================================================== -->
 <main class="bms-main-content">
     
-    <!-- Section Header -->
+    <!-- Section Header with Title and Sort & Filter Trigger -->
     <div class="bms-section-header">
         <div class="bms-section-title-wrap">
             <h2>Recommended Movies</h2>
-            <p>Trending in Mumbai cinemas today</p>
+            <p id="bmsSectionSubtitle">Trending in Mumbai cinemas today &bull; <span id="homeDynamicMatchCount" class="text-danger font-weight-bold">{{ total_matching_count|default:movies|length }}</span> Movies Available</p>
         </div>
-        <a href="{% url 'movie_list' %}" class="bms-see-all-link">
-            See All <i class="fas fa-chevron-right"></i>
-        </a>
+        <div class="bms-header-actions-group">
+            <button type="button" class="bms-sort-filter-btn" id="openSortFilterModalBtn" aria-label="Open Sort and Filters">
+                <i class="fas fa-sliders-h text-danger me-1"></i>
+                <span>Sort &amp; Filter</span>
+                <span class="bms-active-filter-badge" id="bmsActiveFilterBadge" {% if not has_active_filters %}style="display: none;"{% endif %}></span>
+            </button>
+            <a href="{% url 'movie_list' %}" class="bms-see-all-link">
+                See All <i class="fas fa-chevron-right"></i>
+            </a>
+        </div>
     </div>
 
-    <!-- Filter Pills Bar -->
-    <div class="bms-filters-bar">
-        <a href="{% url 'movie_list' %}" class="bms-filter-btn active">All Movies</a>
-        <a href="{% url 'movie_list' %}?format=IMAX" class="bms-filter-btn">IMAX 3D</a>
-        <a href="{% url 'movie_list' %}?language=Hindi" class="bms-filter-btn">Hindi</a>
-        <a href="{% url 'movie_list' %}?language=English" class="bms-filter-btn">English</a>
-        <a href="{% url 'movie_list' %}?genre=Action" class="bms-filter-btn">Action</a>
-        <a href="{% url 'movie_list' %}?genre=Sci-Fi" class="bms-filter-btn">Sci-Fi</a>
-        <a href="{% url 'movie_list' %}?genre=Comedy" class="bms-filter-btn">Comedy</a>
+    <!-- Filter Pills Bar ("Selection Feature Above") -->
+    <div class="bms-filters-bar" id="bmsQuickPillsBar">
+        <button type="button" class="bms-filter-btn {% if not selected_genre and not selected_lang and not search_query %}active{% endif %}" data-filter-type="all">All Movies</button>
+        <button type="button" class="bms-filter-btn" data-filter-type="imax">IMAX 3D</button>
+        <button type="button" class="bms-filter-btn {% if selected_lang == 'hi' or selected_lang == 'Hindi' %}active{% endif %}" data-filter-type="lang" data-filter-val="Hindi">Hindi</button>
+        <button type="button" class="bms-filter-btn {% if selected_lang == 'en' or selected_lang == 'English' %}active{% endif %}" data-filter-type="lang" data-filter-val="English">English</button>
+        <button type="button" class="bms-filter-btn {% if selected_genre == 'action' or selected_genre == 'Action' %}active{% endif %}" data-filter-type="genre" data-filter-val="Action">Action</button>
+        <button type="button" class="bms-filter-btn {% if selected_genre == 'sci-fi' or selected_genre == 'Sci-Fi' %}active{% endif %}" data-filter-type="genre" data-filter-val="Sci-Fi">Sci-Fi</button>
+        <button type="button" class="bms-filter-btn {% if selected_genre == 'comedy' or selected_genre == 'Comedy' %}active{% endif %}" data-filter-type="genre" data-filter-val="Comedy">Comedy</button>
+    </div>
+
+    <!-- Active Selected Filters Strip ("Selected Feature Above") -->
+    <div class="bms-selected-filters-strip" id="bmsSelectedFiltersStrip" {% if not has_active_filters %}style="display: none;"{% endif %}>
+        <div class="bms-selected-filters-label">
+            <i class="fas fa-check-circle text-danger me-1"></i>
+            <span>Selected:</span>
+        </div>
+        <div class="bms-selected-chips-list" id="bmsSelectedChipsList">
+            {% if search_query %}<span class="bms-filter-chip" data-key="search">Title: "{{ search_query }}" <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_sort and selected_sort != 'popularity' %}<span class="bms-filter-chip" data-key="sort">Sort: {{ selected_sort }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_genre %}<span class="bms-filter-chip" data-key="genre">Genre: {{ selected_genre }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_lang %}<span class="bms-filter-chip" data-key="lang">Language: {{ selected_lang }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_city %}<span class="bms-filter-chip" data-key="city">City: {{ selected_city }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_theater %}<span class="bms-filter-chip" data-key="theater">Theater: {{ selected_theater }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_period %}<span class="bms-filter-chip" data-key="release_period">Period: {{ selected_period }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_rating_min %}<span class="bms-filter-chip" data-key="rating_min">Rating: ★{{ selected_rating_min }}+ <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if selected_show_timing %}<span class="bms-filter-chip" data-key="show_timing">Timing: {{ selected_show_timing }} <i class="fas fa-times ms-1"></i></span>{% endif %}
+            {% if available_shows %}<span class="bms-filter-chip" data-key="available_shows">Available Seats <i class="fas fa-times ms-1"></i></span>{% endif %}
+        </div>
+        <button type="button" class="bms-clear-all-filters-btn" id="bmsClearAllFiltersBtn" title="Clear All Active Filters">
+            <i class="fas fa-undo-alt me-1"></i> Clear All
+        </button>
+        <span class="bms-live-counter-pill" id="bmsLiveCounterPill">{{ total_matching_count|default:movies|length }} Movies Found</span>
     </div>
 
     <!-- Movie Cards Grid -->
     <div class="bms-movies-grid">
         {% if movies %}
-            {% for movie in movies|slice:":10" %}
+            {% for movie in movies %}
             <a href="{% url 'movie_detail' movie.id %}" class="bms-movie-card">
                 <div class="bms-poster-box">
                     <img src="{{ movie.image.url }}" alt="{{ movie.name }}" class="bms-poster-img" loading="lazy">
@@ -1275,78 +2729,308 @@
         {% endif %}
     </div>
 
+    <!-- Dynamic Pagination Controls Container for Large Datasets -->
+    <div class="bms-pagination-wrap" id="homePaginationWrap" {% if not page_obj or page_obj.paginator.num_pages <= 1 %}style="display: none;"{% endif %}>
+        <div class="bms-pagination-info">
+            Showing <span id="paginationShowingRange">{{ page_obj.start_index }}-{{ page_obj.end_index }}</span> of <span id="paginationTotalCount">{{ total_matching_count }}</span> movies
+        </div>
+        <nav aria-label="Movie catalogue pages" class="bms-pagination-nav">
+            <ul class="bms-pagination-list" id="homePaginationList">
+                {% if page_obj.has_previous %}
+                <li class="bms-page-item">
+                    <a class="bms-page-link bms-page-prev" href="?page={{ page_obj.previous_page_number }}{% if querystring_without_page %}&{{ querystring_without_page }}{% endif %}" data-page="{{ page_obj.previous_page_number }}" aria-label="Previous Page">
+                        <i class="fas fa-chevron-left me-1"></i> Previous
+                    </a>
+                </li>
+                {% else %}
+                <li class="bms-page-item disabled">
+                    <span class="bms-page-link bms-page-prev"><i class="fas fa-chevron-left me-1"></i> Previous</span>
+                </li>
+                {% endif %}
+
+                {% for p_num in page_obj.paginator.page_range %}
+                    {% if p_num == page_obj.number %}
+                    <li class="bms-page-item active" aria-current="page">
+                        <span class="bms-page-link">{{ p_num }}</span>
+                    </li>
+                    {% elif p_num > page_obj.number|add:"-3" and p_num < page_obj.number|add:"3" %}
+                    <li class="bms-page-item">
+                        <a class="bms-page-link" href="?page={{ p_num }}{% if querystring_without_page %}&{{ querystring_without_page }}{% endif %}" data-page="{{ p_num }}">{{ p_num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="bms-page-item">
+                    <a class="bms-page-link bms-page-next" href="?page={{ page_obj.next_page_number }}{% if querystring_without_page %}&{{ querystring_without_page }}{% endif %}" data-page="{{ page_obj.next_page_number }}" aria-label="Next Page">
+                        Next <i class="fas fa-chevron-right ms-1"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="bms-page-item disabled">
+                    <span class="bms-page-link bms-page-next">Next <i class="fas fa-chevron-right ms-1"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+
     <!-- ======================================================================
-         STREAM & PREMIERE PROMOTIONAL STRIP
+         SORT & FILTER MODAL / DRAWER
          ====================================================================== -->
-    <div class="bms-premiere-strip">
-        <div class="bms-premiere-left">
-            <div class="bms-premiere-icon-box">
-                <i class="fas fa-play"></i>
+    <div class="bms-sort-filter-backdrop" id="sortFilterModalBackdrop" style="display: none;">
+        <div class="bms-sort-filter-dialog" id="sortFilterModalDialog" role="dialog" aria-modal="true" aria-labelledby="sortFilterDialogTitle">
+            <!-- Dialog Header -->
+            <div class="bms-dialog-header">
+                <div class="bms-dialog-title-wrap">
+                    <h3 id="sortFilterDialogTitle"><i class="fas fa-sliders-h text-danger me-2"></i>Sort &amp; Filter</h3>
+                    <span class="bms-dialog-subtitle">Filter by genre, language, city, theater, rating &amp; timings</span>
+                </div>
+                <div class="bms-dialog-header-right">
+                    <span class="bms-dialog-badge" id="modalLiveCountBadge">{{ total_matching_count|default:movies|length }} Movies</span>
+                    <button type="button" class="bms-dialog-close-btn" id="closeSortFilterModalBtn" aria-label="Close Filter Dialog">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
             </div>
-            <div class="bms-premiere-info">
-                <h3>BookMySeat Stream — Premieres Every Friday</h3>
-                <p>Rent or buy the latest blockbusters in 4K HDR & Dolby 5.1 from home.</p>
+
+            <!-- Dialog Body (Scrollable Form) -->
+            <form id="bmsHomeFilterForm" method="GET" action="/" class="bms-dialog-body">
+                <!-- 1. Search By Title -->
+                <div class="bms-form-group mb-3">
+                    <label class="bms-field-label"><i class="fas fa-search me-1 text-danger"></i> Search by Movie Title</label>
+                    <div class="bms-input-icon-wrap">
+                        <i class="fas fa-search bms-leading-icon"></i>
+                        <input type="text" name="search" id="modalSearchInput" value="{{ search_query }}" class="bms-dialog-input" placeholder="Search by title (e.g. Inception, Despicable Me)...">
+                        <button type="button" class="bms-input-clear-btn" id="modalClearSearchBtn" {% if not search_query %}style="display: none;"{% endif %} title="Clear search">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Sort By (Radio Pill Grid & Dropdown) -->
+                <div class="bms-form-group mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="bms-field-label mb-0"><i class="fas fa-sort-amount-down me-1 text-danger"></i> Sort By</label>
+                        <select name="sort" id="modalSortSelect" class="bms-mini-select">
+                            <option value="popularity" {% if selected_sort == 'popularity' %}selected{% endif %}>Popularity (Most Booked)</option>
+                            <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Release</option>
+                            <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+                            <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Ticket Price: Low to High</option>
+                            <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Ticket Price: High to Low</option>
+                        </select>
+                    </div>
+                    <div class="bms-pill-selector-grid">
+                        <label class="bms-pill-radio">
+                            <input type="radio" name="sort_pill" value="popularity" {% if not selected_sort or selected_sort == 'popularity' %}checked{% endif %}>
+                            <span><i class="fas fa-fire me-1"></i> Popularity</span>
+                        </label>
+                        <label class="bms-pill-radio">
+                            <input type="radio" name="sort_pill" value="newest" {% if selected_sort == 'newest' %}checked{% endif %}>
+                            <span><i class="fas fa-calendar-alt me-1"></i> Newest</span>
+                        </label>
+                        <label class="bms-pill-radio">
+                            <input type="radio" name="sort_pill" value="rating" {% if selected_sort == 'rating' %}checked{% endif %}>
+                            <span><i class="fas fa-star me-1 text-warning"></i> Highest Rated</span>
+                        </label>
+                        <label class="bms-pill-radio">
+                            <input type="radio" name="sort_pill" value="price_asc" {% if selected_sort == 'price_asc' %}checked{% endif %}>
+                            <span><i class="fas fa-tag me-1"></i> Price: Low to High</span>
+                        </label>
+                        <label class="bms-pill-radio">
+                            <input type="radio" name="sort_pill" value="price_desc" {% if selected_sort == 'price_desc' %}checked{% endif %}>
+                            <span><i class="fas fa-tag me-1"></i> Price: High to Low</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 3. Two-Column Row: Genre & Language (with Checkboxes and Dropdowns) -->
+                <div class="bms-two-col-grid mb-4">
+                    <!-- Genre Box -->
+                    <div class="bms-section-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="bms-field-label mb-0"><i class="fas fa-film me-1 text-danger"></i> Genre</label>
+                            <select id="modalGenreSelect" class="bms-mini-select">
+                                <option value="">All Genres</option>
+                                {% for g in genres %}
+                                <option value="{{ g.slug }}" {% if selected_genre == g.slug or selected_genre == g.name %}selected{% endif %}>{{ g.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="bms-checkbox-options-list" id="genreCheckboxList">
+                            <label class="bms-custom-checkbox">
+                                <input type="radio" name="genre" value="" {% if not selected_genre %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">All Genres</span>
+                            </label>
+                            {% for g in genres %}
+                            <label class="bms-custom-checkbox">
+                                <input type="radio" name="genre" value="{{ g.slug }}" {% if selected_genre == g.slug or selected_genre == g.name %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">{{ g.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Language Box -->
+                    <div class="bms-section-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="bms-field-label mb-0"><i class="fas fa-language me-1 text-danger"></i> Language</label>
+                            <select id="modalLangSelect" class="bms-mini-select">
+                                <option value="">All Languages</option>
+                                {% for l in languages %}
+                                <option value="{{ l.code }}" {% if selected_lang == l.code or selected_lang == l.name %}selected{% endif %}>{{ l.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="bms-checkbox-options-list" id="langCheckboxList">
+                            <label class="bms-custom-checkbox">
+                                <input type="radio" name="lang" value="" {% if not selected_lang %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">All Languages</span>
+                            </label>
+                            {% for l in languages %}
+                            <label class="bms-custom-checkbox">
+                                <input type="radio" name="lang" value="{{ l.code }}" {% if selected_lang == l.code or selected_lang == l.name %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">{{ l.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Large Option Sets: Cities & Theaters (WITH SEARCH INSIDE!) -->
+                <div class="bms-two-col-grid mb-4">
+                    <!-- Cities with Search Feature Inside -->
+                    <div class="bms-section-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="bms-field-label mb-0"><i class="fas fa-map-marker-alt me-1 text-danger"></i> City</label>
+                            <span class="bms-item-count-pill" id="cityCountPill">{{ cities|length }} Cities</span>
+                        </div>
+                        <!-- Search inside cities -->
+                        <div class="bms-subsearch-box mb-2">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="citySearchBox" class="bms-subsearch-field" placeholder="Search cities (e.g. Mumbai, Pune)...">
+                            <button type="button" class="bms-subsearch-clear" id="citySearchClear" style="display: none;"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="bms-scrollable-options-pane" id="cityOptionsPane">
+                            <label class="bms-custom-checkbox city-option-item" data-text="all cities">
+                                <input type="radio" name="city" value="" {% if not selected_city %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">All Cities</span>
+                            </label>
+                            {% for c in cities %}
+                            <label class="bms-custom-checkbox city-option-item" data-text="{{ c|lower }}">
+                                <input type="radio" name="city" value="{{ c }}" {% if selected_city == c %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">{{ c }}</span>
+                            </label>
+                            {% endfor %}
+                            <div class="bms-no-options-found" id="noCitiesFound" style="display: none;">
+                                <small>No cities match your search</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Theaters with Search Feature Inside -->
+                    <div class="bms-section-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="bms-field-label mb-0"><i class="fas fa-theater-masks me-1 text-danger"></i> Theater / Cinema</label>
+                            <span class="bms-item-count-pill" id="theaterCountPill">{{ theaters|length }} Theaters</span>
+                        </div>
+                        <!-- Search inside theaters -->
+                        <div class="bms-subsearch-box mb-2">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="theaterSearchBox" class="bms-subsearch-field" placeholder="Search theaters (e.g. INOX, PVR)...">
+                            <button type="button" class="bms-subsearch-clear" id="theaterSearchClear" style="display: none;"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="bms-scrollable-options-pane" id="theaterOptionsPane">
+                            <label class="bms-custom-checkbox theater-option-item" data-text="all theaters cinemas">
+                                <input type="radio" name="theater" value="" {% if not selected_theater %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">All Theaters</span>
+                            </label>
+                            {% for th in theaters %}
+                            <label class="bms-custom-checkbox theater-option-item" data-text="{{ th|lower }}">
+                                <input type="radio" name="theater" value="{{ th }}" {% if selected_theater == th %}checked{% endif %}>
+                                <span class="bms-checkbox-indicator"></span>
+                                <span class="bms-checkbox-text">{{ th }}</span>
+                            </label>
+                            {% endfor %}
+                            <div class="bms-no-options-found" id="noTheatersFound" style="display: none;">
+                                <small>No theaters match your search</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Three-Column Row: Release Period, Rating, Show Timings -->
+                <div class="bms-three-col-grid mb-4">
+                    <!-- Release Period -->
+                    <div class="bms-form-subgroup">
+                        <label class="bms-field-label"><i class="fas fa-calendar-check me-1 text-danger"></i> Release Period</label>
+                        <select name="release_period" id="modalPeriodSelect" class="bms-dialog-select">
+                            <option value="">All Releases</option>
+                            <option value="now_playing" {% if selected_period == 'now_playing' %}selected{% endif %}>Now Playing (In Theaters)</option>
+                            <option value="upcoming" {% if selected_period == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                            <option value="last_30_days" {% if selected_period == 'last_30_days' %}selected{% endif %}>Last 30 Days</option>
+                        </select>
+                    </div>
+
+                    <!-- Minimum Rating -->
+                    <div class="bms-form-subgroup">
+                        <label class="bms-field-label"><i class="fas fa-star me-1 text-warning"></i> Minimum Rating</label>
+                        <select name="rating_min" id="modalRatingSelect" class="bms-dialog-select">
+                            <option value="">Any Rating</option>
+                            <option value="4.5" {% if selected_rating_min == '4.5' %}selected{% endif %}>★ 4.5 &amp; Above</option>
+                            <option value="4.0" {% if selected_rating_min == '4.0' %}selected{% endif %}>★ 4.0 &amp; Above</option>
+                            <option value="3.0" {% if selected_rating_min == '3.0' %}selected{% endif %}>★ 3.0 &amp; Above</option>
+                        </select>
+                    </div>
+
+                    <!-- Show Timings -->
+                    <div class="bms-form-subgroup">
+                        <label class="bms-field-label"><i class="far fa-clock me-1 text-danger"></i> Show Timings</label>
+                        <select name="show_timing" id="modalTimingSelect" class="bms-dialog-select">
+                            <option value="">All Timings</option>
+                            <option value="morning" {% if selected_show_timing == 'morning' %}selected{% endif %}>Morning (6 AM - 12 PM)</option>
+                            <option value="afternoon" {% if selected_show_timing == 'afternoon' %}selected{% endif %}>Afternoon (12 PM - 4 PM)</option>
+                            <option value="evening" {% if selected_show_timing == 'evening' %}selected{% endif %}>Evening (4 PM - 8 PM)</option>
+                            <option value="night" {% if selected_show_timing == 'night' %}selected{% endif %}>Night (8 PM onwards)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 6. Toggle: Available Seats Only -->
+                <div class="bms-toggle-box mb-2">
+                    <div class="d-flex align-items-center">
+                        <label class="bms-switch mb-0 me-3">
+                            <input type="checkbox" name="available_shows" value="1" id="modalAvailableShows" {% if available_shows %}checked{% endif %}>
+                            <span class="bms-slider round"></span>
+                        </label>
+                        <div>
+                            <strong class="d-block text-white" style="font-size: 0.92rem;"><i class="fas fa-ticket-alt text-danger me-1"></i> Available Seats Only</strong>
+                            <small class="text-muted">Display only movies that currently have active upcoming showtimes with available seats</small>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Dialog Footer (Actions) -->
+            <div class="bms-dialog-footer">
+                <button type="button" class="bms-btn-dialog-secondary" id="modalResetBtn">
+                    <i class="fas fa-undo-alt me-1"></i> Reset All Filters
+                </button>
+                <button type="button" class="bms-btn-dialog-primary" id="modalApplyBtn">
+                    <i class="fas fa-filter me-1"></i>
+                    <span id="modalApplyBtnText">Apply Filters ({{ total_matching_count|default:movies|length }})</span>
+                </button>
             </div>
         </div>
-        <a href="{% url 'movie_list' %}" class="bms-btn-stream">
-            <i class="fas fa-crown text-warning"></i> Explore Premieres
-        </a>
     </div>
 
-    <!-- ======================================================================
-         THE BEST OF LIVE EVENTS IN MUMBAI
-         ====================================================================== -->
-    <div class="bms-section-header" style="margin-top: 2rem;">
-        <div class="bms-section-title-wrap">
-            <h2>The Best of Live Events in Mumbai</h2>
-            <p>Concerts, comedy, theater and weekend activities</p>
-        </div>
-        <a href="{% url 'movie_list' %}" class="bms-see-all-link">
-            See All <i class="fas fa-chevron-right"></i>
-        </a>
-    </div>
-
-    <div class="bms-events-grid">
-        <a href="{% url 'movie_list' %}" class="bms-event-cat-card">
-            <div class="bms-cat-icon comedy">
-                <i class="fas fa-microphone-alt"></i>
-            </div>
-            <h4 class="bms-cat-title">Stand-Up Comedy</h4>
-            <span class="bms-cat-count">45+ Shows in Mumbai</span>
-        </a>
-
-        <a href="{% url 'movie_list' %}" class="bms-event-cat-card">
-            <div class="bms-cat-icon music">
-                <i class="fas fa-guitar"></i>
-            </div>
-            <h4 class="bms-cat-title">Live Concerts</h4>
-            <span class="bms-cat-count">28+ Events</span>
-        </a>
-
-        <a href="{% url 'movie_list' %}" class="bms-event-cat-card">
-            <div class="bms-cat-icon theatre">
-                <i class="fas fa-theater-masks"></i>
-            </div>
-            <h4 class="bms-cat-title">Theatre & Plays</h4>
-            <span class="bms-cat-count">NCPA & Prithvi</span>
-        </a>
-
-        <a href="{% url 'movie_list' %}" class="bms-event-cat-card">
-            <div class="bms-cat-icon kids">
-                <i class="fas fa-puzzle-piece"></i>
-            </div>
-            <h4 class="bms-cat-title">Kids & Family</h4>
-            <span class="bms-cat-count">Theme Parks & Fun</span>
-        </a>
-
-        <a href="{% url 'movie_list' %}" class="bms-event-cat-card">
-            <div class="bms-cat-icon sports">
-                <i class="fas fa-trophy"></i>
-            </div>
-            <h4 class="bms-cat-title">Sports Leagues</h4>
-            <span class="bms-cat-count">Stadium Matches</span>
-        </a>
-    </div>
 
     <!-- ======================================================================
          TOP CINEMAS IN MUMBAI STRIP
@@ -1474,46 +3158,241 @@
         // 1. HERO CAROUSEL ROTATION LOGIC
         // ======================================================================
         const slides = document.querySelectorAll('.bms-hero-slide');
+        const indicators = document.querySelectorAll('.bms-hero-indicator-dot');
         const prevBtn = document.getElementById('heroPrevBtn');
         const nextBtn = document.getElementById('heroNextBtn');
+        const carouselCard = document.getElementById('heroCarouselCard');
+        const autoplayEnabled = carouselCard ? carouselCard.getAttribute('data-autoplay') !== 'false' : true;
+        const pauseOnHover = carouselCard ? carouselCard.getAttribute('data-pause-hover') !== 'false' : true;
+        const enableSwipe = carouselCard ? carouselCard.getAttribute('data-enable-swipe') !== 'false' : true;
         let currentSlide = 0;
-        let slideInterval = null;
+        let slideTimeout = null;
+        let isSliding = false;
 
-        function showSlide(index) {
-            slides.forEach((slide, i) => {
-                slide.classList.toggle('active', i === index);
+        function getSlideDuration(index) {
+            if (!slides[index]) return 5000;
+            const dur = parseFloat(slides[index].getAttribute('data-duration'));
+            if (!isNaN(dur) && dur >= 1 && dur <= 60) {
+                return Math.round(dur * 1000);
+            }
+            return 5000;
+        }
+
+        function showSlide(newIndex, direction = 'next') {
+            if (!slides.length || isSliding) return;
+            if (newIndex === currentSlide) return;
+
+            const oldIndex = currentSlide;
+            const currentEl = slides[oldIndex];
+            const nextEl = slides[newIndex];
+            if (!currentEl || !nextEl) return;
+
+            isSliding = true;
+
+            // Direction: 'next' slides the track to the left
+            // Incoming slide enters from +100% to 0, current slide exits from 0 to -100%
+            // Direction: 'prev' slides in reverse
+            const isNext = direction === 'next';
+
+            currentEl.style.transition = 'none';
+            nextEl.style.transition = 'none';
+
+            nextEl.style.transform = isNext ? 'translate3d(100%, 0, 0)' : 'translate3d(-100%, 0, 0)';
+            nextEl.style.opacity = '1';
+            nextEl.style.visibility = 'visible';
+            nextEl.style.zIndex = '3';
+            currentEl.style.zIndex = '2';
+
+            void nextEl.offsetWidth;
+
+            const slideTransition = 'transform 0.55s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.55s ease';
+            currentEl.style.transition = slideTransition;
+            nextEl.style.transition = slideTransition;
+
+            currentEl.style.transform = isNext ? 'translate3d(-100%, 0, 0)' : 'translate3d(100%, 0, 0)';
+            currentEl.style.opacity = '0.3';
+
+            nextEl.style.transform = 'translate3d(0, 0, 0)';
+            nextEl.style.opacity = '1';
+
+            indicators.forEach((dot, i) => {
+                dot.classList.toggle('active', i === newIndex);
             });
-            currentSlide = index;
+
+            currentSlide = newIndex;
+
+            setTimeout(function() {
+                slides.forEach((slide, i) => {
+                    slide.style.transition = '';
+                    slide.style.zIndex = '';
+                    if (i === currentSlide) {
+                        slide.classList.add('active');
+                        slide.style.transform = 'translate3d(0, 0, 0)';
+                        slide.style.opacity = '1';
+                        slide.style.visibility = 'visible';
+                        slide.style.pointerEvents = 'auto';
+                    } else {
+                        slide.classList.remove('active');
+                        slide.style.transform = 'translate3d(100%, 0, 0)';
+                        slide.style.opacity = '0';
+                        slide.style.visibility = 'hidden';
+                        slide.style.pointerEvents = 'none';
+                    }
+                });
+                isSliding = false;
+            }, 560);
         }
 
         function nextSlide() {
+            if (!slides.length || slides.length <= 1) return;
             let nextIndex = (currentSlide + 1) % slides.length;
-            showSlide(nextIndex);
+            showSlide(nextIndex, 'next');
         }
 
         function prevSlide() {
+            if (!slides.length || slides.length <= 1) return;
             let prevIndex = (currentSlide - 1 + slides.length) % slides.length;
-            showSlide(prevIndex);
+            showSlide(prevIndex, 'prev');
+        }
+
+        function scheduleNextSlide() {
+            clearTimeout(slideTimeout);
+            if (autoplayEnabled && slides.length > 1) {
+                const duration = getSlideDuration(currentSlide);
+                slideTimeout = setTimeout(function() {
+                    nextSlide();
+                    scheduleNextSlide();
+                }, duration);
+            }
+        }
+
+        function startAutoSlide() {
+            if (autoplayEnabled) {
+                scheduleNextSlide();
+            }
         }
 
         if (nextBtn) {
-            nextBtn.addEventListener('click', function() {
-                clearInterval(slideInterval);
+            nextBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                clearTimeout(slideTimeout);
                 nextSlide();
-                startAutoSlide();
+                scheduleNextSlide();
             });
         }
 
         if (prevBtn) {
-            prevBtn.addEventListener('click', function() {
-                clearInterval(slideInterval);
+            prevBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                clearTimeout(slideTimeout);
                 prevSlide();
+                scheduleNextSlide();
+            });
+        }
+
+        // Indicator dot click navigation
+        indicators.forEach(dot => {
+            dot.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetIdx = parseInt(this.getAttribute('data-index'), 10);
+                if (!isNaN(targetIdx) && targetIdx >= 0 && targetIdx < slides.length && targetIdx !== currentSlide) {
+                    clearTimeout(slideTimeout);
+                    const dir = targetIdx > currentSlide ? 'next' : 'prev';
+                    showSlide(targetIdx, dir);
+                    startAutoSlide();
+                }
+            });
+        });
+
+        // Pause animation when patron hovers over hero banner (if enabled)
+        if (carouselCard && pauseOnHover) {
+            carouselCard.addEventListener('mouseenter', function() {
+                clearTimeout(slideTimeout);
+            });
+            carouselCard.addEventListener('mouseleave', function() {
                 startAutoSlide();
             });
         }
 
-        function startAutoSlide() {
-            slideInterval = setInterval(nextSlide, 5000);
+        // Unified Swipe & Drag Gesture Support (Pointer & Touch)
+        if (carouselCard && enableSwipe) {
+            let startX = 0;
+            let currentX = 0;
+            let isDragging = false;
+            let hasDragged = false;
+            const swipeThreshold = 45;
+
+            function onPointerDown(e) {
+                // Ignore clicks on controls or direct links when clicking normally
+                if (e.target.closest('#heroPrevBtn, #heroNextBtn, #heroIndicators')) return;
+                isDragging = true;
+                hasDragged = false;
+                startX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+                currentX = startX;
+                clearTimeout(slideTimeout);
+            }
+
+            function onPointerMove(e) {
+                if (!isDragging) return;
+                const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+                currentX = clientX;
+                if (Math.abs(currentX - startX) > 10) {
+                    hasDragged = true;
+                }
+            }
+
+            function onPointerUp(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                const diffX = startX - currentX;
+                if (Math.abs(diffX) > swipeThreshold) {
+                    if (diffX > 0) {
+                        nextSlide();
+                    } else {
+                        prevSlide();
+                    }
+                }
+                startAutoSlide();
+            }
+
+            // Pointer Events
+            carouselCard.addEventListener('pointerdown', onPointerDown);
+            carouselCard.addEventListener('pointermove', onPointerMove);
+            carouselCard.addEventListener('pointerup', onPointerUp);
+            carouselCard.addEventListener('pointercancel', onPointerUp);
+
+            // Touch fallback
+            carouselCard.addEventListener('touchstart', onPointerDown, { passive: true });
+            carouselCard.addEventListener('touchmove', onPointerMove, { passive: true });
+            carouselCard.addEventListener('touchend', onPointerUp, { passive: true });
+
+            // Suppress click if patron was intentionally dragging to swipe
+            carouselCard.addEventListener('click', function(e) {
+                if (hasDragged) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    hasDragged = false;
+                }
+            }, true);
+        }
+
+        // Keyboard arrow navigation
+        document.addEventListener('keydown', function(e) {
+            if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowLeft') {
+                clearTimeout(slideTimeout);
+                prevSlide();
+                startAutoSlide();
+            } else if (e.key === 'ArrowRight') {
+                clearTimeout(slideTimeout);
+                nextSlide();
+                startAutoSlide();
+            }
+        });
+
+        // Guarantee first slide is shown on page load
+        if (slides.length > 0) {
+            showSlide(0);
         }
 
         if (slides.length > 1) {
@@ -1521,7 +3400,27 @@
         }
 
         // ======================================================================
-        // 2. CITY SELECTION DROPDOWN
+        // 2. USER ACCOUNT DROPDOWN TOGGLE
+        // ======================================================================
+        const userBtn = document.getElementById('userDropdownTrigger');
+        const userMenu = document.getElementById('userMenuDropdown');
+        if (userBtn && userMenu) {
+            userBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                userMenu.classList.toggle('show');
+                userBtn.setAttribute('aria-expanded', userMenu.classList.contains('show'));
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!userMenu.contains(e.target) && !userBtn.contains(e.target)) {
+                    userMenu.classList.remove('show');
+                    userBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        // ======================================================================
+        // 3. CITY SELECTION DROPDOWN
         // ======================================================================
         const cityBtn = document.getElementById('cityDropdownBtn');
         const cityMenu = document.getElementById('cityDropdownMenu');
@@ -1551,6 +3450,631 @@
                 });
             });
         }
+
+        // ======================================================================
+        // 4. SORT & FILTER MODAL / DRAWER SYSTEM
+        // ======================================================================
+        const filterBackdrop = document.getElementById('sortFilterModalBackdrop');
+        const filterDialog = document.getElementById('sortFilterModalDialog');
+        const openFilterBtn = document.getElementById('openSortFilterModalBtn');
+        const closeFilterBtn = document.getElementById('closeSortFilterModalBtn');
+        const filterForm = document.getElementById('bmsHomeFilterForm');
+        const modalApplyBtn = document.getElementById('modalApplyBtn');
+        const modalResetBtn = document.getElementById('modalResetBtn');
+        const modalLiveCountBadge = document.getElementById('modalLiveCountBadge');
+        const modalApplyBtnText = document.getElementById('modalApplyBtnText');
+        const selectedStrip = document.getElementById('bmsSelectedFiltersStrip');
+        const selectedChipsList = document.getElementById('bmsSelectedChipsList');
+        const clearAllFiltersBtn = document.getElementById('bmsClearAllFiltersBtn');
+        const activeFilterBadge = document.getElementById('bmsActiveFilterBadge');
+        const liveCounterPill = document.getElementById('bmsLiveCounterPill');
+
+        // Modal Open & Close Handlers
+        function openSortFilterModal() {
+            if (!filterBackdrop) return;
+            filterBackdrop.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            updateLivePreviewCount();
+        }
+
+        function closeSortFilterModal() {
+            if (!filterBackdrop) return;
+            filterBackdrop.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        if (openFilterBtn) {
+            openFilterBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                openSortFilterModal();
+            });
+        }
+
+        if (closeFilterBtn) {
+            closeFilterBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                closeSortFilterModal();
+            });
+        }
+
+        if (filterBackdrop) {
+            filterBackdrop.addEventListener('click', function(e) {
+                if (e.target === filterBackdrop) {
+                    closeSortFilterModal();
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && filterBackdrop && filterBackdrop.style.display !== 'none') {
+                closeSortFilterModal();
+            }
+        });
+
+        // 1. Search Box Clear Trigger in Modal
+        const modalSearchInput = document.getElementById('modalSearchInput');
+        const modalClearSearchBtn = document.getElementById('modalClearSearchBtn');
+        if (modalSearchInput && modalClearSearchBtn) {
+            modalSearchInput.addEventListener('input', function() {
+                modalClearSearchBtn.style.display = this.value ? 'block' : 'none';
+                debouncedLiveCount();
+            });
+            modalClearSearchBtn.addEventListener('click', function() {
+                modalSearchInput.value = '';
+                this.style.display = 'none';
+                debouncedLiveCount();
+            });
+        }
+
+        // 2. Synchronize Sort: Radio Pills <-> Dropdown Select
+        const modalSortSelect = document.getElementById('modalSortSelect');
+        const sortPills = document.querySelectorAll('input[name="sort_pill"]');
+        if (modalSortSelect && sortPills.length) {
+            modalSortSelect.addEventListener('change', function() {
+                const val = this.value;
+                sortPills.forEach(p => { p.checked = (p.value === val); });
+                debouncedLiveCount();
+            });
+            sortPills.forEach(p => {
+                p.addEventListener('change', function() {
+                    modalSortSelect.value = this.value;
+                    debouncedLiveCount();
+                });
+            });
+        }
+
+        // 3. Synchronize Genre: Checkbox Radio <-> Dropdown Select
+        const modalGenreSelect = document.getElementById('modalGenreSelect');
+        const genreRadios = document.querySelectorAll('input[name="genre"]');
+        if (modalGenreSelect && genreRadios.length) {
+            modalGenreSelect.addEventListener('change', function() {
+                const val = this.value;
+                genreRadios.forEach(r => { r.checked = (r.value === val); });
+                debouncedLiveCount();
+            });
+            genreRadios.forEach(r => {
+                r.addEventListener('change', function() {
+                    modalGenreSelect.value = this.value;
+                    debouncedLiveCount();
+                });
+            });
+        }
+
+        // 4. Synchronize Language: Checkbox Radio <-> Dropdown Select
+        const modalLangSelect = document.getElementById('modalLangSelect');
+        const langRadios = document.querySelectorAll('input[name="lang"]');
+        if (modalLangSelect && langRadios.length) {
+            modalLangSelect.addEventListener('change', function() {
+                const val = this.value;
+                langRadios.forEach(r => { r.checked = (r.value === val); });
+                debouncedLiveCount();
+            });
+            langRadios.forEach(r => {
+                r.addEventListener('change', function() {
+                    modalLangSelect.value = this.value;
+                    debouncedLiveCount();
+                });
+            });
+        }
+
+        // 5. Sub-search Inside Cities (Large Option Set)
+        const citySearchBox = document.getElementById('citySearchBox');
+        const citySearchClear = document.getElementById('citySearchClear');
+        const cityOptions = document.querySelectorAll('.city-option-item');
+        const noCitiesFound = document.getElementById('noCitiesFound');
+
+        if (citySearchBox) {
+            citySearchBox.addEventListener('input', function() {
+                const q = this.value.trim().toLowerCase();
+                if (citySearchClear) citySearchClear.style.display = q ? 'block' : 'none';
+                let visibleCount = 0;
+                cityOptions.forEach(opt => {
+                    const text = opt.getAttribute('data-text') || '';
+                    if (!q || text.includes(q)) {
+                        opt.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        opt.style.display = 'none';
+                    }
+                });
+                if (noCitiesFound) noCitiesFound.style.display = visibleCount === 0 ? 'block' : 'none';
+            });
+
+            if (citySearchClear) {
+                citySearchClear.addEventListener('click', function() {
+                    citySearchBox.value = '';
+                    this.style.display = 'none';
+                    cityOptions.forEach(opt => opt.style.display = 'flex');
+                    if (noCitiesFound) noCitiesFound.style.display = 'none';
+                });
+            }
+        }
+
+        // 6. Sub-search Inside Theaters (Large Option Set)
+        const theaterSearchBox = document.getElementById('theaterSearchBox');
+        const theaterSearchClear = document.getElementById('theaterSearchClear');
+        const theaterOptions = document.querySelectorAll('.theater-option-item');
+        const noTheatersFound = document.getElementById('noTheatersFound');
+
+        if (theaterSearchBox) {
+            theaterSearchBox.addEventListener('input', function() {
+                const q = this.value.trim().toLowerCase();
+                if (theaterSearchClear) theaterSearchClear.style.display = q ? 'block' : 'none';
+                let visibleCount = 0;
+                theaterOptions.forEach(opt => {
+                    const text = opt.getAttribute('data-text') || '';
+                    if (!q || text.includes(q)) {
+                        opt.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        opt.style.display = 'none';
+                    }
+                });
+                if (noTheatersFound) noTheatersFound.style.display = visibleCount === 0 ? 'block' : 'none';
+            });
+
+            if (theaterSearchClear) {
+                theaterSearchClear.addEventListener('click', function() {
+                    theaterSearchBox.value = '';
+                    this.style.display = 'none';
+                    theaterOptions.forEach(opt => opt.style.display = 'flex');
+                    if (noTheatersFound) noTheatersFound.style.display = 'none';
+                });
+            }
+        }
+
+        // 7. General change event for live counter
+        const otherInputs = document.querySelectorAll('#modalPeriodSelect, #modalRatingSelect, #modalTimingSelect, #modalAvailableShows, input[name="city"], input[name="theater"]');
+        otherInputs.forEach(el => {
+            el.addEventListener('change', debouncedLiveCount);
+        });
+
+        if (filterForm) {
+            filterForm.addEventListener('change', debouncedLiveCount);
+        }
+
+        // Debounced live counter function
+        let previewTimer = null;
+        function debouncedLiveCount() {
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(updateLivePreviewCount, 200);
+        }
+
+        function buildFilterFormData() {
+            const formData = new FormData(filterForm);
+            const params = new URLSearchParams();
+            for (const [key, value] of formData.entries()) {
+                if (value && key !== 'sort_pill') {
+                    params.append(key, value);
+                }
+            }
+            return params;
+        }
+
+        function updateLivePreviewCount() {
+            const params = buildFilterFormData();
+            params.set('format', 'json');
+
+            fetch('/?' + params.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success) {
+                    const count = data.total_matching_count || 0;
+                    if (modalLiveCountBadge) modalLiveCountBadge.textContent = `${count} Movies`;
+                    if (modalApplyBtnText) modalApplyBtnText.textContent = `Apply Filters (${count})`;
+                    if (liveCounterPill) liveCounterPill.textContent = `${count} Movies Found`;
+                    const homeDynamicMatchCount = document.getElementById('homeDynamicMatchCount');
+                    if (homeDynamicMatchCount) homeDynamicMatchCount.textContent = count;
+                }
+            })
+            .catch(() => {});
+        }
+
+        // Render movie cards in the exact homepage movie drawer layout
+        function renderHomeMovieCards(movies) {
+            const grid = document.querySelector('.bms-movies-grid');
+            if (!grid) return;
+            if (!movies || !movies.length) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; color: var(--bms-text-muted);">
+                        <i class="fas fa-film fa-3x mb-3 text-danger"></i>
+                        <h3 class="text-white">No movies match your selected filters</h3>
+                        <p>Try clearing some filters or searching with different criteria.</p>
+                        <button type="button" class="btn btn-outline-danger mt-2" id="emptyStateResetBtn" style="border-radius: 9999px; font-weight: 700; padding: 0.5rem 1.5rem;">
+                            <i class="fas fa-undo me-1"></i> Reset All Filters
+                        </button>
+                    </div>`;
+                const resetBtn = document.getElementById('emptyStateResetBtn');
+                if (resetBtn) resetBtn.addEventListener('click', resetAllFilters);
+                return;
+            }
+
+            grid.innerHTML = movies.map(movie => `
+                <a href="${movie.detail_url}" class="bms-movie-card">
+                    <div class="bms-poster-box">
+                        <img src="${movie.image_url}" alt="${movie.name}" class="bms-poster-img" loading="lazy">
+                        <div class="bms-poster-rating-bar">
+                            <i class="fas fa-star"></i>
+                            <span>${movie.rating}/10</span>
+                            <span class="bms-rating-votes">(${movie.rating_count} Votes)</span>
+                        </div>
+                        <div class="bms-poster-hover-btn">
+                            <i class="fas fa-ticket-alt me-1"></i> Book Tickets
+                        </div>
+                    </div>
+                    <div class="bms-movie-meta">
+                        <h3 class="bms-movie-title">${movie.name}</h3>
+                        <div class="bms-movie-tags">
+                            <span class="bms-cert-tag">${movie.age_certification}</span>
+                            <span>${movie.languages}</span>
+                        </div>
+                        <div class="bms-movie-genres">${movie.genres}</div>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        // Render dynamic pagination for large datasets
+        function renderHomePagination(pagination, currentParams) {
+            const wrap = document.getElementById('homePaginationWrap');
+            const list = document.getElementById('homePaginationList');
+            const showingRange = document.getElementById('paginationShowingRange');
+            const totalCountEl = document.getElementById('paginationTotalCount');
+            if (!wrap || !list) return;
+
+            if (!pagination || pagination.num_pages <= 1) {
+                wrap.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+
+            wrap.style.display = 'flex';
+            if (showingRange) showingRange.textContent = `${pagination.start_index}-${pagination.end_index}`;
+            if (totalCountEl) totalCountEl.textContent = pagination.total_count;
+
+            let html = '';
+
+            // Previous button
+            if (pagination.has_previous) {
+                html += `
+                    <li class="bms-page-item">
+                        <button type="button" class="bms-page-link bms-page-prev" data-page="${pagination.previous_page_number}" aria-label="Previous Page">
+                            <i class="fas fa-chevron-left me-1"></i> Previous
+                        </button>
+                    </li>`;
+            } else {
+                html += `
+                    <li class="bms-page-item disabled">
+                        <span class="bms-page-link bms-page-prev"><i class="fas fa-chevron-left me-1"></i> Previous</span>
+                    </li>`;
+            }
+
+            // Page range numbers and ellipsis
+            pagination.page_range.forEach(p => {
+                if (p === '…' || p === '...') {
+                    html += `<li class="bms-page-item disabled"><span class="bms-page-ellipsis">&hellip;</span></li>`;
+                } else {
+                    const pNum = parseInt(p, 10);
+                    const isActive = (pNum === pagination.page);
+                    html += `
+                        <li class="bms-page-item ${isActive ? 'active' : ''}" ${isActive ? 'aria-current="page"' : ''}>
+                            ${isActive 
+                                ? `<span class="bms-page-link">${pNum}</span>` 
+                                : `<button type="button" class="bms-page-link" data-page="${pNum}">${pNum}</button>`
+                            }
+                        </li>`;
+                }
+            });
+
+            // Next button
+            if (pagination.has_next) {
+                html += `
+                    <li class="bms-page-item">
+                        <button type="button" class="bms-page-link bms-page-next" data-page="${pagination.next_page_number}" aria-label="Next Page">
+                            Next <i class="fas fa-chevron-right ms-1"></i>
+                        </button>
+                    </li>`;
+            } else {
+                html += `
+                    <li class="bms-page-item disabled">
+                        <span class="bms-page-link bms-page-next">Next <i class="fas fa-chevron-right ms-1"></i></span>
+                    </li>`;
+            }
+
+            list.innerHTML = html;
+            bindPaginationEvents();
+        }
+
+        function bindPaginationEvents() {
+            const pageBtns = document.querySelectorAll('#homePaginationList [data-page]');
+            pageBtns.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = parseInt(this.getAttribute('data-page'), 10);
+                    if (page) {
+                        executeFilterQuery(page);
+                        const section = document.querySelector('.bms-section-header');
+                        if (section) {
+                            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }
+                });
+            });
+        }
+        bindPaginationEvents();
+
+        // Render active filter chips above the grid
+        function renderSelectedFilterChips() {
+            if (!selectedChipsList || !selectedStrip) return;
+            const chips = [];
+            const searchVal = modalSearchInput ? modalSearchInput.value.trim() : '';
+            if (searchVal) chips.push({ key: 'search', label: `Title: "${searchVal}"` });
+
+            const sortVal = modalSortSelect ? modalSortSelect.value : 'popularity';
+            if (sortVal && sortVal !== 'popularity') {
+                const sortLabels = { newest: 'Newest', rating: 'Highest Rated', price_asc: 'Price: Low-High', price_desc: 'Price: High-Low' };
+                chips.push({ key: 'sort', label: `Sort: ${sortLabels[sortVal] || sortVal}` });
+            }
+
+            const genreChecked = document.querySelector('input[name="genre"]:checked');
+            if (genreChecked && genreChecked.value) {
+                const label = genreChecked.closest('.bms-custom-checkbox')?.querySelector('.bms-checkbox-text')?.textContent || genreChecked.value;
+                chips.push({ key: 'genre', label: `Genre: ${label}` });
+            }
+
+            const langChecked = document.querySelector('input[name="lang"]:checked');
+            if (langChecked && langChecked.value) {
+                const label = langChecked.closest('.bms-custom-checkbox')?.querySelector('.bms-checkbox-text')?.textContent || langChecked.value;
+                chips.push({ key: 'lang', label: `Language: ${label}` });
+            }
+
+            const cityChecked = document.querySelector('input[name="city"]:checked');
+            if (cityChecked && cityChecked.value) {
+                chips.push({ key: 'city', label: `City: ${cityChecked.value}` });
+            }
+
+            const theaterChecked = document.querySelector('input[name="theater"]:checked');
+            if (theaterChecked && theaterChecked.value) {
+                chips.push({ key: 'theater', label: `Theater: ${theaterChecked.value}` });
+            }
+
+            const periodSelect = document.getElementById('modalPeriodSelect');
+            if (periodSelect && periodSelect.value) {
+                const text = periodSelect.options[periodSelect.selectedIndex].text;
+                chips.push({ key: 'release_period', label: `Period: ${text}` });
+            }
+
+            const ratingSelect = document.getElementById('modalRatingSelect');
+            if (ratingSelect && ratingSelect.value) {
+                chips.push({ key: 'rating_min', label: `Rating: ★${ratingSelect.value}+` });
+            }
+
+            const timingSelect = document.getElementById('modalTimingSelect');
+            if (timingSelect && timingSelect.value) {
+                const text = timingSelect.options[timingSelect.selectedIndex].text.split('(')[0].trim();
+                chips.push({ key: 'show_timing', label: `Timing: ${text}` });
+            }
+
+            const availChecked = document.getElementById('modalAvailableShows');
+            if (availChecked && availChecked.checked) {
+                chips.push({ key: 'available_shows', label: `Available Seats` });
+            }
+
+            if (chips.length > 0) {
+                selectedChipsList.innerHTML = chips.map(c => `
+                    <span class="bms-filter-chip" data-key="${c.key}">
+                        ${c.label} <i class="fas fa-times ms-1"></i>
+                    </span>
+                `).join('');
+                selectedStrip.style.display = 'flex';
+                if (activeFilterBadge) activeFilterBadge.style.display = 'inline-flex';
+            } else {
+                selectedChipsList.innerHTML = '';
+                selectedStrip.style.display = 'none';
+                if (activeFilterBadge) activeFilterBadge.style.display = 'none';
+            }
+
+            // Bind click to remove individual chips
+            selectedChipsList.querySelectorAll('.bms-filter-chip').forEach(chip => {
+                chip.addEventListener('click', function() {
+                    const key = this.getAttribute('data-key');
+                    removeSingleFilter(key);
+                });
+            });
+        }
+
+        function removeSingleFilter(key) {
+            if (key === 'search' && modalSearchInput) {
+                modalSearchInput.value = '';
+                if (modalClearSearchBtn) modalClearSearchBtn.style.display = 'none';
+            } else if (key === 'sort') {
+                if (modalSortSelect) modalSortSelect.value = 'popularity';
+                sortPills.forEach(p => { p.checked = (p.value === 'popularity'); });
+            } else if (key === 'genre') {
+                const allRadio = document.querySelector('input[name="genre"][value=""]');
+                if (allRadio) allRadio.checked = true;
+                if (modalGenreSelect) modalGenreSelect.value = '';
+            } else if (key === 'lang') {
+                const allRadio = document.querySelector('input[name="lang"][value=""]');
+                if (allRadio) allRadio.checked = true;
+                if (modalLangSelect) modalLangSelect.value = '';
+            } else if (key === 'city') {
+                const allRadio = document.querySelector('input[name="city"][value=""]');
+                if (allRadio) allRadio.checked = true;
+            } else if (key === 'theater') {
+                const allRadio = document.querySelector('input[name="theater"][value=""]');
+                if (allRadio) allRadio.checked = true;
+            } else if (key === 'release_period') {
+                const periodSelect = document.getElementById('modalPeriodSelect');
+                if (periodSelect) periodSelect.value = '';
+            } else if (key === 'rating_min') {
+                const ratingSelect = document.getElementById('modalRatingSelect');
+                if (ratingSelect) ratingSelect.value = '';
+            } else if (key === 'show_timing') {
+                const timingSelect = document.getElementById('modalTimingSelect');
+                if (timingSelect) timingSelect.value = '';
+            } else if (key === 'available_shows') {
+                const availChecked = document.getElementById('modalAvailableShows');
+                if (availChecked) availChecked.checked = false;
+            }
+
+            executeFilterQuery(1);
+        }
+
+        function resetAllFilters() {
+            if (filterForm) filterForm.reset();
+            if (modalSearchInput) modalSearchInput.value = '';
+            if (modalClearSearchBtn) modalClearSearchBtn.style.display = 'none';
+            if (modalSortSelect) modalSortSelect.value = 'popularity';
+            sortPills.forEach(p => { p.checked = (p.value === 'popularity'); });
+            if (modalGenreSelect) modalGenreSelect.value = '';
+            if (modalLangSelect) modalLangSelect.value = '';
+            if (citySearchBox) {
+                citySearchBox.value = '';
+                if (citySearchClear) citySearchClear.style.display = 'none';
+                cityOptions.forEach(opt => opt.style.display = 'flex');
+            }
+            if (theaterSearchBox) {
+                theaterSearchBox.value = '';
+                if (theaterSearchClear) theaterSearchClear.style.display = 'none';
+                theaterOptions.forEach(opt => opt.style.display = 'flex');
+            }
+            const allGenre = document.querySelector('input[name="genre"][value=""]');
+            if (allGenre) allGenre.checked = true;
+            const allLang = document.querySelector('input[name="lang"][value=""]');
+            if (allLang) allLang.checked = true;
+            const allCity = document.querySelector('input[name="city"][value=""]');
+            if (allCity) allCity.checked = true;
+            const allTheater = document.querySelector('input[name="theater"][value=""]');
+            if (allTheater) allTheater.checked = true;
+
+            executeFilterQuery(1);
+        }
+
+        function executeFilterQuery(page = 1) {
+            const params = buildFilterFormData();
+            if (page && page > 1) {
+                params.set('page', page);
+            } else {
+                params.delete('page');
+            }
+            const urlParams = params.toString();
+
+            // Update browser URL query without reload
+            const newUrl = urlParams ? `/?${urlParams}` : '/';
+            window.history.replaceState({}, '', newUrl);
+
+            // Fetch results via JSON
+            params.set('format', 'json');
+            fetch('/?' + params.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success) {
+                    renderHomeMovieCards(data.movies);
+                    renderSelectedFilterChips();
+                    renderHomePagination(data.pagination, params);
+                    const totalCount = data.total_matching_count || 0;
+                    if (liveCounterPill) liveCounterPill.textContent = `${totalCount} Movies Found`;
+                    if (modalLiveCountBadge) modalLiveCountBadge.textContent = `${totalCount} Movies`;
+                    if (modalApplyBtnText) modalApplyBtnText.textContent = `Apply Filters (${totalCount})`;
+                    const homeDynamicMatchCount = document.getElementById('homeDynamicMatchCount');
+                    if (homeDynamicMatchCount) homeDynamicMatchCount.textContent = totalCount;
+                }
+            })
+            .catch(() => {
+                // Graceful fallback to form submit
+                if (filterForm) filterForm.submit();
+            });
+        }
+
+        // Apply Button Click
+        if (modalApplyBtn) {
+            modalApplyBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                executeFilterQuery(1);
+                closeSortFilterModal();
+                const section = document.querySelector('.bms-section-header');
+                if (section) {
+                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        }
+
+        // Reset Button Click
+        if (modalResetBtn) {
+            modalResetBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                resetAllFilters();
+                updateLivePreviewCount();
+            });
+        }
+
+        if (clearAllFiltersBtn) {
+            clearAllFiltersBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                resetAllFilters();
+            });
+        }
+
+        // Quick Category Pills Integration ("Selection Feature Above")
+        const quickPills = document.querySelectorAll('#bmsQuickPillsBar .bms-filter-btn');
+        quickPills.forEach(pill => {
+            pill.addEventListener('click', function(e) {
+                e.preventDefault();
+                quickPills.forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+
+                const filterType = this.getAttribute('data-filter-type');
+                const filterVal = this.getAttribute('data-filter-val');
+
+                if (filterType === 'all') {
+                    resetAllFilters();
+                } else if (filterType === 'genre') {
+                    resetAllFilters();
+                    const targetRadio = document.querySelector(`input[name="genre"][value="${filterVal.toLowerCase()}"], input[name="genre"][value="${filterVal}"]`);
+                    if (targetRadio) targetRadio.checked = true;
+                    if (modalGenreSelect) modalGenreSelect.value = targetRadio ? targetRadio.value : '';
+                    executeFilterQuery();
+                } else if (filterType === 'lang') {
+                    resetAllFilters();
+                    const targetRadio = document.querySelector(`input[name="lang"][value="${filterVal.toLowerCase()}"], input[name="lang"][value="${filterVal}"]`);
+                    if (targetRadio) targetRadio.checked = true;
+                    if (modalLangSelect) modalLangSelect.value = targetRadio ? targetRadio.value : '';
+                    executeFilterQuery();
+                } else if (filterType === 'imax') {
+                    resetAllFilters();
+                    if (modalSearchInput) modalSearchInput.value = 'IMAX';
+                    executeFilterQuery();
+                }
+            });
+        });
+
+        // Initialize chip strip from initial server-side context on page load
+        renderSelectedFilterChips();
     });
 </script>
 {% endblock %}
