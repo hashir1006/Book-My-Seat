@@ -3,7 +3,12 @@ __pycache__/
 media/
 media/movies/
 .env
+.env*.local
 db.sqlite3
+staticfiles/
+.vercel/
+*.log
+venv/
 .agents/
 .codex/
 .hallmark/

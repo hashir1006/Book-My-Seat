@@ -913,7 +913,17 @@ def register(request):
     return render(request, 'users/register.html', {'form': form, 'next_url': next_url})
 
 def login_view(request):
-    next_url = request.POST.get('next') or request.GET.get('next') or request.session.get('pending_booking_url')
+    raw_next = request.POST.get('next') or request.GET.get('next')
+    # Strictly enforce: User login page NEVER handles or redirects to admin portal features.
+    # If an access attempt targets an admin route, redirect immediately to the dedicated Admin Portal login.
+    if raw_next and (raw_next.startswith('/admin-panel') or raw_next.startswith('/admin/') or raw_next == '/admin'):
+        from urllib.parse import quote
+        return redirect(f"/admin-login/?next={quote(raw_next)}")
+
+    next_url = raw_next or request.session.get('pending_booking_url')
+    if next_url and (next_url.startswith('/admin-panel') or next_url.startswith('/admin/') or next_url == '/admin'):
+        next_url = '/'
+
     if request.user.is_authenticated:
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
             return redirect(next_url)
@@ -924,6 +934,7 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
+            # The customer login page strictly routes to customer storefront / bookings, never admin features
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
                 if 'pending_booking_url' in request.session:
                     del request.session['pending_booking_url']
@@ -965,17 +976,17 @@ def reset_password(request):
 def admin_login_view(request):
     """
     Dedicated, strictly restricted Admin / Staff authentication gateway.
-    Permits ONLY whitelisted administrators: 'hashir' and 'girish'.
+    Permits ONLY authorized administrators and staff members.
     Both username and password are strictly case-sensitive.
     No registration or public sign-up is exposed.
-    Redirects exclusively to the Custom Admin Panel Dashboard upon success.
+    Redirects exclusively to the requested Admin destination upon success.
     """
     next_url = request.POST.get('next') or request.GET.get('next') or '/admin-panel/dashboard/'
-    if not (next_url and next_url.startswith('/admin-panel/')):
+    if not (next_url and (next_url.startswith('/admin-panel') or next_url.startswith('/admin/'))):
         next_url = '/admin-panel/dashboard/'
 
     if request.user.is_authenticated:
-        if request.user.username in ['hashir', 'girish'] and (request.user.is_staff or request.user.is_superuser):
+        if (request.user.is_staff or request.user.is_superuser) or request.user.username in ['hashir', 'girish']:
             return redirect(next_url)
         else:
             logout(request)
@@ -983,32 +994,24 @@ def admin_login_view(request):
     error_message = None
 
     if request.method == 'POST':
-        raw_username = request.POST.get('username', '')
+        raw_username = request.POST.get('username', '').strip()
         raw_password = request.POST.get('password', '')
 
-        # STRICT WHITELIST & CASE-SENSITIVITY:
-        # Only 'hashir' and 'girish' are allowed.
-        # String comparison is strictly case-sensitive in Python.
-        ALLOWED_ADMIN_USERS = {'hashir', 'girish'}
-
-        if raw_username not in ALLOWED_ADMIN_USERS:
-            error_message = "Access Denied: Only authorized administrators (hashir, girish) can log in to this portal. Username is case-sensitive."
-        else:
-            try:
-                user_obj = User.objects.get(username=raw_username)
-                if user_obj.username != raw_username:
-                    error_message = "Access Denied: Username is case-sensitive."
-                elif not user_obj.check_password(raw_password):
-                    error_message = "Invalid administrator password. Password is case-sensitive."
-                elif not (user_obj.is_staff or user_obj.is_superuser):
-                    error_message = "Access Denied: Staff/Superuser access required."
-                else:
-                    # Authenticate and start session
-                    login(request, user_obj)
-                    messages.success(request, f"Welcome to the Executive Administration Hub, {user_obj.username}!")
-                    return redirect(next_url)
-            except User.DoesNotExist:
-                error_message = "Access Denied: Administrator account not found."
+        try:
+            user_obj = User.objects.get(username=raw_username)
+            if user_obj.username != raw_username:
+                error_message = "Access Denied: Username is case-sensitive."
+            elif not user_obj.check_password(raw_password):
+                error_message = "Invalid administrator password. Password is case-sensitive."
+            elif not (user_obj.is_staff or user_obj.is_superuser or user_obj.username in ['hashir', 'girish']):
+                error_message = "Access Denied: Staff or Administrator credentials required."
+            else:
+                # Authenticate and start session
+                login(request, user_obj)
+                messages.success(request, f"Welcome to the Executive Administration Hub, {user_obj.username}!")
+                return redirect(next_url)
+        except User.DoesNotExist:
+            error_message = "Access Denied: Administrator account not found."
 
     return render(request, 'users/admin_login.html', {
         'next_url': next_url,

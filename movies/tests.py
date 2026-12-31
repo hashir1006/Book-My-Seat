@@ -5593,7 +5593,10 @@ class AdminSecurityRemediationTests(TestCase):
                 resp.status_code, 302,
                 f"Anonymous request to {route} returned {resp.status_code} instead of 302 redirect."
             )
-            self.assertIn('/login/', resp.url, f"Anonymous redirect from {route} did not point to login: {resp.url}")
+            self.assertTrue(
+                '/admin-login/' in resp.url or '/login/' in resp.url,
+                f"Anonymous redirect from {route} did not point to login: {resp.url}"
+            )
 
     def test_ordinary_authenticated_customers_receive_403(self):
         """2. Authenticated non-staff customers must be rejected with HTTP 403 PermissionDenied."""

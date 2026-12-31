@@ -162,6 +162,7 @@ class UserProfileInline(admin.StackedInline):
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
+    list_display = ('username', 'email', 'first_name', 'last_name', 'staff_status_role')
     inlines = [UserProfileInline]
     actions = [
         'delete_selected',
@@ -173,6 +174,50 @@ class CustomUserAdmin(UserAdmin):
         'assign_view_only_staff_action',
         'demote_to_regular_user_action',
     ]
+
+    ROLE_LABELS = {
+        'SUPER_ADMIN': ('Super Admin', '#fbbf24', 'rgba(245, 158, 11, 0.16)', 'rgba(245, 158, 11, 0.4)'),
+        'CINEMA_MANAGER': ('Cinema Manager', '#38bdf8', 'rgba(14, 165, 233, 0.16)', 'rgba(14, 165, 233, 0.4)'),
+        'MOVIE_MANAGER': ('Movie Manager', '#34d399', 'rgba(16, 185, 129, 0.16)', 'rgba(16, 185, 129, 0.4)'),
+        'CONTENT_MODERATOR': ('Content Moderator', '#f472b6', 'rgba(236, 72, 153, 0.16)', 'rgba(236, 72, 153, 0.4)'),
+        'VIEW_ONLY_STAFF': ('View-Only Staff', '#cbd5e1', 'rgba(148, 163, 184, 0.16)', 'rgba(148, 163, 184, 0.35)'),
+    }
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('groups')
+
+    @admin.display(description='Staff status', ordering='is_staff')
+    def staff_status_role(self, obj):
+        if obj.is_superuser:
+            label, fg, bg, bd = self.ROLE_LABELS['SUPER_ADMIN']
+            return format_html(
+                '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:{};background:{};border:1px solid {};white-space:nowrap;">{}</span>',
+                fg, bg, bd, label
+            )
+        if obj.is_staff:
+            groups = [g.name for g in obj.groups.all()]
+            if groups:
+                badges = []
+                for gname in groups:
+                    label, fg, bg, bd = self.ROLE_LABELS.get(
+                        gname,
+                        (gname.replace('_', ' ').title(), '#93c5fd', 'rgba(59, 130, 246, 0.16)', 'rgba(59, 130, 246, 0.4)')
+                    )
+                    badges.append(
+                        format_html(
+                            '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:{};background:{};border:1px solid {};white-space:nowrap;margin-right:4px;">{}</span>',
+                            fg, bg, bd, label
+                        )
+                    )
+                return mark_safe(''.join(str(b) for b in badges))
+            return format_html(
+                '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#4ade80;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.38);white-space:nowrap;">{}</span>',
+                'Admin (Staff)'
+            )
+        return format_html(
+            '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;color:#94a3b8;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.22);white-space:nowrap;">{}</span>',
+            'Customer'
+        )
 
     @admin.action(description="Make selected users admin (Admin Panel only)")
     def make_admin_action(self, request, queryset):

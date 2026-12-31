@@ -61,7 +61,7 @@ def staff_required(view_func=None, *, perm=None, get_perm=None, post_perm=None, 
     - User privileges are strictly read-only and never modified.
     """
     def decorator(fn):
-        @login_required(login_url='/login/')
+        @login_required(login_url='/admin-login/')
         @functools.wraps(fn)
         def _wrapped_view(request, *args, **kwargs):
             if not (request.user.is_staff or request.user.is_superuser):
@@ -109,7 +109,7 @@ def superuser_required(view_func=None):
     and access to the Users & Permissions directory.
     """
     def decorator(fn):
-        @login_required(login_url='/login/')
+        @login_required(login_url='/admin-login/')
         @functools.wraps(fn)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_superuser:

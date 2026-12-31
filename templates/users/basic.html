@@ -890,7 +890,7 @@
                   <i class="fas fa-user-circle text-danger"></i> My Profile &amp; Bookings
                 </a>
                 {% if user.is_staff %}
-                <a href="/admin/" class="bms-dropdown-item">
+                <a href="{% url 'admin_dashboard' %}" class="bms-dropdown-item">
                   <i class="fas fa-shield-alt text-warning"></i> Dashboard
                 </a>
                 {% endif %}

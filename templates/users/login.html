@@ -910,7 +910,7 @@
 
                 <!-- Admin / Staff Login Portal Button -->
                 <div class="bms-admin-portal-link-wrap">
-                    <a href="{% url 'admin_login' %}" class="bms-btn-admin-login" id="btnAdminLoginPortal">
+                    <a href="{% url 'admin_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="bms-btn-admin-login" id="btnAdminLoginPortal">
                         <i class="fas fa-user-shield me-2 mr-2 text-warning"></i>
                         <span>Admin Login</span>
                     </a>

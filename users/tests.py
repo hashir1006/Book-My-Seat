@@ -102,18 +102,18 @@ class UserAuthAndLoginUiTests(TestCase):
         self.assertContains(response, 'id="rememberMeCheck"')
 
     def test_admin_panel_redirects_unauthenticated_to_login(self):
-        """Unauthenticated access to admin-panel redirects to login with next parameter."""
+        """Unauthenticated access to admin-panel redirects to dedicated admin login portal with next parameter."""
         response = self.client.get('/admin-panel/')
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/login/', response.url)
+        self.assertIn('/admin-login/', response.url)
         self.assertIn('next=/admin-panel/', response.url)
 
     def test_authenticated_user_accessing_admin_login_redirects_to_admin(self):
-        """Authenticated user visiting login with admin next is redirected directly to admin-panel."""
+        """User login page with admin next redirects to dedicated admin login portal."""
         self.client.login(username=self.username, password=self.password)
         response = self.client.get(f"{self.login_url}?next=/admin-panel/")
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, '/admin-panel/')
+        self.assertIn('/admin-login/', response.url)
 
     def test_authenticated_staff_user_can_access_admin_panel(self):
         """Authenticated staff user accessing admin panel is granted access (HTTP 200)."""
@@ -129,9 +129,10 @@ class UserAuthAndLoginUiTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_staff_user_login_redirects_to_admin_panel(self):
-        """Staff user logging in with next=/admin-panel/ is redirected to admin panel."""
+        """Staff user logging into dedicated admin login portal is redirected to admin panel."""
         staff = User.objects.create_user(username='staffuser', password='StaffPassword123!', is_staff=True)
-        response = self.client.post(f"{self.login_url}?next=/admin-panel/", {
+        admin_login_url = reverse('admin_login')
+        response = self.client.post(f"{admin_login_url}?next=/admin-panel/", {
             'username': 'staffuser',
             'password': 'StaffPassword123!',
             'next': '/admin-panel/',
